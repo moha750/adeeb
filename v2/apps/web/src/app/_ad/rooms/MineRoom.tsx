@@ -87,7 +87,7 @@ function MonthsIndex({ results, gender, href }: { results: MyResultRow[]; gender
                 return (
                   <AdCard key={x.target_id} seed={String(x.target_id)} href={href(x.target_id)}
                     stub={{ big: f ? `${percentText(f)}%` : "—", small: "نتيجتك" }}
-                    chips={removed ? <AdBadge tone="bad">{verdictWord(x.verdict, gender)}</AdBadge> : x.acting ? <AdBadge>للتطوير</AdBadge> : gi === 0 && i === 0 ? <AdBadge>الأحدث</AdBadge> : undefined}
+                    chips={removed ? <AdBadge tone="bad">{verdictWord(x.verdict, gender)}</AdBadge> : gi === 0 && i === 0 ? <AdBadge>الأحدث</AdBadge> : undefined}
                     title={`تقييمك لشهر ${cycleShort(x.due_on)}`}
                     meta={[v ? { icon: v.up ? <TrendUp /> : <TrendDown />, text: v.text, tone: v.tone }
                       : { icon: <Flag />, text: first ? "أوّل تقييم لك في هذا المنصب" : "لا شهر قبله للمقارنة" }]} />
@@ -120,7 +120,7 @@ function MonthPage({ r, results, gender, stands, keep, change, indexHref }: {
         title={`تقييمك لشهر ${cycleShort(r.due_on)}`}
         stub={{ big: f ? `${percentText(f)}%` : "—", small: removed ? verdictWord(r.verdict, gender) : "نتيجتك" }}
         info={[
-          { icon: <Armchair />, text: seatLine(r.role_name, r.unit_name, gender) },
+          { icon: <Armchair />, text: seatLine(r.role_name, r.unit_name, gender, r.acting) },
           ...(v ? [{ icon: v.up ? <TrendUp /> : <TrendDown />, text: v.text, tone: v.tone }] : []),
           // **الخلاصةُ سطران برمزيهما في التذكرة** (محمد ٢٠٢٦-١١-٢٧: «هل مكانُها واضحٌ ويُقرأ؟»): وصفًا تحت العنوان كانت جملتين متلاصقتين
           // تُقرآن فقرة؛ وسطرين صارت كلٌّ منهما معلومةً برمزها كالمنصب والحال، برمزَي شريطَي البنود تحتها
@@ -128,8 +128,9 @@ function MonthPage({ r, results, gender, stands, keep, change, indexHref }: {
           ...(g?.low ? [{ icon: <Wrench />, text: g.low }] : []),
         ]} />
       {r.acting ? (
-        // **المكلَّفُ يُقيَّم للتطوير وحده** (محمد ٢٠٢٦-١١-٢٧): لا حدَّ للاستبعاد ولا حكمَ، فلا يُقال له إلّا ما يخصّه
-        <AdNote tone="info" label="للتطوير" title={fem ? "أنتِ مكلَّفةٌ بهذا المنصب، وتقييمُك يُعرض عليك لتتطوّري به، ولا يُنهي تكليفَك مهما كانت نتيجتُه." : "أنت مكلَّفٌ بهذا المنصب، وتقييمُك يُعرض عليك لتتطوّر به، ولا يُنهي تكليفَك مهما كانت نتيجتُه."} />
+        // **المكلَّفُ يُقيَّم للتطوير وحده** (محمد ٢٠٢٦-١١-٢٧): لا حدَّ للاستبعاد ولا حكمَ، فلا يُقال له إلّا ما يخصّه.
+        // ملاحظةُ العنوان المعتادة بجملةٍ قصيرة، لا جسمًا جديدًا للهوية؛ ولا شارةَ «للتطوير» على كلّ شهرٍ في القائمة (محمد: «ليس لها داعي»)
+        <AdNote tone="info" title={fem ? "تقييمُكِ للتطوير، ولا يُنهي تكليفَكِ مهما كانت نتيجتُه." : "تقييمُك للتطوير، ولا يُنهي تكليفَك مهما كانت نتيجتُه."} />
       ) : null}
       {removed && f ? (
         <AdNote tone="bad" title={<>{fem ? "استُبعدتِ" : "استُبعدتَ"} من منصبك لأنّ تقييمك نزل إلى {P(percentText(f))}، والحدّ {P(40)}{where}.</>} />
