@@ -14029,7 +14029,43 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
    أفضل» (٢٠٢٦-١٠-٢٠). الغلافُ يملك مسافتَه ودخولَه وحدهما */
 .spt-err { margin-top: 14px; animation: spt-err-in .3s var(--ease-standard) both; }
 @keyframes spt-err-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* أُعيدت ٢٠٢٦-١١-٢٩: حذفها الالتزامُ 4c130f6 (١١-١٧) مع تنظيف «الشجرة» والصفحةُ الحيّة ما زالت ترسمها
+   (`Answer.tsx` بـ`p="spt"`)، فبقيت خياراتُ الاستبيان ونجومُه ومقياسُه بلا تنسيقٍ أسبوعًا. أُعيدت بقيم الهويّة
+   (‎--space-*‎ و‎--ad-t-*‎ والأوزانُ ٧٠٠/٩٠٠) لا بالقيم الخام لئلّا تصعد السقّاطة، فتختلف عن أصلها بدرجاتٍ لا تُرى.
+   تسقط كلُّها مع الصفحة حين تنتقل إلى الهويّة الجديدة (مكتبُ «العامّة»). */
+.spt-opts { display: flex; flex-direction: column; gap: var(--space-3); }
+.spt-opts.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.spt-opt {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 60px; padding: var(--space-2) var(--space-3);
+  border: var(--card-stroke-w) solid var(--card-stroke); border-radius: var(--radius); background: var(--color-surface);
+  font-family: inherit; font-size: var(--ad-t-body); font-weight: 700; color: var(--color-text); text-align: start; cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, color .2s ease, transform .15s ease;
+}
+.spt-opt:hover { border-color: var(--card-stroke-active); }
+.spt-opt:active { transform: scale(.985); }
+.spt-opt:focus-visible, .spt-star:focus-visible, .spt-mt:focus-visible { outline: none; box-shadow: var(--ring-strong); }
 /* المختارُ بطاقةُ الاختيار في الهويّة (‎.ach-card‎ المختارة: حدٌّ أعمق وشفقٌ فولاذيّ)، ومفتاحُه يمتلئ بتدرّجها */
+.spt-opt.on { border-color: var(--card-stroke-active); background: linear-gradient(135deg, color-mix(in oklab, var(--steel-600) 9%, var(--color-surface)), var(--color-surface) 70%); }
+.spt-key { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--steel-50); font-size: var(--ad-t-body); font-weight: 700; color: var(--steel-600); transition: background .2s ease, color .2s ease; }
+.spt-key svg { width: 18px; height: 18px; }
+.spt-opt.on .spt-key { background: var(--grad-primary); color: var(--color-surface); }
+.spt-ol { flex: 1; min-width: 0; }
+
+.spt-stars { display: flex; gap: var(--space-1); }
+.spt-star { width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
+.spt-star svg { width: 46px; height: 46px; fill: var(--steel-50); stroke: var(--steel-300); stroke-width: 1.1; stroke-linejoin: round; transition: fill .2s ease, stroke .2s ease, transform .3s cubic-bezier(.3,1.6,.5,1); }
+.spt-star:hover svg { transform: scale(1.12); }
+.spt-star.on svg { fill: var(--warning-400); stroke: var(--warning-500); }
+.spt-star.pick svg { animation: sv-pop .45s cubic-bezier(.3,1.6,.5,1); }
+
+.spt-meter { display: grid; grid-template-columns: repeat(var(--m-n, 10), minmax(0, 1fr)); gap: var(--space-2); align-items: end; }
+.spt-mt { position: relative; height: 104px; padding: 0 0 var(--space-1); border: 0; background: none; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; font-family: var(--font-latin); font-size: var(--ad-t-ui); font-weight: 700; color: var(--steel-600); transition: color .2s ease; }
+.spt-mt::before { content: ""; position: absolute; inset-inline: 0; bottom: 28px; height: calc(12px + var(--m-i) / (var(--m-n) - 1) * 60px); border-radius: var(--radius-xs); background: var(--steel-100); transition: background .25s ease; transition-delay: calc(var(--m-i) * 22ms); }
+.spt-mt:hover::before { background: var(--steel-200); }
+.spt-mt.fill { color: var(--navy-700); }
+.spt-mt.fill::before { background: var(--grad-primary); }
+.spt-mt.pick { font-weight: 900; color: var(--navy-700); }
 
 /* حقولُ الكتابة: **الحلّ الوسط** (المالك ٢٠٢٦-١٠-٢٠، بعد أن رأى حقولَ الهويّة أقلَّ جمالًا وحقولَ الصفحة «شاطحةً
    عن الهويّة»): بئرُ الهويّة بشفقه (‎.fld-in‎) وحدّه وحلقته، أعلى وأرحب، بلا أيقونة لأنّ رأسَ السؤال تسميتُه،
@@ -14051,6 +14087,11 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
    خياراته ومفاتيحُها ونجومُه وأعمدةُ مقياسه وبئرُه — نغمةٌ واحدةٌ لا حدٌّ يحمرّ هنا ونجمةٌ تسكت هناك. ولا
    تظهر إلّا بعد محاولة الإرسال، وتذهب عن كلّ سؤالٍ لحظةَ يُجاب. */
 .spt-q[data-state="err"] .spt-qt { color: var(--danger-700); }
+.spt-q[data-state="err"] .spt-opt { border-color: var(--danger-300); }
+.spt-q[data-state="err"] .spt-key { background: var(--danger-50); color: var(--danger-600); }
+.spt-q[data-state="err"] .spt-star svg { fill: var(--danger-50); stroke: var(--danger-300); }
+.spt-q[data-state="err"] .spt-mt::before { background: var(--danger-100); }
+.spt-q[data-state="err"] .spt-mt { color: var(--danger-600); }
 .spt-q[data-state="err"] .spt-in, .spt-q[data-state="err"] .spt-ta { border-color: var(--danger-500); background: linear-gradient(135deg, var(--danger-50), transparent 33%), var(--color-surface); }
 
 /* الأزرار: زرُّ الهويّة المعكوس (‎abtn-inverse‎، زاويةُ ‎--radius‎ وظلُّ السلّم) أعلى قليلًا، وسهمُه يتقدّم عند المرور */
@@ -14129,12 +14170,16 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
   .spt-node { width: 34px; height: 34px; font-size: 15px; }
   .spt-node svg { width: 17px; height: 17px; }
   .spt-qt { padding-top: 2px; }
+  .spt-star { width: 50px; height: 50px; }
+  .spt-star svg { width: 40px; height: 40px; }
+  .spt-meter { gap: var(--space-1); }
+  .spt-mt { font-size: var(--ad-t-meta); }
   .spt-send-card { grid-template-columns: 1fr; padding: 24px 20px; }
   .spt-send-card .spt-go { grid-column: 1; grid-row: auto; width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spt-err { animation: none; }
+  .spt-star.pick svg, .spt-err { animation: none; }
   .spt-drawn { animation: none; stroke-dashoffset: 0; }
 }
 
