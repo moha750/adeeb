@@ -90,6 +90,9 @@ function ResultCard({ t }: { t: TargetRow }) {
   const why = branchText(t);
   const part = (p: Part) => (p === "members" ? frac(t.members_num, t.members_den) : frac(t.council_num, t.council_den));
   return (
+    <>
+    {/* المكلَّفُ يُقيَّم للتطوير (محمد ٢٠٢٦-١١-٢٧): تكليفُه يُقرأ في سطر المنصب («تكليفًا»)، وهنا جملةٌ قصيرة بملاحظة العنوان المعتادة تقول معنى ذلك */}
+    {t.acting ? <AdNote tone="info" title={fm(t.gender, "يُقيَّم للتطوير، ولا يُستبعَد مهما كانت نسبته.", "تُقيَّم للتطوير، ولا تُستبعَد مهما كانت نسبتُها.")} /> : null}
     <AdSection icon={<Gauge />} title="النتيجة النهائية" foot={why ? <p className="ad-evd-note">{why}</p> : undefined}
       media={
         <div className="ad-evd-figs">
@@ -97,7 +100,7 @@ function ResultCard({ t }: { t: TargetRow }) {
             <AdFigureRow figures={[{
               icon: <Gauge />, label: "النتيجة النهائية", ltr: true, value: f ? `${percentText(f)}%` : "—",
               // المكلَّفُ للتطوير: لا حدَّ استبعادٍ على شريطه ولا كلمةَ حكم (محمد ٢٠٢٦-١١-٢٧)
-              of: { now: fracPct(f), max: 100, word: t.verdict && !t.acting ? verdictWord(t.verdict, t.gender) : t.acting ? "للتطوير" : "", ...(t.acting ? {} : { mark: { at: 40, label: <>حدّ الاستبعاد {P(40)}</> } }) },
+              of: { now: fracPct(f), max: 100, word: t.verdict && !t.acting ? verdictWord(t.verdict, t.gender) : "", ...(t.acting ? {} : { mark: { at: 40, label: <>حدّ الاستبعاد {P(40)}</> } }) },
             }]} />
           </div>
           <AdFigureRow figures={(["members", "council"] as const).map((p) => {
@@ -108,6 +111,7 @@ function ResultCard({ t }: { t: TargetRow }) {
           })} />
         </div>
       } />
+    </>
   );
 }
 
@@ -268,7 +272,7 @@ export function EvaluationDetail(props: Props) {
 
   return (
     <Modal open onClose={onClose} size="md" className="ad-evd" busy={busy} title={t.full_name}
-      description={seatLine(t.role_name, t.unit_name, t.gender)} footer={footer}>
+      description={seatLine(t.role_name, t.unit_name, t.gender, t.acting)} footer={footer}>
 
       <AdSwitch label="أقسام التقييم" positions={tabs} position={tab} onPosition={(k) => setTab(k as Tab)} />
 
