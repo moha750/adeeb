@@ -125,16 +125,26 @@ export const shareErrorMessage = (raw: string | null | undefined): string => {
 export type QuestionType =
   | "short_text" | "long_text" | "single_choice" | "multiple_choice" | "dropdown"
   | "yes_no" | "rating_stars" | "linear_scale" | "number"
-  | "date" | "time" | "datetime" | "email" | "phone" | "url";
+  | "date" | "time" | "datetime" | "email" | "phone" | "url"
+  // الأنواعُ الجديدة (محمد ٢٠٢٦-١٢-٠٢؛ ترحيلُ `survey_types_01` يضيفها إلى قيد القاعدة)
+  | "rating_group" | "image_choice" | "ranking" | "consent" | "file_upload" | "section";
 
-export const QUESTION_TYPES: { value: QuestionType; label: string; group: string }[] = [
+/**
+ * `hidden`: نوعٌ تعرفه القاعدةُ ولا يعرضه المحرّرُ لسؤالٍ جديد — «قائمة منسدلة» (محمد ١٢-٠٢: الصفحةُ تختار القائمةَ بطول الخيارات،
+ * فصاحبُ الاستبيان يقول «اختيار واحد» والطولُ يقرّر الشكل). وسؤالُها القديمُ يبقى يعمل ويُحرَّر بنوعه.
+ */
+export const QUESTION_TYPES: { value: QuestionType; label: string; group: string; hidden?: boolean }[] = [
   { value: "short_text", label: "نصّ قصير", group: "نصّ" },
   { value: "long_text", label: "نصّ طويل", group: "نصّ" },
   { value: "single_choice", label: "اختيار واحد", group: "اختيار" },
   { value: "multiple_choice", label: "اختيارات متعدّدة", group: "اختيار" },
-  { value: "dropdown", label: "قائمة منسدلة", group: "اختيار" },
+  { value: "dropdown", label: "قائمة منسدلة", group: "اختيار", hidden: true },
+  { value: "image_choice", label: "اختيار صورة", group: "اختيار" },
+  { value: "ranking", label: "ترتيب", group: "اختيار" },
   { value: "yes_no", label: "نعم / لا", group: "اختيار" },
+  { value: "consent", label: "موافقة", group: "اختيار" },
   { value: "rating_stars", label: "تقييم بالنجوم", group: "تقييم" },
+  { value: "rating_group", label: "تقييم مجموعة", group: "تقييم" },
   { value: "linear_scale", label: "مقياس خطّيّ", group: "تقييم" },
   { value: "number", label: "رقم", group: "قيمة" },
   { value: "date", label: "تاريخ", group: "قيمة" },
@@ -143,15 +153,24 @@ export const QUESTION_TYPES: { value: QuestionType; label: string; group: string
   { value: "email", label: "بريد إلكترونيّ", group: "قيمة" },
   { value: "phone", label: "رقم جوّال", group: "قيمة" },
   { value: "url", label: "رابط", group: "قيمة" },
+  { value: "file_upload", label: "رفع ملف", group: "قيمة" },
+  { value: "section", label: "فاصل أقسام", group: "تنظيم" },
 ];
 
 export const QUESTION_TYPE_LABEL: Record<string, string> = Object.fromEntries(QUESTION_TYPES.map((t) => [t.value, t.label]));
 export const QUESTION_TYPE_VALUES: string[] = QUESTION_TYPES.map((t) => t.value);
 
 /** الأنواع ذات الخيارات — تخزّن `options.choices` وتُجاب بهُويّة الخيار لا نصّه. */
-export const hasChoices = (t: string): boolean => t === "single_choice" || t === "multiple_choice" || t === "dropdown";
+export const hasChoices = (t: string): boolean =>
+  t === "single_choice" || t === "multiple_choice" || t === "dropdown" || t === "image_choice" || t === "ranking";
+/** «أخرى» يفتحها صاحبُ الاستبيان في الخيار الواحد والمتعدّد (لا في الصورة ولا الترتيب: لا صورةَ لها ولا موضع). */
+export const canOther = (t: string): boolean => t === "single_choice" || t === "multiple_choice";
+/** بنودُ «تقييم مجموعة» — تُقيَّم كلٌّ بنجومه. */
+export const hasItems = (t: string): boolean => t === "rating_group";
+/** أكثرُ ما يُرفع في سؤال «رفع ملف». */
+export const MAX_FILES_LIMIT = 10;
 /** الأنواع ذات المقياس — تخزّن `options.scale = {min,max}` وتُجاب برقم ضمنه. */
-export const hasScale = (t: string): boolean => t === "rating_stars" || t === "linear_scale";
+export const hasScale = (t: string): boolean => t === "rating_stars" || t === "linear_scale" || t === "rating_group";
 
 /**
  * خيار سؤال — الهُويّة ثابتة (`c1`, `c2`, …) والتسمية حرّة التعديل:
@@ -162,9 +181,17 @@ export type Choice = { id: string; label: string; retired?: boolean };
 
 /** شكل عمود options في survey_questions. و`data` (٢٠٢٦-١١-٠٨) قرارُ صاحب الاستبيان: حقلُ بياناتٍ أم سؤالُ رأي — لا يُكتب إلّا إذا خالف افتراضَ النوع. */
 export type QuestionOptions = {
-  choices?: Choice[];
+  choices?: (Choice & { image?: string })[];
   scale?: { min: number; max: number };
   data?: boolean;
+  /** «أخرى» آخرَ الخيارات يكتب فيها المجيب (الخيار الواحد والمتعدّد) */
+  other?: boolean;
+  /** «اختيار صورة»: يُختار أكثرُ من صورة (محمد ٢٠٢٦-١٢-٠٢)، والإجابةُ مصفوفةُ معرّفات */
+  multi?: boolean;
+  /** بنودُ «تقييم مجموعة» */
+  items?: Choice[];
+  /** أقصى عددٍ من الملفّات في «رفع ملف» (1..10) */
+  max_files?: number;
 } | null;
 
 /**
@@ -202,6 +229,7 @@ export const SUBMIT_ERRORS: Record<string, string> = {
   foreign_question: "تعذّر التحقّق من الإجابات. حدّث الصفحة وأعد المحاولة.",
   required_missing: "سؤال إلزاميّ بلا إجابة.",
   bad_answer: "إجابة غير صالحة لأحد الأسئلة.",
+  bad_file: "تعذّر قبول أحد الملفات المرفقة. أعد إرفاقه ثم أرسل.",
   // صيغتان تُحرسان في القاعدة كما تُحرسان في الشاشة — واللفظ من `lib/fieldFormats` نفسه
   bad_email: `${EMAIL_HINT} في أحد الأسئلة`,
   bad_phone: `${PHONE_HINT} في أحد الأسئلة`,

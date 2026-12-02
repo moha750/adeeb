@@ -4,12 +4,14 @@ import { createAdeebServiceClient } from "@adeeb/core";
 import { revalidatePath } from "next/cache";
 import { authorizeSurvey, getSurveyManager } from "@/lib/surveys/authz";
 import {
-  ACCESS_TYPES, OP_NEEDS, QUESTION_TYPE_VALUES, SCALE_MAX, SCALE_MIN, STATUS_OPS,
-  canEditSurvey, canSurvey, hasChoices, hasScale, isDataType, isShareLevel, shareErrorMessage,
-  type AccessType, type Choice, type QuestionType, type ShareLevel, type StatusOp, type SurveyStatus,
+  ACCESS_TYPES, MAX_FILES_LIMIT, OP_NEEDS, QUESTION_TYPE_VALUES, SCALE_MAX, SCALE_MIN, STATUS_OPS,
+  canEditSurvey, canOther, canSurvey, hasChoices, hasItems, hasScale, isDataType, isShareLevel, shareErrorMessage,
+  type AccessType, type Choice, type QuestionOptions, type QuestionType, type ShareLevel, type StatusOp, type SurveyStatus,
 } from "./vocab";
+import { IMAGE_EXT } from "@/lib/radio/r2";
+import { UPLOAD_RULES } from "@/lib/upload";
 import { toPublicSurvey, toPublicQuestions } from "@/app/s/[code]/public";
-import type { PublicSurvey, PublicQuestion } from "@/app/s/[code]/SurveyRespond";
+import type { PublicSurvey, PublicQuestion } from "@/app/s/[code]/types";
 import { getSurveySharing, type SurveyShareCandidate, type SurveyShareRow } from "./data";
 
 export type SurveyResult = { ok: boolean; message: string; id?: number };
@@ -36,8 +38,18 @@ export type QuestionInput = {
   type: QuestionType;
   required: boolean;
   /** خيارات الأنواع الاختياريّة — الموجود يحمل هُويّته، والجديد id فارغ يعيّنه الخادم. */
-  choices?: { id: string | null; label: string }[];
+  choices?: { id: string | null; label: string; image?: string | null }[];
   scale?: { min: number; max: number };
+  /** «أخرى» (الخيار الواحد والمتعدّد) */
+  other?: boolean;
+  /** «اختيار صورة»: يُختار أكثرُ من صورة */
+  multi?: boolean;
+  /** بنودُ «تقييم مجموعة» — كالخيارات: الموجود بهُويّته والجديد بلا id */
+  items?: { id: string | null; label: string }[];
+  /** نصُّ «الموافقة» */
+  consent?: string;
+  /** أقصى عددٍ من الملفّات في «رفع ملف» */
+  maxFiles?: number;
   /** حقلُ بياناتٍ أم سؤالُ رأي — يُخزَّن حين يخالف افتراضَ النوع وحده (`isDataQuestion`) */
   data?: boolean;
 };
@@ -51,11 +63,68 @@ export type SurveyInput = {
   showProgress: boolean;
   startDate?: string | null; // ISO أو null
   endDate?: string | null;
-  welcome?: string;
   thankYou?: string;
   closedMessage?: string;
   questions: QuestionInput[];
 };
+
+/**
+ * **صورُ «اختيار صورة»** (٢٠٢٦-١٢-٠٢): يرفعها صاحبُ الاستبيان إلى دلو الصور العامّ `images` تحت `surveys/` (صورُ الموقع
+ * التي يراها كلُّ زائر، كغلاف الخبر)، والخيارُ يحفظ رابطَها العامّ. ولا يُقبل رابطٌ من غير هذا المكان: لا تُعرض في صفحة
+ * الاستبيان صورةٌ من موقعٍ آخر بعنوانٍ كتبه المتصفّح.
+ */
+const SURVEY_IMAGES = "images";
+const surveyImageBase = () => `${process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "")}/storage/v1/object/public/${SURVEY_IMAGES}/surveys/`;
+const isSurveyImage = (url: string | null | undefined): boolean =>
+  typeof url === "string" && url.startsWith(surveyImageBase()) && /^[0-9a-f-]{36}\.(webp|jpg|png)$/.test(url.slice(surveyImageBase().length));
+
+export type ImageTicket = { ok: true; path: string; token: string; url: string } | { ok: false; message: string };
+
+/** رابطُ رفعٍ موقَّعٌ لصورة خيار — لمن يدير الاستبيانات وحده، والصورةُ تُصغَّر في متصفّحه قبلها. */
+export async function surveyImageUploadUrl(type: string, size: number): Promise<ImageTicket> {
+  const mgr = await getSurveyManager();
+  if (!mgr) return { ok: false, message: "لا تملك صلاحية إدارة الاستبيانات." };
+  const sb = service();
+  if (!sb) return { ok: false, message: "إعداد الخادم ناقص (مفتاح الخدمة)." };
+  const ext = IMAGE_EXT[type];
+  if (!ext) return { ok: false, message: `الصيغةُ غير مدعومة، المدعوم ${UPLOAD_RULES.siteImage.formats}` };
+  if (!(size > 0) || size > UPLOAD_RULES.siteImage.maxBytes) return { ok: false, message: "الصورة أكبر من 5 ميغابايت." };
+  const path = `surveys/${crypto.randomUUID()}.${ext}`;
+  const { data, error } = await sb.storage.from(SURVEY_IMAGES).createSignedUploadUrl(path);
+  if (error || !data) return { ok: false, message: "تعذّر تجهيز الرفع. حاول مجدّدًا." };
+  return { ok: true, path: data.path, token: data.token, url: sb.storage.from(SURVEY_IMAGES).getPublicUrl(path).data.publicUrl };
+}
+
+/**
+ * **صورةُ رابط الاستبيان** (محمد ٢٠٢٦-١٢-٠٣): يرسمها المحرّرُ في المتصفّح عند كلّ حفظ (`lib/surveys/shareCard.ts`) ويرفعها إلى دلو
+ * الصور العامّ في موضعٍ واحدٍ لكلّ استبيان (`surveys/share/<رقمه>.png`، يُستبدل فلا تتراكم نسخُه)، ثمّ يُحفظ رابطُها في
+ * `surveys.share_image` بعلامة وقتٍ (`?v=`): المحادثاتُ تحفظ الصورةَ بعنوانها، فلولا العلامةُ لبقيت القديمةُ بعد تغيير العنوان.
+ * ولمن يحرّر الاستبيانَ وحده، ولا يُقبل رابطٌ غيرُ رابط استبيانه.
+ */
+const sharePath = (surveyId: number) => `surveys/share/${surveyId}.png`;
+
+export async function surveyShareUploadUrl(surveyId: number): Promise<ImageTicket> {
+  const grant = await authorizeSurvey(surveyId, "edit");
+  if (!grant.ok) return { ok: false, message: grant.message };
+  const sb = service();
+  if (!sb) return { ok: false, message: "إعداد الخادم ناقص (مفتاح الخدمة)." };
+  const path = sharePath(surveyId);
+  const { data, error } = await sb.storage.from(SURVEY_IMAGES).createSignedUploadUrl(path, { upsert: true });
+  if (error || !data) return { ok: false, message: "تعذّر تجهيز رفع صورة الرابط." };
+  return { ok: true, path: data.path, token: data.token, url: `${sb.storage.from(SURVEY_IMAGES).getPublicUrl(path).data.publicUrl}?v=${Date.now()}` };
+}
+
+export async function setSurveyShareImage(surveyId: number, url: string): Promise<SurveyResult> {
+  const grant = await authorizeSurvey(surveyId, "edit");
+  if (!grant.ok) return { ok: false, message: grant.message };
+  const sb = service();
+  if (!sb) return { ok: false, message: "إعداد الخادم ناقص (مفتاح الخدمة)." };
+  const own = `${sb.storage.from(SURVEY_IMAGES).getPublicUrl(sharePath(surveyId)).data.publicUrl}?v=`;
+  if (!url.startsWith(own) || !/^\d{10,16}$/.test(url.slice(own.length))) return { ok: false, message: "رابطُ الصورة غيرُ صالح." };
+  const { error } = await sb.from("surveys").update({ share_image: url }).eq("id", surveyId);
+  if (error) return { ok: false, message: "تعذّر حفظ صورة الرابط." };
+  return { ok: true, message: "حُفظت صورةُ الرابط.", id: surveyId };
+}
 
 /* ── التحقّق المشترك — نفس قيود القاعدة برسائل عربيّة (لا نثق بالعميل) ── */
 
@@ -68,10 +137,21 @@ function validateSurvey(input: SurveyInput): string | null {
   for (const q of input.questions) {
     if (!clean(q.text)) return "كلّ سؤال يحتاج نصًّا.";
     if (!QUESTION_TYPE_VALUES.includes(q.type)) return "نوع سؤال غير معروف.";
+    const name = `السؤال «${q.text.slice(0, 40)}»`;
     if (hasChoices(q.type)) {
       const labels = (q.choices ?? []).map((c) => clean(c.label)).filter(Boolean);
-      if (labels.length < 2) return `السؤال «${q.text.slice(0, 40)}» يحتاج خيارين على الأقلّ.`;
-      if (new Set(labels).size !== labels.length) return `السؤال «${q.text.slice(0, 40)}» فيه خيارات مكرّرة.`;
+      if (labels.length < 2) return `${name} يحتاج خيارين على الأقلّ.`;
+      if (new Set(labels).size !== labels.length) return `${name} فيه خيارات مكرّرة.`;
+      if (q.type === "image_choice" && (q.choices ?? []).some((c) => clean(c.label) && !isSurveyImage(c.image))) return `${name}: لكلّ خيارٍ صورتُه.`;
+    }
+    if (hasItems(q.type)) {
+      const labels = (q.items ?? []).map((c) => clean(c.label)).filter(Boolean);
+      if (labels.length < 2) return `${name} يحتاج بندين على الأقلّ.`;
+      if (new Set(labels).size !== labels.length) return `${name} فيه بنود مكرّرة.`;
+    }
+    if (q.type === "consent" && !clean(q.consent)) return `${name} يحتاج نصَّ ما يُوافَق عليه.`;
+    if (q.type === "file_upload" && !(Number.isInteger(q.maxFiles ?? 1) && (q.maxFiles ?? 1) >= 1 && (q.maxFiles ?? 1) <= MAX_FILES_LIMIT)) {
+      return `${name}: عددُ الملفّات من 1 إلى ${MAX_FILES_LIMIT}.`;
     }
     if (hasScale(q.type)) {
       const s = q.scale ?? { min: 1, max: 5 };
@@ -94,7 +174,6 @@ function surveyColumns(input: SurveyInput) {
     show_progress_bar: input.showProgress,
     start_date: input.startDate || null,
     end_date: input.endDate || null,
-    welcome_message: clean(input.welcome),
     thank_you_message: clean(input.thankYou),
     closed_message: clean(input.closedMessage),
   };
@@ -107,43 +186,59 @@ function surveyColumns(input: SurveyInput) {
  */
 function buildOptions(
   q: QuestionInput,
-  existing: Choice[] | null,
+  existing: QuestionOptions,
   hasAnswers: boolean,
-): { choices?: Choice[]; scale?: { min: number; max: number }; data?: boolean } | null {
+): QuestionOptions {
   // قرارُ «حقل بيانات أم رأي» يُكتب حين يخالف افتراضَ النوع وحده، فتبقى صفوفُ القديم كما هي
   const flag = typeof q.data === "boolean" && q.data !== isDataType(q.type) ? { data: q.data } : {};
   const core = coreOptions(q, existing, hasAnswers);
   return core || Object.keys(flag).length ? { ...(core ?? {}), ...flag } : null;
 }
 
+/** هُويّاتٌ ثابتةٌ لقائمةٍ تُحرَّر (الخيارات والبنود): الموجودُ بهُويّته، والجديدُ التاليةُ بالبادئة، والمحذوفُ ذو الإجابات يتقاعد */
+function stableList(
+  next: { id: string | null; label: string; image?: string | null }[],
+  prior: (Choice & { image?: string })[],
+  hasAnswers: boolean,
+  prefix: string,
+): (Choice & { image?: string })[] {
+  const result: (Choice & { image?: string })[] = [];
+  const re = new RegExp(`^${prefix}(\\d+)$`);
+  const nextIndex = () => 1 + prior.concat(result).reduce((mx, c) => {
+    const m = re.exec(c.id);
+    return m ? Math.max(mx, Number(m[1])) : mx;
+  }, 0);
+  const seen = new Set<string>();
+  for (const c of next) {
+    const label = clean(c.label);
+    if (!label) continue;
+    const id = c.id && prior.some((p) => p.id === c.id) ? c.id : `${prefix}${nextIndex()}`;
+    result.push(isSurveyImage(c.image) ? { id, label, image: c.image! } : { id, label });
+    seen.add(id);
+  }
+  for (const p of prior) {
+    if (seen.has(p.id)) continue;
+    if (p.retired || hasAnswers) result.push({ ...p, retired: true });
+  }
+  return result;
+}
+
 function coreOptions(
   q: QuestionInput,
-  existing: Choice[] | null,
+  existing: QuestionOptions,
   hasAnswers: boolean,
-): { choices?: Choice[]; scale?: { min: number; max: number } } | null {
+): Exclude<QuestionOptions, null> | null {
+  // الأنواعُ الجديدة (٢٠٢٦-١٢-٠٢): أشكالُ `options` التي تقرؤها `submit_survey_response` (ترحيلُ survey_types_01)
   if (hasChoices(q.type)) {
-    const prior = existing ?? [];
-    const nextIndex = () =>
-      1 + prior.concat(result).reduce((mx, c) => {
-        const m = /^c(\d+)$/.exec(c.id);
-        return m ? Math.max(mx, Number(m[1])) : mx;
-      }, 0);
-    const result: Choice[] = [];
-    const seen = new Set<string>();
-    for (const c of q.choices ?? []) {
-      const label = clean(c.label);
-      if (!label) continue;
-      const id = c.id && prior.some((p) => p.id === c.id) ? c.id : `c${nextIndex()}`;
-      result.push({ id, label });
-      seen.add(id);
-    }
-    // المحذوف ذو الإجابات يتقاعد بدل أن يُمحى — والمتقاعد سلفًا يبقى متقاعدًا
-    for (const p of prior) {
-      if (seen.has(p.id)) continue;
-      if (p.retired || hasAnswers) result.push({ id: p.id, label: p.label, retired: true });
-    }
-    return { choices: result };
+    const choices = stableList(q.choices ?? [], existing?.choices ?? [], hasAnswers, "c");
+    if (q.type === "image_choice" && q.multi) return { choices, multi: true };
+    return canOther(q.type) && q.other ? { choices, other: true } : { choices };
   }
+  if (hasItems(q.type)) {
+    return { items: stableList(q.items ?? [], existing?.items ?? [], hasAnswers, "i"), scale: q.scale ?? { min: 1, max: 5 } };
+  }
+  if (q.type === "consent") return { choices: [{ id: "yes", label: clean(q.consent) ?? "" }] };
+  if (q.type === "file_upload") return { max_files: q.maxFiles ?? 1 };
   if (hasScale(q.type)) return { scale: q.scale ?? { min: 1, max: 5 } };
   return null;
 }
@@ -176,7 +271,7 @@ export async function createSurvey(input: SurveyInput, publish = false): Promise
       question_description: clean(q.description),
       question_type: q.type,
       question_order: i,
-      is_required: q.required,
+      is_required: q.type === "section" ? false : q.required,
       options: buildOptions(q, null, false),
     }));
     const { error: qErr } = await sb.from("survey_questions").insert(rows);
@@ -262,14 +357,15 @@ export async function updateSurvey(surveyId: number, input: SurveyInput): Promis
   for (let i = 0; i < input.questions.length; i++) {
     const q = input.questions[i];
     const cur = q.id != null ? existingById.get(q.id) : undefined;
-    const priorChoices = cur ? (((cur.options ?? null) as { choices?: Choice[] } | null)?.choices ?? null) : null;
+    const prior = cur ? ((cur.options ?? null) as QuestionOptions) : null;
     const columns = {
       question_text: clean(q.text),
       question_description: clean(q.description),
       question_type: q.type,
       question_order: i,
-      is_required: q.required,
-      options: buildOptions(q, priorChoices, (q.id != null ? answerCount.get(q.id) ?? 0 : 0) > 0),
+      // فاصلُ الأقسام ليس سؤالًا: لا إلزامَ فيه
+      is_required: q.type === "section" ? false : q.required,
+      options: buildOptions(q, prior, (q.id != null ? answerCount.get(q.id) ?? 0 : 0) > 0),
     };
     if (q.id != null && cur) {
       keptIds.add(q.id);
@@ -377,7 +473,7 @@ export async function getSurveyPreview(surveyId: number): Promise<
   if (!sb) return { ok: false, message: "إعداد الخادم ناقص (مفتاح الخدمة)." };
 
   const [sRes, qRes] = await Promise.all([
-    sb.from("surveys").select("id, code, title, description, welcome_message, thank_you_message, show_progress_bar, allow_anonymous, allow_multiple_responses, end_date").eq("id", surveyId).maybeSingle(),
+    sb.from("surveys").select("id, code, title, description, thank_you_message, show_progress_bar, allow_anonymous, allow_multiple_responses, end_date").eq("id", surveyId).maybeSingle(),
     sb.from("survey_questions").select("id, question_text, question_description, question_type, is_required, options").eq("survey_id", surveyId).order("question_order", { ascending: true }),
   ]);
   if (sRes.error) return { ok: false, message: `تعذّر جلب الاستبيان: ${sRes.error.message}` };

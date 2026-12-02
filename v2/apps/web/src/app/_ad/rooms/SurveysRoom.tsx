@@ -22,7 +22,7 @@ import { ACCESS_TYPES, OP_NEEDS, STATUS_OPS, canEditSurvey, canSurvey, type Stat
 import { deleteSurveyPermanently, getSurveyPreview, setSurveyStatus } from "@/app/dashboard/surveys/actions";
 import { SurveyPreview } from "@/app/dashboard/surveys/SurveyPreview";
 import { SurveyShareModal, useSurveyShareOpener } from "@/app/dashboard/surveys/SurveyShares";
-import type { PublicQuestion, PublicSurvey } from "@/app/s/[code]/SurveyRespond";
+import type { PublicQuestion, PublicSurvey } from "@/app/s/[code]/types";
 import { copyText } from "@/lib/clipboard";
 import { surveyPath } from "@/lib/surveys/code";
 import { AdActs, AdConfirm, AdButton, AdCard, AdRow, type AdMeta, type AdOp } from "../primitives";

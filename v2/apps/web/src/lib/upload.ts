@@ -134,6 +134,25 @@ export const UPLOAD_RULES = {
     formats: "WEBP أو JPG أو PNG أو PDF",
   },
   /**
+   * **مرفقُ الاستبيان كما يُختار: صورةٌ أو PDF** (محمد ٢٠٢٦-١٢-٠٢، «رفع ملف»). كملفّ الباركود: الصورةُ تُصغَّر في
+   * جوّال المجيب قبل أن تُرفع (صورةُ الكاميرا ٥ ميغابايت تصير نحو نصف ميغابايت)، فحدُّها حدُّ الأصل الخام،
+   * والـPDF يُرفع كما هو فحدُّه حدُّ المحفوظ (`surveyFileStored`). يُرفع إلى دلو R2 المغلق (`lib/surveys/files`).
+   */
+  surveyFile: {
+    maxBytes: 20 * MB,
+    mimes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    accept: "image/jpeg,image/png,image/webp,application/pdf",
+    formats: "PDF أو صورة",
+    maxSide: 2048,
+  },
+  /** والمرفقُ **كما يُحفَظ** في الدلو: يقرؤه الخادمُ قبل أن يصكّ رابطَ الرفع، ودالّةُ الإرسال تعيد فحصَه. */
+  surveyFileStored: {
+    maxBytes: 10 * MB,
+    mimes: ["image/webp", "image/jpeg", "image/png", "application/pdf"],
+    accept: "image/webp,image/jpeg,image/png,application/pdf",
+    formats: "PDF أو صورة",
+  },
+  /**
    * **مقطعُ شاشة الكابينة** (دلو games، ٢٠٢٦-١٠-١٧) — يدور بلا صوتٍ في شاشة اللعبة بصالة `/games`.
    * وصورتُه الثابتةُ تُقتطع منه في المتصفّح (`dashboard/games/media.ts`)، فلا وصفةَ لها هنا.
    */

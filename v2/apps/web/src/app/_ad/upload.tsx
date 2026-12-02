@@ -129,14 +129,14 @@ export function AdUpload({
       <div ref={root} className="ad-up form-full" {...common}>
         {bare || add || unlabeled ? null : <span className="ad-up-k">{label}<FieldMark required={required} optional={!required} /></span>}
         <button type="button" className="ad-drop" onClick={pick} disabled={working} aria-describedby={say ? `${id}-h` : undefined}
-          aria-label={state ?? (add ? "إضافة صور" : `اختيار ${label}`)}>
+          aria-label={state ?? (add ? (noun === "file" ? "إضافة ملفات" : "إضافة صور") : `اختيار ${label}`)}>
           {/* الحدُّ المقطّعُ قطعةُ الهويّة الواحدة (`DashEdge`)، ويمشي هنا حين يُسحب ملفٌّ فوقه */}
           <DashEdge />
           <span className="ad-drop-ic" aria-hidden>{working ? spin : add ? <Plus /> : <UploadSimple />}</span>
           {/* الأسطرُ كلُّها باقيةٌ في كلّ حال، ويتبدّل نصُّ الأوّل وحده («أفلتها هنا»، «تُرفع الصورة») ويُخفى الباقي بلا أن يُنزع — كان
               يُنزع، فتصغر المنطقةُ تحت المؤشّر 34px ساعةَ الإفلات ويقفز ما تحتها، ويغيب الحدُّ ساعةَ الحاجة إليه (المراجع ٢٠٢٦-١١-١٣) */}
-          <span className="ad-drop-t ad-drop-mouse" role={working ? "status" : undefined}>{state ?? (many ? "اسحب الصور إلى هنا" : noun === "file" ? "اسحب الملف إلى هنا" : "اسحب الصورة إلى هنا")}</span>
-          <span className="ad-drop-t ad-drop-touch" role={working ? "status" : undefined}>{state ?? <span className="ad-drop-a">{many ? "اختر الصور من جهازك" : noun === "file" ? "اختر ملفًّا من جهازك" : "اختر صورة من جهازك"}</span>}</span>
+          <span className="ad-drop-t ad-drop-mouse" role={working ? "status" : undefined}>{state ?? (many ? (noun === "file" ? "اسحب الملفات إلى هنا" : "اسحب الصور إلى هنا") : noun === "file" ? "اسحب الملف إلى هنا" : "اسحب الصورة إلى هنا")}</span>
+          <span className="ad-drop-t ad-drop-touch" role={working ? "status" : undefined}>{state ?? <span className="ad-drop-a">{many ? (noun === "file" ? "اختر الملفات من جهازك" : "اختر الصور من جهازك") : noun === "file" ? "اختر ملفًّا من جهازك" : "اختر صورة من جهازك"}</span>}</span>
           {/* الاختيارُ يُقرأ فعلًا بلونه وثقله: هو ما يفعله أكثرُ الناس، فلا يكون همسًا رماديًّا تحت جملة السحب */}
           <span className="ad-drop-s ad-drop-mouse" data-off={state ? "" : undefined}>أو <span className="ad-drop-a">{noun === "file" && !many ? "اختره من جهازك" : "اخترها من جهازك"}</span></span>
           {/* الصيغُ والحدّ سطرُها الثالث داخلها — خارجَها بدا هامشًا للصفحة لا وصفًا للحقل، ويغيب بعد الاختيار. والرفضُ يُعلَن لقارئ

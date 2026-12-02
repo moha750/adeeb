@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { SurveyRespond, type PublicQuestion, type PublicSurvey } from "@/app/s/[code]/SurveyRespond";
+import type { PublicQuestion, PublicSurvey } from "@/app/s/[code]/types";
+import { Respond } from "@/app/s/[code]/Respond";
 import { useStageDraft } from "../useStageDraft";
 
 type Draft = { survey: PublicSurvey; questions: PublicQuestion[]; focus: number | null };
@@ -17,5 +18,5 @@ export function SurveyFrame() {
     requestAnimationFrame(() => document.getElementById(`pq-${focus}`)?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" }));
   }, [focus]);
   if (!draft) return null;
-  return <div className="ad-sframe"><SurveyRespond preview survey={draft.survey} questions={draft.questions} /></div>;
+  return <div className="ad-sframe"><Respond preview survey={draft.survey} questions={draft.questions} /></div>;
 }

@@ -9,9 +9,10 @@
 import { useMemo, useState } from "react";
 import { arrayMove } from "@dnd-kit/sortable";
 import type { SurveyDetail } from "./data";
-import { hasChoices, hasScale, type AccessType, type QuestionType } from "./vocab";
+import { canOther, hasChoices, hasItems, hasScale, type AccessType, type QuestionType } from "./vocab";
+import { toPublicQuestions } from "@/app/s/[code]/public";
 import type { QuestionInput, SurveyInput } from "./actions";
-import type { PublicSurvey, PublicQuestion } from "@/app/s/[code]/SurveyRespond";
+import type { PublicSurvey, PublicQuestion } from "@/app/s/[code]/types";
 
 /** سؤال قيد التحرير — مفتاح React ثابت مستقلّ عن id القاعدة (الجديد بلا id بعد). */
 export type QuestionDraft = {
@@ -21,7 +22,18 @@ export type QuestionDraft = {
   description: string;
   type: QuestionType;
   required: boolean;
-  choices: { id: string | null; label: string }[];
+  /** الخيارات، وصورةُ كلٍّ منها في «اختيار صورة» (رابطُها العامّ بعد رفعها) */
+  choices: { id: string | null; label: string; image?: string | null }[];
+  /** «أخرى» آخرَ الخيارات (الخيار الواحد والمتعدّد) */
+  other: boolean;
+  /** «اختيار صورة»: يُختار أكثرُ من صورة */
+  multi: boolean;
+  /** بنودُ «تقييم مجموعة» */
+  items: { id: string | null; label: string }[];
+  /** نصُّ «الموافقة» */
+  consent: string;
+  /** أقصى عددٍ من الملفّات في «رفع ملف» */
+  maxFiles: number;
   scaleMin: number;
   scaleMax: number;
   /** حقلُ بياناتٍ أم سؤالُ رأي — `null` يتبع افتراضَ النوع (`isDataType`) حتى يختار صاحبُ الاستبيان */
@@ -37,14 +49,22 @@ const draftKey = () => `q${Date.now()}_${draftSeq++}`;
  *  فكان معرّفُ قطعته (`#q-…`) في الصفحة غيرَ الذي يعرفه React، فلا يُنقل إليه ولا يُنزل (خطأُ إماهة، ٢٠٢٦-١١-١٣) */
 export const blankQuestion = (key = draftKey()): QuestionDraft => ({
   key, id: null, text: "", description: "", type: "short_text", required: false,
-  choices: [{ id: null, label: "" }, { id: null, label: "" }], scaleMin: 1, scaleMax: 5, data: null, answers: 0,
+  choices: [{ id: null, label: "" }, { id: null, label: "" }], other: false, multi: false,
+  items: [{ id: null, label: "" }, { id: null, label: "" }], consent: "", maxFiles: 1,
+  scaleMin: 1, scaleMax: 5, data: null, answers: 0,
 });
 
 const fromDetail = (s: SurveyDetail): QuestionDraft[] =>
   s.questions.map((q) => ({
     key: `db${q.id}`, id: q.id, text: q.text, description: q.description ?? "", type: q.type, required: q.required,
     // المتقاعد لا يُحرَّر هنا — يتولّاه الخادم فيبقيه متقاعدًا في options
-    choices: q.choices.filter((c) => !c.retired).map((c) => ({ id: c.id, label: c.label })),
+    choices: q.type === "consent" ? [{ id: null, label: "" }, { id: null, label: "" }]
+      : q.choices.filter((c) => !c.retired).map((c) => ({ id: c.id, label: c.label, image: c.image ?? null })),
+    other: q.other,
+    multi: q.multi,
+    items: q.items.length ? q.items.filter((c) => !c.retired).map((c) => ({ id: c.id, label: c.label })) : [{ id: null, label: "" }, { id: null, label: "" }],
+    consent: q.type === "consent" ? q.choices[0]?.label ?? "" : "",
+    maxFiles: q.maxFiles,
     scaleMin: q.scale?.min ?? 1, scaleMax: q.scale?.max ?? 5, data: q.data, answers: q.answers,
   }));
 
@@ -71,7 +91,6 @@ export function useSurveyDraft(survey: SurveyDetail | null) {
   const [showProgress, setShowProgress] = useState(survey?.showProgress ?? true);
   const [startDate, setStartDate] = useState(toLocalInput(survey?.startDate ?? null));
   const [endDate, setEndDate] = useState(toLocalInput(survey?.endDate ?? null));
-  const [welcome, setWelcome] = useState(survey?.welcome ?? "");
   const [thankYou, setThankYou] = useState(survey?.thankYou ?? "");
   const [closedMessage, setClosedMessage] = useState(survey?.closedMessage ?? "");
   const [questions, setQuestions] = useState<QuestionDraft[]>(survey ? fromDetail(survey) : [blankQuestion("q0")]);
@@ -91,7 +110,11 @@ export function useSurveyDraft(survey: SurveyDetail | null) {
     });
   const duplicate = (q: QuestionDraft): string => {
     // نسخة جديدة — لا ترث id ولا إجابات
-    const copy: QuestionDraft = { ...q, key: draftKey(), id: null, answers: 0, choices: q.choices.map((c) => ({ id: null, label: c.label })) };
+    const copy: QuestionDraft = {
+      ...q, key: draftKey(), id: null, answers: 0,
+      choices: q.choices.map((c) => ({ id: null, label: c.label, image: c.image ?? null })),
+      items: q.items.map((c) => ({ id: null, label: c.label })),
+    };
     setQuestions((qs) => {
       const i = qs.findIndex((x) => x.key === q.key);
       return [...qs.slice(0, i + 1), copy, ...qs.slice(i + 1)];
@@ -115,11 +138,16 @@ export function useSurveyDraft(survey: SurveyDetail | null) {
 
   const toInput = (): SurveyInput => ({
     title, description, access, allowMultiple, allowAnonymous, showProgress,
-    startDate: toIso(startDate), endDate: toIso(endDate), welcome, thankYou, closedMessage,
+    startDate: toIso(startDate), endDate: toIso(endDate), thankYou, closedMessage,
     questions: questions.map((q): QuestionInput => ({
       id: q.id, text: q.text, description: q.description, type: q.type, required: q.required,
       choices: hasChoices(q.type) ? q.choices.filter((c) => c.label.trim()) : undefined,
       scale: hasScale(q.type) ? { min: q.scaleMin, max: q.scaleMax } : undefined,
+      other: canOther(q.type) && q.other ? true : undefined,
+      multi: q.type === "image_choice" && q.multi ? true : undefined,
+      items: hasItems(q.type) ? q.items.filter((c) => c.label.trim()) : undefined,
+      consent: q.type === "consent" ? q.consent : undefined,
+      maxFiles: q.type === "file_upload" ? q.maxFiles : undefined,
       data: q.data ?? undefined,
     })),
   });
@@ -135,23 +163,32 @@ export function useSurveyDraft(survey: SurveyDetail | null) {
   const previewSurvey: PublicSurvey = {
     id: survey?.id ?? 0, code: "",
     title: title.trim() || "استبيان بلا عنوان",
-    description: description.trim() || null, welcome: welcome.trim() || null, thankYou: thankYou.trim() || null,
+    description: description.trim() || null, thankYou: thankYou.trim() || null,
     showProgress, endDate: toIso(endDate), anonymous: allowAnonymous, allowMultiple,
   };
+  // المعاينةُ تقرأ المسوّدةَ كما تقرأ الصفحةُ صفوفَ القاعدة (`toPublicQuestions`)، فالأنواعُ الجديدة تُرى فيها كما ستُرى حيّةً
   const previewQuestions: PublicQuestion[] = useMemo(
-    () => questions.filter((q) => q.text.trim()).map((q) => ({
+    () => toPublicQuestions(questions.filter((q) => q.text.trim()).map((q) => ({
       // معرّفٌ ثابتٌ للسؤال لا موضعُه: المعاينةُ الحيّةُ تحفظ ما أُجيب فيها، فإن رُقّمت بالموضع انتقلت الأجوبةُ إلى غير أسئلتها بعد كلّ ترتيب
-      id: q.id ?? previewId(q.key), text: q.text.trim(), description: q.description.trim() || null, type: q.type, required: q.required,
-      choices: hasChoices(q.type) ? q.choices.filter((c) => c.label.trim()).map((c, ci) => ({ id: c.id ?? `p${ci + 1}`, label: c.label.trim() })) : [],
-      scale: hasScale(q.type) ? { min: q.scaleMin, max: q.scaleMax } : null,
-    })),
+      id: q.id ?? previewId(q.key), question_text: q.text.trim(), question_description: q.description.trim() || null,
+      question_type: q.type, is_required: q.type !== "section" && q.required,
+      options: {
+        choices: q.type === "consent" ? [{ id: "yes", label: q.consent.trim() || "أوافق" }]
+          : hasChoices(q.type) ? q.choices.filter((c) => c.label.trim()).map((c, ci) => ({ id: c.id ?? `p${ci + 1}`, label: c.label.trim(), image: c.image ?? undefined })) : undefined,
+        scale: hasScale(q.type) ? { min: q.scaleMin, max: q.scaleMax } : undefined,
+        other: canOther(q.type) && q.other ? true : undefined,
+        multi: q.type === "image_choice" && q.multi ? true : undefined,
+        items: hasItems(q.type) ? q.items.filter((c) => c.label.trim()).map((c, ci) => ({ id: c.id ?? `p${ci + 1}`, label: c.label.trim() })) : undefined,
+        max_files: q.type === "file_upload" ? q.maxFiles : undefined,
+      },
+    }))),
     [questions],
   );
 
   return {
     title, setTitle, description, setDescription, access, setAccess, allowMultiple, setAllowMultiple,
     allowAnonymous, setAllowAnonymous, showProgress, setShowProgress, startDate, setStartDate, endDate, setEndDate,
-    welcome, setWelcome, thankYou, setThankYou, closedMessage, setClosedMessage,
+    thankYou, setThankYou, closedMessage, setClosedMessage,
     questions, patch, move, moveTo, duplicate, add, remove, confirmRemove, setConfirmRemove, confirmRemoveNow,
     toInput, dirty, canPublish, previewSurvey, previewQuestions,
   };

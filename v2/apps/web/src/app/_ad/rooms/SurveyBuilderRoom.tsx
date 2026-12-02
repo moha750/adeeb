@@ -9,16 +9,25 @@ import { useRouter } from "next/navigation";
 import { Field, Select, Textarea } from "@adeeb/design-system";
 import {
   CalendarBlank, ChatCircleText, ChatText, CheckSquare, ClipboardText, Clock, CopySimple, Detective, FloppyDisk,
-  Gear, HandWaving, Hash, ListChecks, ListNumbers, LockSimple, PaperPlaneTilt, Repeat, Sparkle, TextT,
+  Gear, Hash, Image as ImageIcon, ListChecks, ListNumbers, LockSimple, Paperclip, PaperPlaneTilt, Repeat, SealCheck,
+  Sparkle, SquaresFour, TextT,
 } from "@phosphor-icons/react";
 import { ArrowDown, ArrowUp, Eye, PencilSimple, Plus, Question, Star, Trash } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import type { SurveyDetail } from "@/app/dashboard/surveys/data";
-import { ACCESS_TYPES, QUESTION_TYPES, QUESTION_TYPE_LABEL, SCALE_MAX, SCALE_MIN, hasChoices, hasScale, type AccessType, type QuestionType } from "@/app/dashboard/surveys/vocab";
-import { createSurvey, updateSurvey } from "@/app/dashboard/surveys/actions";
+import {
+  ACCESS_TYPES, MAX_FILES_LIMIT, QUESTION_TYPES, QUESTION_TYPE_LABEL, SCALE_MAX, SCALE_MIN,
+  canOther, hasChoices, hasItems, hasScale, type AccessType, type QuestionType,
+} from "@/app/dashboard/surveys/vocab";
+import { createSurvey, setSurveyShareImage, surveyImageUploadUrl, surveyShareUploadUrl, updateSurvey } from "@/app/dashboard/surveys/actions";
+import { drawShareCard, shareCardBlob } from "@/lib/surveys/shareCard";
+import { shareFacts } from "@/lib/surveys/shareFacts";
+import { createClient } from "@/lib/supabase/client";
+import { UPLOAD_RULES, checkFile, shrinkImage } from "@/lib/upload";
+import { AdUpload } from "../upload";
 import { previewId, useSurveyDraft, type QuestionDraft } from "@/app/dashboard/surveys/useSurveyDraft";
 import { SurveyPreview } from "@/app/dashboard/surveys/SurveyPreview";
-import type { PublicQuestion, PublicSurvey } from "@/app/s/[code]/SurveyRespond";
+import type { PublicQuestion, PublicSurvey } from "@/app/s/[code]/types";
 import { arCount, type ArForms } from "@/lib/arabicCount";
 import { AdButton, AdConfirm, AdEmpty, AdIconButton } from "../primitives";
 import { ABJAD } from "@/app/s/[code]/logic";
@@ -29,13 +38,19 @@ import { StageFrame, WorkBlock, WorkIndex, WorkRoom, useLeaveGuard } from "../wo
 const CHOICES: ArForms = ["خيارٌ واحد", "خياران", "خيارات", "خيارًا"];
 const ANSWERS: ArForms = ["إجابةٌ واحدة", "إجابتان", "إجابات", "إجابةً"];
 /** رمزُ كلّ مجموعةٍ من أنواع الأسئلة قبل اسمها في القائمة (محمد ٢٠٢٦-١١-١٢: «قبل الفئة أيقونة كي يميّز بصريًّا») */
-const GROUP_ICON: Record<string, ReactNode> = { "نصّ": <TextT />, "اختيار": <ListChecks />, "تقييم": <Star />, "قيمة": <Hash /> };
-const typeOptions = QUESTION_TYPES.map((t) => ({ value: t.value, label: t.label, group: t.group, groupIcon: GROUP_ICON[t.group] }));
+const GROUP_ICON: Record<string, ReactNode> = { "نصّ": <TextT />, "اختيار": <ListChecks />, "تقييم": <Star />, "قيمة": <Hash />, "تنظيم": <SquaresFour /> };
+/** أنواعُ السؤال في القائمة — والمخفيُّ («قائمة منسدلة») يظهر لسؤاله القديم وحده، فيُقرأ نوعُه ولا يُختار لجديد */
+const typeOptionsFor = (current: QuestionType) =>
+  QUESTION_TYPES.filter((t) => !t.hidden || t.value === current).map((t) => ({ value: t.value, label: t.label, group: t.group, groupIcon: GROUP_ICON[t.group] }));
+const ITEMS: ArForms = ["بندٌ واحد", "بندان", "بنود", "بندًا"];
 
 /** سطرُ القطعة مطويّةً: نوعُها، وإلزامُها، وخياراتُها، وإجاباتُها المخزّنة */
 function subOf(q: QuestionDraft): string {
   const bits = [QUESTION_TYPE_LABEL[q.type] ?? q.type, q.required ? "إلزاميّ" : "اختياريّ"];
+  if (q.type === "section") return QUESTION_TYPE_LABEL.section;
   if (hasChoices(q.type)) bits.push(arCount(q.choices.filter((c) => c.label.trim()).length || 0, CHOICES));
+  if (hasItems(q.type)) bits.push(arCount(q.items.filter((c) => c.label.trim()).length || 0, ITEMS));
+  if (q.type === "file_upload") bits.push(q.maxFiles > 1 ? `حتى ${q.maxFiles} ملفات` : "ملف واحد");
   if (hasScale(q.type)) bits.push(`من ${q.scaleMin} إلى ${q.scaleMax}`);
   if (q.answers) bits.push(`له ${arCount(q.answers, ANSWERS)}`);
   return bits.join("، ");
@@ -44,6 +59,9 @@ function subOf(q: QuestionDraft): string {
 function warnOf(q: QuestionDraft): string | undefined {
   if (!q.text.trim()) return "لم يُكتب نصُّه";
   if (hasChoices(q.type) && q.choices.filter((c) => c.label.trim()).length < 2) return "ينقصه خياران على الأقلّ";
+  if (q.type === "image_choice" && q.choices.some((c) => c.label.trim() && !c.image)) return "خيارٌ بلا صورة";
+  if (hasItems(q.type) && q.items.filter((c) => c.label.trim()).length < 2) return "ينقصه بندان على الأقلّ";
+  if (q.type === "consent" && !q.consent.trim()) return "لم يُكتب نصُّ الموافقة";
   return undefined;
 }
 
@@ -66,6 +84,8 @@ export function SurveyBuilderRoom({ survey, look, lab }: { survey: SurveyDetail 
     startSave(async () => {
       const input = d.toInput();
       const r = editing ? await updateSurvey(survey.id, input) : await createSurvey(input, publish);
+      // صورةُ الرابط تُرسم بعد كلّ حفظٍ ناجح: فشلُها لا يُفشل الحفظ (يبقى الرابطُ بصورة أدِيب حتى الحفظ التالي)
+      if (r.ok && r.id) await saveShareCard(r.id, d.previewSurvey, d.previewQuestions).catch(() => undefined);
       if (r.ok) { setLeft(true); toast.success(r.message); router.push("/dashboard/surveys"); router.refresh(); }
       else { toast.error(r.message); setPending(null); }
     });
@@ -123,11 +143,11 @@ export function SurveyBuilderRoom({ survey, look, lab }: { survey: SurveyDetail 
           </div>
         </FormSection>
 
-        <FormSection id="messages" icon={<ChatCircleText />} title="الرسائل" sub="قبل الأسئلة، وبعد الإرسال، وحين يُغلق">
+        {/* «رسالة الترحيب» أُلغيت (محمد ٢٠٢٦-١٢-٠٢): تظهر تحت الوصف بشكله فتُقرأ وصفًا مكرّرًا. والعمودُ باقٍ في القاعدة بما كُتب فيه، لا يُعرض ولا يُكتب */}
+        <FormSection id="messages" icon={<ChatCircleText />} title="الرسائل" sub="بعد الإرسال، وحين يُغلق">
           <div className="form-grid">
-            <Textarea label="رسالة الترحيب" icon={<HandWaving />} innerIcon={<ChatText />} placeholder="تظهر قبل الأسئلة" rows={2} value={d.welcome} onChange={(e) => d.setWelcome(e.target.value)} optional />
             <Textarea label="رسالة الشكر" icon={<Sparkle />} innerIcon={<ChatText />} placeholder="تظهر بعد الإرسال" rows={2} value={d.thankYou} onChange={(e) => d.setThankYou(e.target.value)} optional />
-            <Textarea className="form-full" label="رسالة الإغلاق" icon={<LockSimple />} innerIcon={<ChatText />} placeholder="تظهر لمن يزور استبيانًا منتهيًا أو متوقّفًا" rows={2} value={d.closedMessage} onChange={(e) => d.setClosedMessage(e.target.value)} optional />
+            <Textarea label="رسالة الإغلاق" icon={<LockSimple />} innerIcon={<ChatText />} placeholder="تظهر لمن يزور استبيانًا منتهيًا أو متوقّفًا" rows={2} value={d.closedMessage} onChange={(e) => d.setClosedMessage(e.target.value)} optional />
           </div>
         </FormSection>
 
@@ -172,36 +192,50 @@ export function SurveyBuilderRoom({ survey, look, lab }: { survey: SurveyDetail 
   );
 }
 
-/** حقولُ السؤال مفتوحًا: نصُّه، ونوعُه، وتوضيحُه، ثمّ خياراتُه أو سلّمُه، ثمّ مفتاحاه */
+/**
+ * حقولُ السؤال مفتوحًا: نصُّه، ونوعُه، وتوضيحُه، ثمّ ما يخصّ نوعَه، ثمّ مفتاحُ الإلزام.
+ * والأنواعُ الجديدة (محمد ٢٠٢٦-١٢-٠٢) تُبنى من قطع المحرّر نفسِها: سطرُ الخيار للخيارات والبنود، وحقلُ الرفع المعتمد لصورة الخيار،
+ * ومفتاحُ النموذج لـ«أخرى»، والحقولُ لنصّ الموافقة وعدد الملفّات. والفاصلُ عنوانٌ ووصفٌ لا إلزامَ فيه.
+ */
 function QuestionFields({ q, patch }: { q: QuestionDraft; patch: (p: Partial<QuestionDraft>) => void }) {
+  const section = q.type === "section";
   return (
     <>
       <div className="form-grid">
-        <Field className="form-full" label="نصّ السؤال" icon={<Question />} innerIcon={<PencilSimple />} placeholder="اكتب السؤال" value={q.text} onChange={(e) => patch({ text: e.target.value })} required />
-        <Select label="نوع السؤال" icon={<CheckSquare />} options={typeOptions} value={q.type} disabled={q.answers > 0}
+        <Field className="form-full" label={section ? "عنوان القسم" : "نصّ السؤال"} icon={section ? <SquaresFour /> : <Question />} innerIcon={<PencilSimple />}
+          placeholder={section ? "مثال: عن الفعاليّة" : "اكتب السؤال"} value={q.text} onChange={(e) => patch({ text: e.target.value })} required />
+        <Select label="نوع السؤال" icon={<CheckSquare />} options={typeOptionsFor(q.type)} value={q.type} disabled={q.answers > 0}
           helper={q.answers > 0 ? `له ${arCount(q.answers, ANSWERS)} مخزّنة، فلا يتغيّر نوعُه` : undefined}
           onValueChange={(v) => patch({ type: v as QuestionType, data: null })} required />
         {/* التوضيحُ نصٌّ يمتدّ كـ«الوصف» في سطره (كان سطرًا واحدًا يختفي أوّلُه إذا طال، وبجانب «نوع السؤال» يطول وحده فيختلّ صفّهما) */}
-        <Textarea className="form-full" label="توضيح" icon={<TextT />} innerIcon={<ChatText />} placeholder="سطر يظهر تحت السؤال" rows={1} value={q.description} onChange={(e) => patch({ description: e.target.value })} optional />
+        <Textarea className="form-full" label={section ? "وصف القسم" : "توضيح"} icon={<TextT />} innerIcon={<ChatText />}
+          placeholder={section ? "سطر يظهر تحت عنوان القسم" : "سطر يظهر تحت السؤال"} rows={1} value={q.description} onChange={(e) => patch({ description: e.target.value })} optional />
+        {q.type === "consent" ? (
+          <Textarea className="form-full" label="نصّ الموافقة" icon={<SealCheck />} innerIcon={<ChatText />} placeholder="مثال: أوافق على ظهوري في صور الفعاليّة"
+            rows={2} value={q.consent} onChange={(e) => patch({ consent: e.target.value })} required />
+        ) : null}
+        {q.type === "file_upload" ? (
+          <Field label="أقصى عدد للملفات" type="number" charset="digits" icon={<Paperclip />} innerIcon={<Hash />} placeholder="1"
+            helper={`من 1 إلى ${MAX_FILES_LIMIT}، والملف PDF أو صورة`} value={String(q.maxFiles)}
+            onChange={(e) => patch({ maxFiles: Math.min(MAX_FILES_LIMIT, Math.max(1, Number(e.target.value || 1))) })} required />
+        ) : null}
       </div>
-      {hasChoices(q.type) ? (
-        <div className="ad-wopts" role="group" aria-label="الخيارات">
-          {/* **الخيارُ سطرٌ لا حقلٌ كامل** (محمد ٢٠٢٦-١١-١٢: «حقولُ الخيارات سميكةٌ مقارنةً بزرّ الحذف»): كان كلُّ خيارٍ بئرًا من 64 بتسميته
-              ومربّعَيه («الخيار 1»…) وبجانبه زرٌّ من 32. فصار بئرًا بارتفاع الزرّ الكبير، أوّلُه حرفُه كما يراه المشارك (أ، ب، ج)، وحذفُه
-              زرُّ الأيقونة الخطِر (القطعُ الأربع اعتمدها محمد ٢٠٢٦-١١-١٢: القطعة، والمنضدة، وسطرُ الخيار، وزرُّ الحذف بالأيقونة) */}
-          {q.choices.map((c, ci) => (
+      {hasChoices(q.type) ? <ChoiceRows q={q} patch={patch} /> : null}
+      {hasItems(q.type) ? (
+        <div className="ad-wopts" role="group" aria-label="البنود">
+          {q.items.map((c, ci) => (
             <div key={ci} className="ad-wopt">
               <label className="ad-wopt-f">
-                <span className="ad-wopt-n" aria-hidden>{ABJAD[ci] ?? ci + 1}</span>
-                <input className="ad-wopt-in" placeholder="نصّ الخيار" value={c.label} aria-label={`الخيار ${ci + 1}`} required
-                  onChange={(e) => patch({ choices: q.choices.map((x, xi) => (xi === ci ? { ...x, label: e.target.value } : x)) })} />
+                <span className="ad-wopt-n lat" aria-hidden>{ci + 1}</span>
+                <input className="ad-wopt-in" placeholder="نصّ البند" value={c.label} aria-label={`البند ${ci + 1}`} required
+                  onChange={(e) => patch({ items: q.items.map((x, xi) => (xi === ci ? { ...x, label: e.target.value } : x)) })} />
               </label>
-              {q.choices.length > 2 ? (
-                <AdIconButton label={`حذف الخيار ${ci + 1}`} icon={<Trash />} danger onClick={() => patch({ choices: q.choices.filter((_, xi) => xi !== ci) })} />
+              {q.items.length > 2 ? (
+                <AdIconButton label={`حذف البند ${ci + 1}`} icon={<Trash />} danger onClick={() => patch({ items: q.items.filter((_, xi) => xi !== ci) })} />
               ) : null}
             </div>
           ))}
-          <AdButton variant="line" size="sm" icon={<Plus />} onClick={() => patch({ choices: [...q.choices, { id: null, label: "" }] })}>إضافة خيار</AdButton>
+          <AdButton variant="line" size="sm" icon={<Plus />} onClick={() => patch({ items: [...q.items, { id: null, label: "" }] })}>إضافة بند</AdButton>
         </div>
       ) : null}
       {hasScale(q.type) ? (
@@ -210,13 +244,88 @@ function QuestionFields({ q, patch }: { q: QuestionDraft; patch: (p: Partial<Que
           <Field label="إلى" type="number" charset="digits" icon={<Hash />} innerIcon={<ArrowUp />} placeholder={String(SCALE_MAX)} value={String(q.scaleMax)} onChange={(e) => patch({ scaleMax: Number(e.target.value || 0) })} required />
         </div>
       ) : null}
-      <div className="form-grid">
-        <FormToggle icon={<Question />} label="سؤالٌ إلزاميّ" description="لا يُرسَل الاستبيان بدون جوابه" checked={q.required} onChange={(v) => patch({ required: v })} />
-        {/* (مفتاحُ «يظهر في الخلاصة» — «حقلُ بيانات» قبله — أُزيل بقرار محمد ٢٠٢٦-١١-١٢: «من يستعمل الاستبيانات أوّلَ مرّةٍ لن يفهم المقصود».
-            فالخلاصةُ تقرّرها أنواعُ الأسئلة وحدها (`isDataType`)، وما خزّنه المحرّرُ القديمُ لسؤالٍ يبقى كما هو) */}
-      </div>
+      {section ? null : (
+        <div className="form-grid">
+          {canOther(q.type) ? (
+            <FormToggle icon={<PencilSimple />} label="خيار «أخرى»" description="آخرُ الخيارات، يكتب فيه المشارك ما لم تذكره" checked={q.other} onChange={(v) => patch({ other: v })} />
+          ) : null}
+          {q.type === "image_choice" ? (
+            <FormToggle icon={<CheckSquare />} label="أكثر من صورة" description="يختار المشارك صورةً واحدة أو أكثر" checked={q.multi} onChange={(v) => patch({ multi: v })} />
+          ) : null}
+          <FormToggle icon={<Question />} label="سؤالٌ إلزاميّ" description="لا يُرسَل الاستبيان بدون جوابه" checked={q.required} onChange={(v) => patch({ required: v })} />
+          {/* (مفتاحُ «يظهر في الخلاصة» — «حقلُ بيانات» قبله — أُزيل بقرار محمد ٢٠٢٦-١١-١٢: «من يستعمل الاستبيانات أوّلَ مرّةٍ لن يفهم المقصود».
+              فالخلاصةُ تقرّرها أنواعُ الأسئلة وحدها (`isDataType`)، وما خزّنه المحرّرُ القديمُ لسؤالٍ يبقى كما هو) */}
+        </div>
+      )}
     </>
   );
+}
+
+/**
+ * **سطورُ الخيارات** (القطعُ الأربع اعتمدها محمد ٢٠٢٦-١١-١٢: القطعة، والمنضدة، وسطرُ الخيار، وزرُّ الحذف بالأيقونة).
+ * **الخيارُ سطرٌ لا حقلٌ كامل** (محمد: «حقولُ الخيارات سميكةٌ مقارنةً بزرّ الحذف»): بئرٌ بارتفاع الزرّ الكبير، أوّلُه حرفُه كما يراه المشارك
+ * (أ، ب، ج)، وحذفُه زرُّ الأيقونة الخطِر. وفي «الترتيب» مفتاحُه رقمُ موضعه كما في الصفحة.
+ * **وفي «اختيار صورة»** (٢٠٢٦-١٢-٠٢) فوق كلّ سطرٍ حقلُ الرفع المعتمد بصورته: تُصغَّر في المتصفّح وتُرفع ساعةَ تُختار إلى دلو الصور العامّ.
+ */
+function ChoiceRows({ q, patch }: { q: QuestionDraft; patch: (p: Partial<QuestionDraft>) => void }) {
+  const [busy, setBusy] = useState<number | null>(null);
+  const [err, setErr] = useState<{ at: number; text: string } | null>(null);
+  const images = q.type === "image_choice";
+  const setChoice = (ci: number, p: Partial<QuestionDraft["choices"][number]>) => patch({ choices: q.choices.map((x, xi) => (xi === ci ? { ...x, ...p } : x)) });
+  const putImage = async (ci: number, picked: File) => {
+    const rule = UPLOAD_RULES.siteImage;
+    const why = checkFile(picked, rule);
+    if (why) { setErr({ at: ci, text: why }); return; }
+    setErr(null);
+    setBusy(ci);
+    try {
+      const file = await shrinkImage(picked, rule);
+      const t = await surveyImageUploadUrl(file.type, file.size);
+      if (!t.ok) { setErr({ at: ci, text: t.message }); return; }
+      const up = await createClient().storage.from("images").uploadToSignedUrl(t.path, t.token, file);
+      if (up.error) { setErr({ at: ci, text: "تعذّر رفع الصورة. حاول مجدّدًا." }); return; }
+      setChoice(ci, { image: t.url });
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="ad-wopts" role="group" aria-label="الخيارات">
+      {q.choices.map((c, ci) => (
+        <div key={ci} className="ad-wopt-set">
+          {/* الصورةُ أوّلًا واسمُها تحتها، كما يراها المشارك في صفحة الاستبيان (محمد ٢٠٢٦-١٢-٠٣) */}
+          {images ? (
+            <AdUpload label={`صورة الخيار ${ABJAD[ci] ?? ci + 1}`} icon={<ImageIcon />} required value={c.image ?? null} accept={UPLOAD_RULES.siteImage.accept}
+              alt={c.label} busy={busy === ci} error={err?.at === ci ? err.text : undefined}
+              onFile={(f) => void putImage(ci, f)} onClear={() => setChoice(ci, { image: null })} />
+          ) : null}
+          <div className="ad-wopt">
+            <label className="ad-wopt-f">
+              <span className={q.type === "ranking" ? "ad-wopt-n lat" : "ad-wopt-n"} aria-hidden>{q.type === "ranking" ? ci + 1 : ABJAD[ci] ?? ci + 1}</span>
+              <input className="ad-wopt-in" placeholder="نصّ الخيار" value={c.label} aria-label={`الخيار ${ci + 1}`} required
+                onChange={(e) => setChoice(ci, { label: e.target.value })} />
+            </label>
+            {q.choices.length > 2 ? (
+              <AdIconButton label={`حذف الخيار ${ci + 1}`} icon={<Trash />} danger onClick={() => patch({ choices: q.choices.filter((_, xi) => xi !== ci) })} />
+            ) : null}
+          </div>
+        </div>
+      ))}
+      <AdButton variant="line" size="sm" icon={<Plus />} onClick={() => patch({ choices: [...q.choices, { id: null, label: "", image: null }] })}>إضافة خيار</AdButton>
+    </div>
+  );
+}
+
+/** يرسم صورةَ رابط الاستبيان كما هو بعد الحفظ (عنوانُه وحقائقُه من معاينته) ويرفعها، ثمّ يحفظ رابطَها (`surveyShareUploadUrl`) */
+async function saveShareCard(surveyId: number, survey: PublicSurvey, questions: PublicQuestion[]) {
+  const canvas = document.createElement("canvas");
+  await drawShareCard(canvas, { title: survey.title, facts: shareFacts(survey, questions) });
+  const blob = await shareCardBlob(canvas);
+  const t = await surveyShareUploadUrl(surveyId);
+  if (!t.ok) return;
+  const up = await createClient().storage.from("images").uploadToSignedUrl(t.path, t.token, blob, { contentType: "image/png", upsert: true });
+  if (up.error) return;
+  await setSurveyShareImage(surveyId, t.url);
 }
 
 /**

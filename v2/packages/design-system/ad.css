@@ -40,16 +40,6 @@
 [data-theme="dark"] .fld.err .fld-lic { --lg: linear-gradient(135deg, var(--ad-bad-soft), transparent); --lg2: linear-gradient(135deg, var(--ad-bad-edge), transparent); }
 [data-theme="dark"] .fld.ok .fld-lic { --lg: linear-gradient(135deg, var(--ad-ok-soft), transparent); --lg2: linear-gradient(135deg, var(--ad-ok-edge), transparent); }
 
-/* **صفحةُ الاستبيان العامّة** (تُفتح معاينةً من الغرفة، `.spt-*`): تكتب `--color-surface` بمعنى «الأبيض»
-   فوق تدرّج الهويّة — والجسرُ يجعله كحليًّا ليلًا، فيصير العنوانُ كحليًّا على كحليّ. فيُردّ داخل
-   مساحتَي التدرّج (الغلاف وبطاقة الإرسال) أبيضَ، ويُردّ الإيصالُ داخل الغلاف ورقةً داكنة. */
-[data-theme="dark"] :is(.spt-hero, .spt-send-card) { --color-surface: var(--ad-white); }
-[data-theme="dark"] .spt-hero .spt-ticket { --color-surface: var(--ad-sheet); }
-[data-theme="dark"] .spt-node { border-color: var(--ad-edge-ctl); color: var(--ad-brand); }
-[data-theme="dark"] .spt-key { background: var(--ad-tint-2); color: var(--ad-brand); }
-[data-theme="dark"] :is(.spt-q[data-state="done"] .spt-node, .spt-opt.on .spt-key, .spt-end .spt-node, .spt-ticket-mark) { color: var(--ad-white); }
-[data-theme="dark"] :is(.spt-in, .spt-ta):not(:placeholder-shown) { background: linear-gradient(135deg, var(--ad-tint), transparent 45%), var(--ad-sheet); }
-[data-theme="dark"] .spt-q[data-state="err"] :is(.spt-in, .spt-ta) { background: linear-gradient(135deg, var(--ad-bad-soft), transparent 33%), var(--ad-sheet); }
 
 /* ═══ الهيكلُ بقاعدة الهويّة الواحدة (`tokens.css` §٧) ═══
    الغرفةُ لا تُبنى وحدها: ما حولها في الشاشة نفسِها يتكلّم اللغةَ نفسَها. والرأسُ صفحةٌ بيضاء، فجرسُه
@@ -3387,9 +3377,14 @@ html[lang] .msh h3 { font-family: var(--font-display); font-size: var(--ad-t-bod
 html[lang] .msh::after { block-size: 1px; background: var(--ad-rule); }
 html[lang] .msh--danger .msh-ic { background: var(--ad-bad-veil); color: var(--ad-bad); }
 html[lang] .msh--danger h3 { color: var(--ad-bad); }
-/* النجمةُ والاختياريّ: علامةٌ لا حبّة (القاعدةُ ثابتة: يُعلَّم الإلزاميُّ والاختياريّ — محمد ٢٠٢٦-١٠-١٩) */
-html[lang] .fld .fld-req { inline-size: auto; block-size: auto; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--ad-bad); }
-html[lang] .fld .fld-req svg { inline-size: var(--space-2); block-size: var(--space-2); }
+/* **حبّةُ الإلزام** (محمد ٢٠٢٦-١٢-٠٢: «كنت أفضّل الشكلَ القديم… أريده أن يرجع ويكون ضمن الهويّة»): النجمةُ الحمراءُ في حبّتها المصبوغة
+   من لون الخطر إلى الشفاف، في كلّ موضعٍ تُعلَّم فيه الحقول — صفُّ التسمية، وعنوانُ القسم الذي هو حقل، وسؤالُ الاستبيان، والصورة، والرفع.
+   كانت أُزيلت مع قالب النماذج (١١-٠٧) فبقيت النجمةُ عاريةً بلا كلمته؛ والصبغةُ من الدور (`--ad-bad-soft`) فلا تصير في الليل مربّعًا
+   ورديًّا (عيبُ ١١-٠٧ الذي أُصلح بالدور لا بالإزالة). والاختياريُّ «(اختياريّ)» كما هو (القاعدةُ ثابتة: يُعلَّم الإثنان، محمد ٢٠٢٦-١٠-١٩) */
+html[lang] .fld-req { display: inline-grid; place-items: center; flex: none; inline-size: var(--space-5); block-size: var(--space-5); margin: 0; padding: 0;
+  border-radius: var(--radius-xs); color: var(--ad-bad); background: linear-gradient(135deg, var(--ad-bad-soft), transparent); vertical-align: middle; }
+html[lang] .fld-req svg { inline-size: var(--space-3); block-size: var(--space-3); }
+html[lang] .fld.ok .fld-req { color: var(--ad-ok); background: linear-gradient(135deg, var(--ad-ok-soft), transparent); }
 html[lang] .fld .fld-opt { margin: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); color: var(--ad-ink-3); }
 html[lang] .fld .fld-help { padding: 0; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
 html[lang] .fld.err .fld-help { color: var(--ad-bad); }
@@ -3503,8 +3498,6 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 .ad-fsec-act { flex: none; margin-inline-start: auto; }
 /* علامةُ الحقل في عنوان القسم حين يكون القسمُ حقلًا واحدًا (صورةُ الغلاف): نجمةُ الحقول نفسُها، أو «(اختياريّ)» بخطّ التسمية */
 .ad-fsec .ad-sec-t h2 { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.ad-fsec .ad-sec-t h2 .fld-req { display: inline-grid; inline-size: auto; block-size: auto; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--ad-bad); }
-.ad-fsec .ad-sec-t h2 .fld-req svg { inline-size: var(--space-2); block-size: var(--space-2); }
 .ad-fsec .ad-sec-t h2 .fld-opt { margin: 0; font-family: var(--font-body); font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); color: var(--ad-ink-3); }
 .ad-fsec-body { padding: var(--space-5); }
 
@@ -3672,8 +3665,6 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 .ad-img-ic { display: grid; place-items: center; flex: none; inline-size: var(--space-8); block-size: var(--space-8); border-radius: var(--ad-r-sm); background: color-mix(in oklab, currentColor 12%, transparent); color: var(--ad-ink-2); }
 .ad-img-ic svg { inline-size: var(--space-5); block-size: var(--space-5); }
 .ad-img-l { flex: 1 1 auto; display: inline-flex; align-items: center; gap: var(--space-1); min-inline-size: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
-.ad-img .fld-req { display: inline-grid; inline-size: auto; block-size: auto; margin: 0; padding: 0; border-radius: 0; background: none; color: var(--ad-bad); }
-.ad-img .fld-req svg { inline-size: var(--space-2); block-size: var(--space-2); }
 .ad-img .fld-opt { margin: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); color: var(--ad-ink-3); }
 .ad-img-acts { display: flex; flex: none; gap: var(--space-2); margin-inline-start: auto; }
 .ad-img-help { padding-inline: var(--space-1); font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
@@ -4055,6 +4046,25 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 /* **جدولُ البيانات** (`_ad/grid.tsx`): مصفوفةٌ تُمرَّر أفقيًّا وعمودُها الأوّل ثابت، والخليّةُ تلتفّ على عرضٍ أقصاه ولا تُقصّ */
 /* الغلافُ `.ad-dgrid` لا `.ad-grid`: ذاك شبكةُ الكروت (اصطدما ٢٠٢٦-١١-٠٨ فصار الجدولُ خليّةً في شبكة) */
 .ad-dgrid { overflow-x: auto; }
+/* **قاعٌ يلحقك** (اعتمده محمد ٢٠٢٦-١٢-٠٢، «ب» من شكلين، بعد محاولتين «شاطحتين وليستا جزءًا من الجدول»؛ رُفض «أ» الجدولُ بطول الشاشة): الجدولُ بطوله وشريطُه الحقيقيُّ في قاعه، وما دام قاعُه
+   خارج الشاشة **ينتهي القسمُ عند أسفلها بقاعه**: زاويتاه المدوّرتان وحدُّه، وأرضُه مصبوغةٌ كرأس الجدول، وفيه شريطُ التمرير بلون الهويّة،
+   وتحته أرضُ الصفحة. فيُرى الجدولُ قسمًا ينتهي حيث تنتهي الشاشة لا خطًّا يطفو فوق سطوره. ويغيب حين يظهر الشريطُ الحقيقيّ تحت آخر سطر. */
+.ad-dgrid { scrollbar-color: var(--ad-brand) var(--ad-veil); }
+.ad-dgrid[data-follow] { scrollbar-width: none; }
+.ad-dgrid[data-follow]::-webkit-scrollbar { display: none; }
+/* الحاملُ: أرضُ الصفحة تحت القاع (تغطّي ما بينه وبين حافّة الشاشة) وحول زاويتيه، ويعلو حدَّي القسم */
+.ad-dgrid-follow { position: sticky; inset-block-end: calc(var(--space-6) * -1); z-index: var(--ad-z-head); margin-inline: -1px; margin-block-end: -1px; padding-block-end: var(--space-6); background: var(--ad-ground); }
+.ad-dgrid-follow[data-off] { display: none; }
+/* القاعُ نفسُه: حدُّ القسم وزاويتاه، وأرضُ رأس الجدول */
+.ad-dgrid-foot { padding: var(--space-2) var(--space-4); border: 1px solid var(--ad-edge); border-block-start-color: var(--ad-rule); border-end-start-radius: var(--ad-r-plate); border-end-end-radius: var(--ad-r-plate); background: linear-gradient(var(--ad-veil), var(--ad-veil)), var(--ad-sheet); }
+/* السكّةُ ومقبضُها مرسومان (محمد ٢٠٢٦-١٢-٠٢): يبقى المقبضُ تحت الفأرة وأنت تسحبه، وسطَ القاع تمامًا، بلا شريطِ متصفّحٍ يُزامَن */
+.ad-dgrid-rail { position: relative; block-size: var(--space-2); border-radius: var(--ad-r-full); cursor: pointer; touch-action: none; user-select: none; }
+.ad-dgrid-knob { position: absolute; inset-block: 0; border-radius: var(--ad-r-full); background: var(--ad-brand); cursor: grab; }
+.ad-dgrid-rail[data-drag], .ad-dgrid-rail[data-drag] .ad-dgrid-knob { cursor: grabbing; }
+
+.ad-panel:has(.ad-dgrid-follow) { overflow: clip; overflow-clip-margin: 1px; }
+/* وفي الجوّال حشوةُ الحاوية هي حجزُ جزيرة التنقّل: يقف القاعُ فوقها، وتحته أرضُ الصفحة حتى حافّة الشاشة فتطفو الجزيرةُ عليها لا على السطور */
+@media (max-width: 40rem) { .ad-dgrid-follow { inset-block-end: calc(var(--ad-island) * -1); padding-block-end: var(--ad-island); } }
 .ad-dgrid:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: -2px; }
 /* بعرض لوحته دائمًا: أعمدةٌ قليلةٌ تتّسع فلا يبقى فراغٌ بجانبها، وكثيرةٌ تقف عند أدنى عرضها (على `.ad-grid-c`) ثمّ يُمرَّر الجدول —
    المتصفّحُ يتجاهل أدنى العرض على الجدول وخلاياه، فالحدودُ على ما في الخليّة (محمد ٢٠٢٦-١١-٠٨: فراغُ «القهوة» على الشاشة الكبيرة) */
@@ -4075,6 +4085,11 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 .ad-grid-open { padding: 0; border: 0; background: none; font: inherit; font-weight: var(--ad-w-bold); color: var(--ad-ink-head); text-align: start; cursor: pointer; white-space: nowrap; }
 .ad-grid-open[data-anon] { font-weight: var(--ad-w-medium); color: var(--ad-ink-3); }
 .ad-grid-open:hover { color: var(--ad-brand); } /* بلا خطٍّ تحته (محمد: «أكره جدًّا أن يكون هناك خطٌّ تحت النص») — المرورُ لونٌ لا خطّ */
+/* **«فتح» تحت اسم المشارك في كلّ مقاس** (محمد ٢٠٢٦-١٢-٠٢): بجانبه كان عمودُ المشارك الثابتُ يأخذ نصفَ شاشة الجوّال، وشكلٌ واحدٌ في كلّ
+   مقاسٍ خيرٌ من أداةٍ يتغيّر شكلُها بالمقاس (`DESIGN.md` §٣). والأزرارُ تحت أسمائها على حدٍّ واحد مهما طال الاسم */
+.ad-grid-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+/* مرفقاتُ الاستبيان في خانتها: زرُّ تنزيلٍ لكلّ ملفّ، بعضُها تحت بعض على حدٍّ واحد (محمد ٢٠٢٦-١٢-٠٢) */
+.ad-grid-files { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 /* الأشرطةُ أزرارٌ حين تُري مَن اختار (سؤالٌ بأكثر من ستّة خيارات) */
 .ad-ch-bars[data-pick] .ad-ch-bar { display: block; padding: var(--space-2) var(--space-3); border-radius: var(--ad-r-ctl); cursor: pointer; }
 .ad-ch-bars[data-pick] .ad-ch-bar:hover { background: var(--ad-veil); }
@@ -4170,6 +4185,10 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 } /* التركيزُ على البئر كلّه لا مربّعٌ داخله */
 .ad-wopt-in::placeholder { font-weight: var(--ad-w-regular); color: var(--ad-ink-3); }
 .ad-wopts > .ad-btn { justify-self: start; }
+/* **«اختيار صورة» في المحرّر** (٢٠٢٦-١٢-٠٢): الخيارُ سطرُه ثمّ حقلُ الرفع بصورته تحته، فالخيارُ مجموعةٌ لا سطر، وبين الخيارات فسحةٌ
+   أوسعُ ممّا بين السطر وصورته، فيُقرأ كلُّ سطرٍ مع صورته لا مع صورة جاره */
+.ad-wopt-set { display: grid; gap: var(--space-2); }
+.ad-wopts:has(> .ad-wopt-set > .ad-up) { gap: var(--space-5); }
 /* «إضافة سؤال» تحت القائمة مصمتًا بعرض القسم */
 .ad-fsec-body > .ad-wblks + .ad-wblks-add { display: block; margin-block-start: var(--space-4); }
 .ad-wblks-add > .ad-btn { inline-size: 100%; }
@@ -4397,8 +4416,6 @@ body:has(.ash-content) .ad-pp-panel .asel-oic > .av, body:has(.ash-content) .ad-
 .ad-up-ic svg { inline-size: var(--space-5); block-size: var(--space-5); }
 .ad-up-t { flex: 1; display: grid; min-inline-size: 0; }
 .ad-up-k { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
-.ad-up .fld-req { display: inline-grid; color: var(--ad-bad); }
-.ad-up .fld-req svg { inline-size: var(--space-2); block-size: var(--space-2); }
 .ad-up .fld-opt { margin: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); color: var(--ad-ink-3); }
 .ad-up-acts { display: flex; flex: none; gap: var(--space-2); }
 /* الملفُّ المختارُ بلا معاينة (PDF في وجهة الباركود): اسمُه قيمةُ الصفّ وحجمُه تحته، والاسمُ الطويلُ يلتفّ ولا يخرج */
@@ -4410,6 +4427,12 @@ body:has(.ash-content) .ad-pp-panel .asel-oic > .av, body:has(.ash-content) .ad-
 .ad-up[data-err] .ad-up-ic { background: var(--ad-bad-veil); color: var(--ad-bad); }
 .ad-up[data-drag] .ad-up-ic, .ad-up[data-busy] .ad-up-ic { background: var(--ad-pick); color: var(--ad-on-pick); }
 @media (hover: none) { .ad-up-v { font-size: var(--ad-t-ui); } }
+/* **في الجوّال الفعلان تحت الاسم** (محمد ٢٠٢٦-١٢-٠٢، رفعُ ملفٍّ في الاستبيان): كانا بجانبه فيضيّقانه حتى ينكسر اسمُ الملفّ على سطرين
+   («نموذج-» ثمّ «أعمالي.pdf»)؛ فصارا سطرًا تحته على حدّ النصّ (بعد مربّع الرمز)، والاسمُ بعرض البئر */
+@media (max-width: 40rem) {
+  .ad-up-row { flex-wrap: wrap; row-gap: var(--space-2); }
+  .ad-up-row > .ad-up-acts { flex-basis: 100%; padding-inline-start: calc(var(--space-8) + var(--space-3)); }
+}
 
 /* (أ) البئر: الحقلُ (ب) قطعةً واحدة — المربّعُ، والتسميةُ فوق القيمة («اختر صورةً أو أفلتها هنا» بلون التلميح)، و«اختيار» في طرفه */
 .ad-up-well { border: 1px solid var(--ad-hair); border-radius: var(--ad-r-ctl); background: var(--ad-field); transition: border-color var(--ad-dur-press) var(--ad-ease-out), background-color var(--ad-dur-press) var(--ad-ease-out); }
@@ -6392,202 +6415,639 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
 /* الخطوةُ بعرض الورقات فوقها (محمد ١١-٢٤): عمودٌ واحدٌ للصفحة، والقسمُ وتنبيهُه بفسحة الجواب */
 .ad-app-step { display: grid; gap: var(--space-4); }
 
+/* ═══ BEGIN صفحة ديبو (مسار صفحة ديبو، `deebo/DeeboStage.tsx`) — هذه الكتلةُ وحدها لهذا المسار ═══ */
 /* ════════════════════════════════════════════════════════════════════
-   **غرفةُ ديبو** (`deebo/DeeboStage.tsx`، بُنيت من جديد ١١-٢٤): ديبو شخصيّةٌ في **لوح الهويّة** يعيش المحادثة، والمحادثةُ على **ورقة**.
-   على الحاسوب اللوحُ عمودٌ في جهة البدء (ديبو، ثمّ أفعالُه، ثمّ محادثاتُك كشريط البوّابة)؛ وعلى الجوّال رأسٌ قصيرٌ فوق الورقة.
-   والغرفةُ ملءُ ما تحت رأس الموقع، والمتنُ وحدَه يمرّر بين أعلى الورقة ومُنشئها.
+   **غرفةُ ديبو — البناءُ الثالث** (١١-٢٤). مادّتا الهويّة كلٌّ في موضعه:
+   **اللوح** («كالشريط»): عمودُ البوّابة الجانبيُّ بتدرّجه ونقشه وشبكته وحجابه، فيه ديبو حيًّا على خيطٍ يتّكئ عليه وفقاعةُ حاله فوق رأسه،
+   ثمّ اسمُه، ثمّ «محادثة جديدة»، ثمّ المحادثاتُ سطورًا كبنود الشريط (`.ash-i`)، بمسافةٍ واحدةٍ بين أجزائه.
+   **والورقة** على الأرض بلا ورقةٍ حول المحادثة: كلامُ ديبو **«الورقةُ المضاءة»** (مادّةُ `AdNote`: ورقةٌ بيضاءُ بحافّةٍ مضيئة ووهجٍ
+   كحليٍّ من ختمها) وختمُها ديبو نفسُه واقفًا خلفها، وكلامُك ورقةٌ مصبوغةٌ في الجهة الأخرى. (فقاعةُ اللوح المصمت رُدّت: هي «المجلس».)
+   وعلى الجوّال لا رأسَ محادثة: شريطُ أدواتٍ على الأرض، واللوحُ يصعد من القاع.
    ════════════════════════════════════════════════════════════════════ */
-.ad-db-shell { display: flex; flex-direction: column; block-size: 100dvh; overflow: hidden; background: var(--ad-ground); color: var(--ad-ink); }
-.ad-db {
-  flex: 1 1 auto; min-block-size: 0; display: grid; grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); gap: var(--space-4);
-  inline-size: 100%; max-inline-size: 72rem; margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-5);
+.ad-dbo { display: flex; flex-direction: column; block-size: 100dvh; overflow: hidden; background: var(--ad-ground); color: var(--ad-ink); }
+.ad-dbo-room {
+  flex: 1 1 auto; min-block-size: 0; display: grid; grid-template-columns: clamp(15rem, 24vw, 20rem) minmax(0, 1fr);
+  gap: var(--space-4); inline-size: 100%; padding: var(--space-3);
 }
-/* ── اللوح ── */
-.ad-db-side { display: flex; flex-direction: column; gap: var(--space-4); min-block-size: 0; padding: var(--space-5); }
-.ad-db-who { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
-/* ديبو بطوله: يصغر في الشاشة القصيرة ولا يُعصر */
-.ad-db-figure { display: block; flex: none; inline-size: clamp(calc(var(--space-16) * 2), 26dvh, calc(var(--space-16) * 3.5)); aspect-ratio: 1; }
-.ad-db-figure > img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; filter: drop-shadow(0 var(--space-3) var(--space-5) color-mix(in oklab, var(--navy-900) 40%, transparent)); animation: ad-db-face var(--ad-dur) var(--ad-ease-out); }
-/* الوجهُ الجديدُ يأتي بحركة: ديبو يتحرّك لأنّ شيئًا حدث، لا يتبدّل صامتًا */
-@keyframes ad-db-face { from { opacity: .35; transform: translateY(var(--space-1)) scale(.97); } }
-.ad-db-id { display: grid; gap: var(--space-1); min-inline-size: 0; }
-.ad-db-name { font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
-.ad-db-role { font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); }
-/* ما يفعله الآن بكلمة («يُصغي إليك…»، «يفكّر…»): مكانُه محفوظٌ فلا يقفز اللوحُ حين يظهر */
-.ad-db-doing { min-block-size: calc(var(--ad-t-meta) * var(--ad-lh-ui)); font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-3); }
-.ad-db-side-acts { display: grid; gap: var(--space-2); }
-.ad-db-side-acts .ad-btn { justify-content: center; }
-.ad-db-num { margin-inline-start: var(--space-2); font-family: var(--font-latin); opacity: .75; }
-.ad-db-only-narrow { display: none; }
-/* محادثاتُك: سطورُ شريط البوّابة على اللوح، والحذفُ يظهر عند المرور (ودائمًا في اللمس) */
-.ad-db-hist { flex: 1 1 auto; min-block-size: 0; display: grid; align-content: start; gap: var(--space-3); margin-inline: calc(var(--space-5) * -1); padding: var(--space-4) var(--space-5) 0; overflow-y: auto; border-block-start: 1px solid var(--ad-plate-hair); scrollbar-width: thin; scrollbar-color: var(--ad-plate-hair) transparent; }
-.ad-db-hist-t { margin: 0; font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
-.ad-db-hist-g { display: grid; gap: var(--space-1); }
-.ad-db-hist-when { margin: 0; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-3); }
-.ad-db-hist ul { display: grid; gap: calc(var(--space-1) / 2); margin: 0; padding: 0; list-style: none; }
-.ad-db-hist li { display: flex; align-items: center; border-radius: var(--ad-r-sm); transition: background-color var(--ad-dur-press) var(--ad-ease-out); }
-.ad-db-hist li:hover { background: var(--ad-plate-veil); }
-.ad-db-hist li[data-on] { background: var(--ad-plate-veil-2); }
-.ad-db-hist-open { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 0; background: none; color: var(--ad-plate-ink); font: inherit; font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); text-align: start; cursor: pointer; }
-.ad-db-hist-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ad-db-hist-open > svg { flex: none; inline-size: var(--space-4); block-size: var(--space-4); color: var(--ad-plate-ink-3); }
-.ad-db-hist-open:focus-visible, .ad-db-hist-x:focus-visible { outline: 2px solid var(--ad-plate-ink); outline-offset: -2px; border-radius: var(--ad-r-sm); }
-.ad-db-hist-x { flex: none; display: grid; place-items: center; inline-size: var(--space-8); block-size: var(--space-8); margin-inline-end: var(--space-1); border: 0; border-radius: var(--ad-r-sm); background: none; color: var(--ad-plate-ink-3); opacity: 0; cursor: pointer; transition: opacity var(--ad-dur-press) var(--ad-ease-out); }
-.ad-db-hist li:hover .ad-db-hist-x, .ad-db-hist li[data-on] .ad-db-hist-x, .ad-db-hist-x:focus-visible { opacity: 1; }
-.ad-db-hist-x:hover { background: var(--ad-plate-veil-2); color: var(--ad-plate-ink); }
-.ad-db-hist-x > svg { inline-size: var(--space-4); block-size: var(--space-4); }
-@media (hover: none) { .ad-db-hist-x { opacity: 1; } }
-.ad-db-hist-note { margin: 0; padding-block-end: var(--space-4); font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-3); }
-/* ── الورقة ── */
-.ad-db-main { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-block-size: 0; overflow: hidden; border-radius: var(--ad-r-plate); background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair); }
-.ad-db-col { inline-size: 100%; max-inline-size: calc(44rem + var(--space-12)); margin-inline: auto; padding-inline: var(--space-6); }
-.ad-db-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ad-hair-2) transparent; }
-.ad-db-scroll > .ad-db-col { display: flex; flex-direction: column; gap: var(--space-4); min-block-size: 100%; padding-block: var(--space-8) var(--space-6); }
-/* الغرفةُ الفارغة تقول ما يعرفه قبل أن يُسأل */
-.ad-db-hello { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
-.ad-db-greet { margin: 0; font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); text-wrap: balance; }
-.ad-db-lede { margin: 0; max-inline-size: 36rem; font-size: var(--ad-t-title); line-height: var(--ad-lh-body); color: var(--ad-ink-2); }
-.ad-db-asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-block-start: var(--space-2); }
-.ad-db-ask { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 0; border-radius: var(--ad-r-ctl); background: var(--ad-field); box-shadow: inset 0 0 0 1px var(--ad-hair); color: var(--ad-ink-head); font: inherit; font-size: var(--ad-t-ui); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); text-align: start; cursor: pointer; transition: background-color var(--ad-dur-press) var(--ad-ease-out), box-shadow var(--ad-dur-press) var(--ad-ease-out); }
-.ad-db-ask:hover:not(:disabled) { background: var(--ad-veil); box-shadow: inset 0 0 0 1px var(--ad-hair-2); }
-.ad-db-ask:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
-.ad-db-ask:disabled { opacity: .55; cursor: default; }
-.ad-db-ask > svg { flex: none; inline-size: var(--space-5); block-size: var(--space-5); color: var(--ad-brand); }
-/* ════════════════════════════════════════════════════════════════════
-   **عائلةُ ديبو** (`.ad-dc-*`، اعتمد محمد ١١-٢٤ أن تكون لديبو قطعُه: «المكوّناتُ التي لدينا لا تناسبه كصفحة محادثة»).
-   على أساس الهويّة نفسِه (الأدوارُ والسلّمُ والمسافاتُ واللوحُ والنقش)، وقطعُها: السؤالُ، والجوابُ ونصُّه وأفعالُه، وبطاقةُ المحادثة،
-   وأسئلةُ البداية، والمُنشئ، وقائمةُ المحادثات على اللوح، وحالُ ديبو الحيّة.
-   ════════════════════════════════════════════════════════════════════ */
-.ad-dc-thread { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
-/* **السؤال**: فقاعةٌ من ورقٍ في جهة النهاية، ركنُها الأقربُ إلى حافّتها حادٌّ كأنّها خرجت منها */
-.ad-dc-q { display: flex; justify-content: flex-end; }
-.ad-dc-q > p { margin: 0; max-inline-size: min(32rem, 82%); padding: var(--space-3) var(--space-4); border-radius: var(--ad-r-plate); border-start-end-radius: var(--ad-r-sm); background: var(--ad-field); box-shadow: inset 0 0 0 1px var(--ad-hair); font-size: var(--ad-t-body); line-height: var(--ad-lh-body); color: var(--ad-ink-head); white-space: pre-line; overflow-wrap: anywhere; }
-/* **الجواب**: وجهُه بحال الجواب في صدره بحلقةٍ من اللوح، ثمّ اسمُه، ثمّ الكلامُ بعرض العمود */
-.ad-dc-a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: start; }
-.ad-dc-a-face { inline-size: var(--space-10); block-size: var(--space-10); border-radius: var(--ad-r-full); background: var(--ad-tint); box-shadow: 0 0 0 2px var(--ad-sheet), 0 0 0 3px var(--ad-hair-2); object-fit: cover; }
-.ad-dc-a-body { display: grid; gap: var(--space-3); min-inline-size: 0; justify-items: start; }
-.ad-dc-a-who { padding-block-start: var(--space-2); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
-.ad-dc-a-say { inline-size: 100%; }
-/* (للمقارنة) الجوابُ على قطعةٍ من اللوح — «قطعةُ الحوار» في البوّابة */
-.ad-db[data-answer="bubble"] .ad-dc-a-say { inline-size: auto; max-inline-size: 100%; padding: var(--space-3) var(--space-4); border-radius: var(--ad-r-plate); border-start-start-radius: var(--ad-r-sm); background: var(--ad-plate); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); color: var(--ad-plate-ink); }
-.ad-db[data-answer="bubble"] .ad-dc-a-say .ad-dc-prose { color: var(--ad-plate-ink); }
-.ad-db[data-answer="bubble"] .ad-dc-a-say .ad-dc-prose :is(strong, a) { color: var(--ad-plate-ink); }
-.ad-db[data-answer="bubble"] .ad-dc-a-say .ad-dc-prose li::before { background: var(--ad-plate-ink-2); }
-/* **نصُّ الجواب**: بوزن القراءة، وفقراتٌ متقاربةٌ كالكلام لا كالمقالة، وقائمةٌ بنقاط الهويّة المربّعة */
-.ad-dc-prose { display: grid; gap: var(--space-3); font-size: var(--ad-t-body); line-height: var(--ad-lh-read); color: var(--ad-ink); overflow-wrap: anywhere; }
-.ad-dc-prose p { margin: 0; }
-.ad-dc-prose :is(ul, ol) { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.ad-dc-prose li { position: relative; padding-inline-start: var(--space-5); }
-.ad-dc-prose li::before { content: ""; position: absolute; inset-inline-start: calc(var(--space-1) / 2); inset-block-start: .8em; inline-size: calc(var(--space-2) - 1px); block-size: calc(var(--space-2) - 1px); border-radius: calc(var(--space-1) / 2); background: var(--ad-brand); }
-.ad-dc-prose ol { counter-reset: ad-dc; }
-.ad-dc-prose ol > li { counter-increment: ad-dc; }
-.ad-dc-prose ol > li::before { content: counter(ad-dc); inset-block-start: 0; inline-size: auto; block-size: auto; border-radius: 0; background: none; font-family: var(--font-latin); font-weight: var(--ad-w-bold); color: var(--ad-brand); }
-.ad-dc-prose strong { font-weight: var(--ad-w-bold); color: var(--ad-ink-head); }
-.ad-dc-prose a { color: var(--ad-brand); text-decoration: underline; text-underline-offset: .2em; }
-/* **أفعالُ الجواب**: رموزٌ هادئة، تُرى بلونها حين يُمرّ عليها */
-.ad-dc-acts { display: flex; gap: var(--space-1); margin-inline-start: calc(var(--space-2) * -1); }
-.ad-dc-act { display: grid; place-items: center; inline-size: var(--space-8); block-size: var(--space-8); border: 0; border-radius: var(--ad-r-sm); background: none; color: var(--ad-ink-3); cursor: pointer; transition: background-color var(--ad-dur-press) var(--ad-ease-out), color var(--ad-dur-press) var(--ad-ease-out); }
-.ad-dc-act:hover { background: var(--ad-veil); color: var(--ad-ink-head); }
-.ad-dc-act[data-done] { color: var(--ad-ok); }
-.ad-dc-act:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 1px; }
-.ad-dc-act > svg { inline-size: var(--space-4); block-size: var(--space-4); }
-/* انتظارُ الحرف الأوّل: ثلاثُ نقاطٍ في موضع الكلام */
-.ad-dc-wait { display: inline-flex; align-items: center; gap: var(--space-1); padding-block: var(--space-2); color: var(--ad-ink-3); }
-.ad-dc-wait > i { inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--ad-r-full); background: currentColor; opacity: .35; animation: ad-dc-pulse 1.1s var(--ad-ease-out) infinite; }
-.ad-dc-wait > i:nth-child(2) { animation-delay: .18s; }
-.ad-dc-wait > i:nth-child(3) { animation-delay: .36s; }
-@keyframes ad-dc-pulse { 40% { opacity: 1; transform: translateY(calc(var(--space-1) * -.5)); } }
-@media (prefers-reduced-motion: reduce) { .ad-dc-wait > i, .ad-db-figure > img { animation: none; } }
-/* **بطاقةُ المحادثة**: سطرٌ يُقرأ وسط الكلام — صدرٌ مصوَّر، ثمّ ما هو واسمُه وسطرُه، ثمّ ما تفعله به في طرفه. اثنتان في الصفّ، وواحدةٌ في الضيّق */
-.ad-dc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--space-2); inline-size: 100%; }
-.ad-dc-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); block-size: 100%; padding: var(--space-2); padding-inline-end: var(--space-3); border-radius: var(--ad-r-ctl); background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair); color: inherit; text-decoration: none; transition: box-shadow var(--ad-dur) var(--ad-ease-out), background-color var(--ad-dur-press) var(--ad-ease-out); }
-a.ad-dc-card:hover { box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-hair-2); }
-.ad-dc-card:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
-.ad-dc-card-media { display: grid; place-items: center; overflow: hidden; inline-size: var(--space-16); block-size: var(--space-16); border-radius: calc(var(--ad-r-ctl) - var(--space-2)); background: var(--ad-tint); color: var(--ad-brand); }
-.ad-dc-card-media > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-.ad-dc-card-media > svg { inline-size: var(--space-6); block-size: var(--space-6); }
-/* الكتابُ غلافٌ قائم، والشخصُ وجهٌ مستدير، والصفحةُ ختمُ القسم بنقشه */
-.ad-dc-card[data-kind="book"] .ad-dc-card-media { inline-size: calc(var(--space-12) - var(--space-1)); block-size: var(--space-16); border-radius: var(--ad-r-sm); }
-.ad-dc-card[data-kind="person"] .ad-dc-card-media { border-radius: var(--ad-r-full); background: none; }
-.ad-dc-card[data-kind="person"] .ad-dc-card-media > .av { inline-size: 100%; block-size: 100%; }
-.ad-dc-card[data-kind="page"] .ad-dc-card-media { background: none; }
-.ad-dc-card[data-kind="page"] .ad-dc-card-media > .ad-sec-ic { inline-size: var(--space-12); block-size: var(--space-12); }
-.ad-dc-card-t { display: grid; gap: calc(var(--space-1) / 2); min-inline-size: 0; }
-.ad-dc-card-t > small { overflow: hidden; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); text-overflow: ellipsis; white-space: nowrap; }
-.ad-dc-card-t > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
-.ad-dc-card-sub { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; overflow: hidden; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); white-space: nowrap; text-overflow: ellipsis; }
-.ad-dc-card-sub > svg { flex: none; inline-size: var(--space-4); block-size: var(--space-4); }
-/* الطرف: الفعلُ وسمٌ من مادّة الزرّ الأساسيّ، والحالُ وسمٌ هادئ، والسهمُ للذهاب وحده */
-.ad-dc-card-end { padding: var(--space-1) var(--space-3); border-radius: var(--ad-r-full); font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); white-space: nowrap; }
-.ad-dc-card-end[data-kind="act"] { background: var(--ad-dlg-light), var(--ad-fill); color: var(--ad-on-fill); }
-.ad-dc-card-end[data-kind="state"] { background: var(--ad-veil); color: var(--ad-ink-3); }
-.ad-dc-card-go { inline-size: var(--space-4); block-size: var(--space-4); color: var(--ad-ink-3); transition: transform var(--ad-dur) var(--ad-ease-out); }
-a.ad-dc-card:hover .ad-dc-card-go { transform: translateX(calc(var(--space-1) * -1)); color: var(--ad-brand); }
-/* ── القاع: المُنشئُ ── */
-.ad-db-dock { position: relative; }
-.ad-db-dock > .ad-db-col { padding-block: var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom)); }
-.ad-db-note { margin: var(--space-2) 0 0; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); text-align: center; color: var(--ad-ink-3); }
-/* **المُنشئ** — قطعةٌ من عائلة ديبو: كبسولةٌ من ورقٍ مرفوعةٌ عن القاع (لا حقلُ نموذج)، رمزُه في صدرها وزرُّ الإرسال يسكن طرفَها.
-   **وتكبر بكبر الكلام** بمرآتها (`data-val`) إلى ستّة أسطر — قياسٌ في الورقة لا في JavaScript: المرآةُ والخانةُ بحشوٍ واحدٍ وخطٍّ واحد */
-.ad-db-comp { --db-pad: calc(var(--space-3) + var(--space-1) / 2); --db-lead: calc(var(--space-10) + var(--space-1)); --db-tail: calc(var(--space-12) + var(--space-2)); position: relative; font-family: var(--font-latin); font-feature-settings: "ss06" 1, "ss07" 1, "salt" 1; }
-.ad-db-well { position: relative; display: grid; grid-template-areas: "ta"; max-block-size: calc(var(--ad-lh-body) * 6em + var(--db-pad) * 2); border-radius: var(--ad-r-plate); background: var(--ad-sheet); box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-hair-2); transition: box-shadow var(--ad-dur-press) var(--ad-ease-out); }
-.ad-db-well:focus-within { box-shadow: var(--ad-lift), inset 0 0 0 2px var(--ad-ring); }
-.ad-db-well::after { content: attr(data-val); grid-area: ta; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ad-t-body); line-height: var(--ad-lh-body); padding-block: var(--db-pad); padding-inline: var(--db-lead) var(--db-tail); }
-.ad-db-ta { grid-area: ta; block-size: 100%; min-block-size: 0; margin: 0; border: 0; outline: 0; resize: none; overflow-y: auto; background: none; color: var(--ad-ink-head); font: inherit; font-size: var(--ad-t-body); line-height: var(--ad-lh-body); padding-block: var(--db-pad); padding-inline: var(--db-lead) var(--db-tail); }
-.ad-db-ta::placeholder { color: var(--ad-ink-3); }
-.ad-db-spark { position: absolute; inset-inline-start: var(--space-4); inset-block-start: calc(var(--db-pad) + (var(--ad-t-body) * var(--ad-lh-body) - var(--space-5)) / 2); display: grid; color: var(--ad-brand); pointer-events: none; }
-.ad-db-spark > svg { inline-size: var(--space-5); block-size: var(--space-5); }
-/* زرُّ الإرسال يسكن قاعَ الكبسولة لا وسطها (فلا يصعد مع نموّها)، وزاويتُه متراكزةٌ مع زاويتها */
-.ad-db-send { position: absolute; inset-inline-end: var(--space-2); inset-block-end: var(--space-2); z-index: var(--ad-z-over); inline-size: var(--space-10); block-size: var(--space-10); padding: 0; justify-content: center; border-radius: calc(var(--ad-r-plate) - var(--space-2)); }
-.ad-db-send > svg { inline-size: var(--space-5); block-size: var(--space-5); }
-.ad-db-down { position: absolute; inset-block-start: calc(var(--space-10) * -1 - var(--space-1)); inset-inline-start: 50%; translate: -50% 0; z-index: var(--ad-z-over); inline-size: calc(var(--space-8) + var(--space-1)); block-size: calc(var(--space-8) + var(--space-1)); padding: 0; justify-content: center; box-shadow: var(--ad-rest); }
-.ad-db-down > svg { inline-size: var(--space-4); block-size: var(--space-4); }
-/* ── «محادثاتي» في نافذة (الجوّال) ── */
-.ad-dk-group { display: grid; gap: var(--space-2); }
-.ad-dk-when { margin: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
-/* ── الجوّال: اللوحُ رأسٌ قصيرٌ فوق الورقة، والأفعالُ رموزٌ فيه، و«محادثاتي» نافذة ── */
+/* تحت رأس الموقع: الغرفةُ بعرض شريط الرأس نفسِه (72rem وحشوُه)، فيقف اللوحُ تحت حافّته */
+.ad-dbo[data-shell="site"] .ad-dbo-room { max-inline-size: 72rem; margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-4); }
+
+/* ── اللوح: أجزاؤه بمسافةٍ واحدة ── */
+.ad-dbo-plate {
+  display: flex; flex-direction: column; gap: var(--space-4); min-block-size: 0; padding-block: var(--space-5) var(--space-4);
+  /* حجابٌ نازلٌ كحجاب الشريط (`.ash-canvas::after`): سطورُ المحادثات في الأسفل بتباينٍ يكفيها */
+  background: var(--ad-plate-shade), var(--ad-plate);
+}
+.ad-dbo-logo { flex: none; align-self: center; inline-size: calc(var(--space-16) * 2); }
+.ad-dbo-logo > img { display: block; inline-size: 100%; block-size: auto; }
+/* المسرح: ديبو يتّكئ على خيطٍ من حافّة اللوح إلى حافّته، وخلفه ضوءٌ خفيفٌ يرفعه عن التدرّج */
+.ad-dbo-stage {
+  position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: end;
+  margin-inline: var(--space-4); padding-block-start: var(--space-8); border-block-end: 1px solid var(--ad-plate-hair);
+}
+.ad-dbo-stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(55% 60% at 50% 100%, var(--ad-plate-veil-2), transparent 72%);
+}
+/* من لا محادثاتِ له يكبر ديبو، ويتوسّط اللوحَ هو واسمُه وزرّاه (بين الشعار والذيل)، فلا يبقى فوقه فراغٌ في اللوح الطويل */
+.ad-dbo-plate:not(:has(.ad-dbo-lines)) .ad-dbo-stage { margin-block-start: auto; }
+.ad-dbo-plate:not(:has(.ad-dbo-lines, .ad-dbo-foot)) > :last-child { margin-block-end: auto; }
+.ad-dbo-fig {
+  position: relative; display: block; aspect-ratio: 1; inline-size: min(100%, clamp(8.5rem, 23dvh, 12.5rem));
+  transform-origin: 50% 100%; animation: ad-dbo-breathe 3.2s var(--ad-ease-io) infinite alternate;
+  filter: var(--ad-lift-drop);
+}
+/* والعرضُ لا يتجاوز اللوح: المقاسُ من الارتفاع، فكان في اللوحيّ الطويل الضيّق أعرضَ من لوحه فتُقصّ يدُه */
+.ad-dbo-plate:not(:has(.ad-dbo-lines)) .ad-dbo-fig { inline-size: min(100%, clamp(9rem, 32dvh, 18rem)); }
+.ad-dbo-fig-img { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; object-position: 50% 100%; animation: ad-dbo-face var(--ad-dur-lift) var(--ad-ease-out); }
+/* يتنفّس: يعلو صدرُه قليلًا ويهبط ولا ينفصل عن خيطه؛ والوجهُ الجديدُ يأتي بحركته */
+@keyframes ad-dbo-breathe { to { transform: scale(1.025); } }
+@keyframes ad-dbo-face { from { opacity: .3; transform: translateY(var(--space-1)) scale(.97); } }
+/* فقاعةُ حاله فوق رأسه: ورقةٌ بيضاء على اللوح (فقاعةُ أبواب الحساب نفسُها)، ركنُها الحادُّ نحوه */
+.ad-dbo-say-slot { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: var(--ad-z-over); }
+.ad-dbo-say {
+  display: block; padding: var(--space-2) var(--space-3); border-radius: var(--ad-r-plate); border-end-start-radius: var(--space-1);
+  background: var(--ad-float); color: var(--ad-ink-head); box-shadow: var(--ad-lift);
+  font-family: var(--font-display); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); white-space: nowrap;
+  transform-origin: 100% 100%; animation: ad-dbo-pop var(--ad-dur-lift) var(--ad-ease-out);
+}
+@keyframes ad-dbo-pop { from { opacity: 0; transform: translateY(var(--space-1)) scale(.85); } }
+.ad-dbo-id { flex: none; display: grid; justify-items: center; gap: calc(var(--space-1) / 2); text-align: center; }
+.ad-dbo-id > b { font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-plate-ink); }
+.ad-dbo-id > span { font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); }
+.ad-dbo-new, .ad-dbo-in { flex: none; padding-inline: var(--space-3); }
+:is(.ad-dbo-new, .ad-dbo-in) > .ad-btn { inline-size: 100%; justify-content: center; }
+/* محادثاتُك: رأسُ زمنٍ بخيطٍ يبلغ الحافّة (`.ash-nav-head`)، وسطرٌ كبند الشريط (`.ash-i`): المفتوحةُ ضوءٌ بحلقته وفيها «احذف» باسمه */
+.ad-dbo-lines {
+  flex: 1 1 auto; min-block-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); overflow-y: auto; scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, black calc(100% - var(--space-6)), transparent);
+}
+.ad-dbo-lines::-webkit-scrollbar { display: none; }
+.ad-dbo-group { display: grid; gap: var(--space-1); min-inline-size: 0; }
+.ad-dbo-group + .ad-dbo-group { margin-block-start: var(--space-2); }
+.ad-dbo-when {
+  display: flex; align-items: center; gap: var(--space-2); margin: 0; padding-inline: var(--space-5);
+  font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2);
+}
+.ad-dbo-when::after { content: ""; flex: 1; block-size: 1px; background: var(--ad-plate-hair); }
+.ad-dbo-group > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin: 0; padding: 0 var(--space-3); list-style: none; }
+.ad-dbo-line { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; border-radius: var(--ad-r-ctl); transition: background-color var(--ad-dur-press) var(--ad-ease-out); }
+.ad-dbo-line:hover { background: var(--ad-plate-veil); }
+.ad-dbo-line[data-on] { background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); }
+.ad-dbo-line-open {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: var(--space-3); min-block-size: var(--ad-ctl); padding: var(--space-2) var(--space-3);
+  border: 0; background: none; color: var(--ad-plate-ink-2); font: inherit; font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold);
+  line-height: var(--ad-lh-ui); text-align: start; cursor: pointer;
+}
+.ad-dbo-line[data-on] .ad-dbo-line-open, .ad-dbo-line:hover .ad-dbo-line-open { color: var(--ad-plate-ink); }
+/* العنوانُ الطويلُ يلتفّ سطرين ثمّ يُختصر، فلا يُقرأ نصفُ سؤالٍ في سطر */
+.ad-dbo-line-open > span { flex: 1; min-inline-size: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.ad-dbo-line-open > svg { flex: none; inline-size: var(--space-5); block-size: var(--space-5); color: var(--ad-plate-ink-3); }
+/* «احذف» باسمه وختمه الزجاجيّ — فعلٌ ظاهرٌ على المفتوحة وحدها، لا رمزٌ يظهر بالمرور */
+.ad-dbo-line-x {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--ad-ctl-sm); margin-inline-end: var(--space-1);
+  padding-inline: var(--space-2); border: 0; border-radius: var(--ad-r-sm); background: var(--ad-plate-veil); box-shadow: inset 0 0 0 1px var(--ad-plate-hair);
+  color: var(--ad-plate-ink); font: inherit; font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); cursor: pointer;
+  transition: background-color var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-line-x:hover { background: var(--ad-plate-veil-2); }
+.ad-dbo-line-x > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+:is(.ad-dbo-line-open, .ad-dbo-line-x, .ad-dbo-foot, .ad-dbo-sheet-x):focus-visible { outline: 2px solid var(--ad-plate-ink); outline-offset: -2px; }
+/* ذيلُ اللوح: «العودة إلى الموقع» كزرّ ذيل الشريط (`.ash-foot`) بختمه الزجاجيّ */
+.ad-dbo-foot {
+  flex: none; display: flex; align-items: center; gap: var(--space-3); margin: auto var(--space-3) 0; padding: var(--space-2) var(--space-3);
+  border-radius: var(--ad-r-ctl); background: var(--ad-plate-veil); color: var(--ad-plate-ink-2);
+  font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); text-decoration: none;
+  transition: background-color var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-foot:hover { background: var(--ad-plate-veil-2); color: var(--ad-plate-ink); }
+.ad-dbo-foot-ic { display: grid; place-items: center; inline-size: var(--ad-ctl-sm); block-size: var(--ad-ctl-sm); border-radius: var(--ad-r-sm); background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); }
+.ad-dbo-foot-ic > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+
+/* ── الأرض: المحادثة ── */
+/* المساحاتُ بأسمائها: شريطُ الأدوات (الجوّال وحده) يطوي صفَّه حين يغيب، فلا ينزل المُنشئُ إلى وسط الغرفة */
+.ad-dbo-talk { position: relative; display: grid; grid-template-areas: "tools" "scroll" "dock"; grid-template-rows: auto minmax(0, 1fr) auto; min-block-size: 0; min-inline-size: 0; }
+.ad-dbo-tools { grid-area: tools; display: none; }
+.ad-dbo-scroll { grid-area: scroll; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--ad-hair-2) transparent; }
+.ad-dbo-col { inline-size: 100%; max-inline-size: 48rem; margin-inline: auto; padding-inline: var(--space-6); }
+.ad-dbo-scroll > .ad-dbo-col { display: flex; flex-direction: column; gap: var(--space-6); min-block-size: 100%; padding-block: var(--space-6); }
+/* الغرفةُ الفارغة: التحيّةُ وأسئلةُ البداية في وسطها */
+.ad-dbo-room:not([data-started]) .ad-dbo-scroll > .ad-dbo-col { justify-content: center; }
+/* ⚠️ وسمُ المعاينة (جهازُ التطوير وحده): ما هذه الصفحة */
+.ad-dbo-tag {
+  align-self: center; margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--ad-r-full);
+  background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair-2); color: var(--ad-ink-head);
+  font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); text-align: center;
+}
+.ad-dbo-tag[data-fixed] { position: fixed; inset-block-start: calc(var(--space-20) + var(--space-1)); inset-inline: 0; z-index: var(--ad-z-head); inline-size: fit-content; max-inline-size: calc(100% - var(--space-6)); margin-inline: auto; }
+
+/* **الحوار** */
+/* رأسُ المحادثة (الجوّال وحده): قطعةٌ من اللوح فيها ديبو حيًّا وتحيّتُه بمقاسٍ ثابت، تتمرّر مع الحوار أوّلَ ما فيه */
+.ad-dbo-head, .ad-dbo-stamp { display: none; }
+.ad-dbo-thread { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+/* الجديدُ وحده يدخل بحركته (`data-in`): المحادثةُ المحفوظةُ تُفتح كاملة */
+.ad-dbo-q[data-in], .ad-dbo-a[data-in] { animation: ad-dbo-in var(--ad-dur-lift) var(--ad-ease-out) both; }
+@keyframes ad-dbo-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
+/* سؤالُك: ورقةٌ مصبوغةٌ من الكحليّ في جهة النهاية، ركنُها الحادُّ إلى حافّتها */
+.ad-dbo-q { display: flex; justify-content: flex-end; }
+.ad-dbo-q > p {
+  margin: 0; max-inline-size: min(32rem, 85%); padding: var(--space-3) var(--space-5);
+  border-radius: calc(var(--ad-r-plate) * 1.5); border-start-end-radius: var(--space-1); background: var(--ad-tint-2);
+  font-size: var(--ad-t-body); line-height: var(--ad-lh-body); color: var(--ad-ink-head); white-space: pre-line; overflow-wrap: anywhere;
+}
+[data-theme="dark"] .ad-dbo-q > p { background: var(--ad-veil-2); box-shadow: inset 0 0 0 1px var(--ad-hair); }
+/* جوابُه: الورقةُ ثمّ بطاقاتُها ثمّ «انسخ»، بلا وجهٍ يتكرّر فوقه — ديبو الحيُّ واحدٌ في الشاشة (اللوح، أو رأسُ المحادثة في الجوّال) */
+.ad-dbo-a { display: grid; gap: var(--space-3); justify-items: start; min-inline-size: 0; }
+/* **الورقةُ المضاءة** (`AdNote`): بيضاءُ بحافّةٍ مضيئة، ووهجٌ كحليٌّ ينبعث من ركنها حيث يقف ديبو — فهو ختمُها */
+.ad-dbo-bub {
+  --b-at: 100% 0;
+  inline-size: fit-content; max-inline-size: 100%; padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--ad-edge); border-radius: calc(var(--ad-r-plate) * 1.5); border-start-start-radius: var(--space-1);
+  background:
+    radial-gradient(circle at var(--b-at), color-mix(in oklab, var(--ad-brand-2) 14%, transparent) 0, color-mix(in oklab, var(--ad-brand-2) 5%, transparent) calc(var(--space-16) * 1.5), transparent calc(var(--space-16) * 3.5)),
+    var(--ad-sheet);
+  box-shadow: var(--ad-lift), inset 0 1px 0 var(--ad-sheet);
+  color: var(--ad-ink);
+}
+:dir(ltr) .ad-dbo-bub { --b-at: 0 0; }
+/* في الداكن: الورقةُ درجةٌ فوق الأرض والبطاقات (`--ad-float`)، وحدُّها أوضح، والوهجُ أفتح */
+[data-theme="dark"] .ad-dbo-bub {
+  border-color: var(--ad-hair-2);
+  background: radial-gradient(circle at var(--b-at), color-mix(in oklab, var(--ad-brand-2) 20%, transparent) 0, color-mix(in oklab, var(--ad-brand-2) 8%, transparent) calc(var(--space-16) * 1.5), transparent calc(var(--space-16) * 3.5)), var(--ad-float);
+  box-shadow: var(--ad-lift), inset 0 1px 0 var(--ad-veil);
+}
+/* التحيّةُ أوّلُ كلامه: بخطّ العناوين وأكبر — والورقةُ نفسُها وديبو بحجمه */
+.ad-dbo-hi { display: block; margin: 0; font-family: var(--font-display); font-size: clamp(var(--ad-t-section), 1rem + 1.2vw, var(--ad-t-room)); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-ink-head); text-wrap: balance; }
+.ad-dbo-hi-sub { display: block; margin: var(--space-2) 0 0; font-size: var(--ad-t-body); line-height: var(--ad-lh-body); color: var(--ad-ink-2); }
+/* **نصُّ الجواب**: بوزن القراءة، وفقراتٌ متقاربةٌ كالكلام، وقائمةٌ بنقاط الهويّة المربّعة الكحليّة */
+.ad-dbo-prose { display: grid; gap: var(--space-3); font-size: var(--ad-t-body); line-height: var(--ad-lh-read); overflow-wrap: anywhere; }
+.ad-dbo-prose p { margin: 0; }
+.ad-dbo-prose :is(ul, ol) { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ad-dbo-prose li { position: relative; padding-inline-start: var(--space-5); }
+.ad-dbo-prose ul > li::before {
+  content: ""; position: absolute; inset-inline-start: calc(var(--space-1) / 2); inset-block-start: .8em;
+  inline-size: calc(var(--space-2) - 1px); block-size: calc(var(--space-2) - 1px); border-radius: calc(var(--space-1) / 2); background: var(--ad-brand);
+}
+.ad-dbo-prose ol { counter-reset: ad-dbo; }
+.ad-dbo-prose ol > li { counter-increment: ad-dbo; }
+.ad-dbo-prose ol > li::before { content: counter(ad-dbo); position: absolute; inset-inline-start: 0; font-family: var(--font-latin); font-weight: var(--ad-w-bold); color: var(--ad-brand); }
+.ad-dbo-prose strong { font-weight: var(--ad-w-bold); color: var(--ad-ink-head); }
+/* الرابطُ داخل الكلام حبّةٌ مصبوغةٌ بسهمها، لا كلمةٌ مسطَّرة */
+.ad-dbo-link {
+  display: inline-flex; align-items: center; gap: var(--space-1); padding-inline: var(--space-2); border-radius: var(--ad-r-full);
+  background: var(--ad-tint); box-shadow: inset 0 0 0 1px var(--ad-hair); color: var(--ad-brand); font-weight: var(--ad-w-bold); text-decoration: none;
+  transition: background-color var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-link:hover { background: var(--ad-tint-2); }
+.ad-dbo-link > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+/* انتظارُ الحرف الأوّل: ثلاثُ نقاطٍ في الورقة نفسِها */
+.ad-dbo-dots { display: inline-flex; align-items: center; gap: var(--space-1); padding-block: var(--space-2); }
+.ad-dbo-dots > i { inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--ad-r-full); background: var(--ad-brand); opacity: .35; animation: ad-dbo-pulse 1.1s var(--ad-ease-out) infinite; }
+.ad-dbo-dots > i:nth-child(2) { animation-delay: .18s; }
+.ad-dbo-dots > i:nth-child(3) { animation-delay: .36s; }
+@keyframes ad-dbo-pulse { 40% { opacity: 1; transform: translateY(calc(var(--space-1) * -.5)); } }
+/* أفعالُ الجواب: زرٌّ صغيرٌ باسمه تحت الورقة («انسخ») */
+.ad-dbo-acts { display: flex; gap: var(--space-1); margin-block-start: calc(var(--space-1) * -1); }
+.ad-dbo-act {
+  display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--ad-ctl-sm); padding-inline: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--ad-r-sm); background: none; color: var(--ad-ink-3); font: inherit; font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold);
+  line-height: var(--ad-lh-ui); cursor: pointer; transition: background-color var(--ad-dur-press) var(--ad-ease-out), color var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-act:hover { background: var(--ad-veil); color: var(--ad-ink-head); }
+.ad-dbo-act[data-done] { color: var(--ad-ok); }
+.ad-dbo-act:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 1px; }
+.ad-dbo-act > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+
+/* **أسئلةُ البداية**: صناديقُ بيضاءُ بختومها (رتبةُ الفعل الثانويّ في الهويّة)، عمودان لا أكثر (فلا يقف الرابعُ وحده تحت ثلاثة)، وعمودٌ في الضيّق */
+.ad-dbo-asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 13rem), calc((100% - var(--space-3)) / 2)), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.ad-dbo-asks > li { display: grid; }
+/* ما بقي وحده في آخر الصفّ يمتدّ بعرضه، فلا يقف بنصف العرض */
+.ad-dbo-asks > li:last-child:nth-child(odd), .ad-dbo-cards > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ad-dbo-ask {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); padding-inline-end: var(--space-4);
+  border: 0; border-radius: var(--ad-r-ctl); background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair);
+  color: var(--ad-ink-head); font: inherit; font-size: var(--ad-t-body); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); text-align: start; cursor: pointer;
+  transition: box-shadow var(--ad-dur-lift) var(--ad-ease-out), transform var(--ad-dur-lift) var(--ad-ease-out);
+}
+.ad-dbo-ask:hover { transform: translateY(calc(var(--space-1) * -.5)); box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-hair-2); }
+.ad-dbo-ask:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
+[data-theme="dark"] .ad-dbo-ask { box-shadow: inset 0 0 0 1px var(--ad-hair-2); }
+
+/* **بطاقاتُ الجواب**: ورقاتٌ تتدلّى من كلامه، اثنتان في الصفّ بارتفاعٍ واحد (تمتدّان بطول صفّهما)، وواحدةٌ في الضيّق بطولها هي. ولا قصَّ لمعلومة */
+.ad-dbo-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 17rem), calc((100% - var(--space-3)) / 2)), 1fr)); gap: var(--space-3); inline-size: 100%; }
+.ad-dbo-cards > [role="listitem"] { display: grid; min-inline-size: 0; }
+/* **شكلٌ واحدٌ في كلّ عرض** (المراجعة ١١-٢٤: عرضُ البطاقة في عمودَي الحاسوب كعرضها في الجوّال، فكان حدُّ الحاوية يُخرج شكلين في جوابٍ
+   واحد): الصدرُ ثمّ النصُّ بعرضه، والطرفُ (الفعلُ أو الحال) تحت النصّ في قاع البطاقة. ولا سهمَ: البطاقةُ كلُّها رابطٌ ترتفع بالمرور */
+.ad-dbo-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3);
+  padding: var(--space-2); padding-inline-end: var(--space-4); border-radius: var(--ad-r-plate);
+  background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair); color: inherit; text-decoration: none;
+  transition: box-shadow var(--ad-dur-lift) var(--ad-ease-out), transform var(--ad-dur-lift) var(--ad-ease-out);
+}
+[data-theme="dark"] .ad-dbo-card { box-shadow: inset 0 0 0 1px var(--ad-hair-2); }
+a.ad-dbo-card:hover { transform: translateY(calc(var(--space-1) * -.5)); box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-hair-2); }
+.ad-dbo-card:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
+.ad-dbo-card-media {
+  grid-row: span 2; display: grid; place-items: center; align-self: start; overflow: hidden; inline-size: var(--space-16); block-size: var(--space-16);
+  border-radius: calc(var(--ad-r-plate) - var(--space-2)); background: var(--ad-tint); color: var(--ad-brand);
+}
+/* بلا طرفٍ لا صفَّ ثانيًا: الصدرُ يمتدّ صفّين حين يكون للبطاقة فعلٌ أو حال وحده، وإلّا بقي تحته صفٌّ فارغٌ بفجوته */
+.ad-dbo-card:not(:has(.ad-dbo-card-end)) .ad-dbo-card-media { grid-row: auto; }
+.ad-dbo-card-media > img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ad-dbo-card-ph > svg { inline-size: var(--space-6); block-size: var(--space-6); }
+/* الفعاليّةُ كعبُ يومها قطعةً من اللوح: الرقمُ كبيرًا وتحته الشهرُ بسنته، وحدُّه يفصله عن ورقته في الداكن */
+.ad-dbo-card[data-kind="event"] .ad-dbo-card-media { inline-size: calc(var(--space-16) + var(--space-4)); background: none; }
+.ad-dbo-stub {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: calc(var(--space-1) / 2);
+  inline-size: 100%; block-size: 100%; border-radius: inherit; background: var(--ad-dlg-light), var(--ad-plate); box-shadow: inset 0 0 0 1px var(--ad-plate-edge);
+  color: var(--ad-plate-ink); text-align: center;
+}
+[data-theme="dark"] .ad-dbo-stub { box-shadow: inset 0 0 0 1px var(--ad-plate-hair-2); }
+.ad-dbo-stub::after { content: ""; position: absolute; inset: 0; z-index: var(--ad-z-under); background: url("/brand/pattern-white.svg") no-repeat 20% 30% / calc(var(--ad-plate-naqsh-size) * .3) auto; opacity: var(--ad-plate-naqsh); }
+.ad-dbo-stub > b { font-family: var(--font-latin); font-size: var(--ad-t-section); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); }
+.ad-dbo-stub > small { font-size: var(--ad-t-badge); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); white-space: nowrap; }
+/* الكتابُ غلافٌ قائم، والشخصُ وجهُه المربّعُ المدوّر، والصفحةُ ختمُ القسم بنقشه */
+.ad-dbo-card[data-kind="book"] .ad-dbo-card-media { inline-size: var(--space-12); border-radius: var(--ad-r-sm); }
+.ad-dbo-card:is([data-kind="person"], [data-kind="page"]) .ad-dbo-card-media { background: none; }
+.ad-dbo-card[data-kind="page"] .ad-sec-ic { inline-size: 100%; block-size: 100%; border-radius: inherit; }
+.ad-dbo-card[data-kind="page"] .ad-sec-ic svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.ad-dbo-card-t { display: grid; gap: calc(var(--space-1) / 2); min-inline-size: 0; }
+.ad-dbo-card-t > small { font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
+.ad-dbo-card-t > b { font-size: var(--ad-t-body); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
+.ad-dbo-card-sub { display: block; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); }
+.ad-dbo-card-sub > svg { display: inline-block; inline-size: var(--space-4); block-size: var(--space-4); margin-inline-end: var(--space-1); vertical-align: -.2em; }
+/* الطرف: الفعلُ حبّةٌ من مادّة الزرّ الأساسيّ، والحالُ حبّةٌ مقروءة، والسهمُ للذهاب وحده */
+.ad-dbo-card-end { grid-column: 2; justify-self: start; align-self: end; padding: var(--space-1) var(--space-3); border-radius: var(--ad-r-full); font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); white-space: nowrap; }
+.ad-dbo-card-end[data-kind="act"] { background: var(--ad-dlg-light), var(--ad-fill); color: var(--ad-on-fill); }
+.ad-dbo-card-end[data-kind="state"] { background: var(--ad-veil-2); box-shadow: inset 0 0 0 1px var(--ad-hair); color: var(--ad-ink-2); }
+[data-theme="dark"] .ad-dbo-card-end[data-kind="state"] { background: var(--ad-hair); box-shadow: inset 0 0 0 1px var(--ad-hair-2); color: var(--ad-ink); }
+
+
+/* ── القاع: المُنشئ ── */
+.ad-dbo-dock { grid-area: dock; position: relative; }
+.ad-dbo-dock > .ad-dbo-col { padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom)); }
+/* **المُنشئ**: ورقةٌ مرفوعةٌ عن الأرض بزاوية الكلام، تكبر بكبره بمرآتها (`data-val`) **إلى ستّة أسطرٍ ثمّ تمرّر** — والحدُّ على الخانة
+   والمرآة معًا (كان على الغلاف وحده، والمرآةُ تُطيل الصفّ، فتجاوزت الخانةُ غلافَها في الجوّال وغطّت ما تحتها)، وزرُّ الإرسال قطعةٌ من اللوح */
+.ad-dbo-comp {
+  --dbo-pad: var(--space-4); --dbo-tail: calc(var(--space-12) + var(--space-3)); --dbo-max: calc(var(--ad-lh-body) * 6em + var(--dbo-pad) * 2);
+  position: relative; display: grid; grid-template-areas: "ta"; grid-template-rows: minmax(0, auto);
+  border-radius: calc(var(--ad-r-plate) * 1.5); background: var(--ad-sheet); box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-hair-2);
+  transition: box-shadow var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-comp:focus-within { box-shadow: var(--ad-lift), inset 0 0 0 2px var(--ad-ring); }
+.ad-dbo-comp[data-over] { box-shadow: var(--ad-lift), inset 0 0 0 2px var(--ad-bad); }
+.ad-dbo-comp::after, .ad-dbo-ta { max-block-size: var(--dbo-max); font-size: var(--ad-t-body); line-height: var(--ad-lh-body); padding-block: var(--dbo-pad); padding-inline: var(--space-5) var(--dbo-tail); }
+.ad-dbo-comp::after { content: attr(data-val); grid-area: ta; overflow: hidden; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-dbo-ta { grid-area: ta; block-size: 100%; min-block-size: 0; margin: 0; border: 0; outline: 0; resize: none; overflow-y: auto; background: none; color: var(--ad-ink-head); font-family: inherit; }
+.ad-dbo-ta::placeholder { color: var(--ad-ink-3); }
+[data-theme="dark"] .ad-dbo-comp { background: var(--ad-float); }
+.ad-dbo-send {
+  position: absolute; inset-inline-end: var(--space-2); inset-block-end: var(--space-2); z-index: var(--ad-z-over);
+  display: grid; place-items: center; inline-size: var(--ad-ctl-touch); block-size: var(--ad-ctl-touch); padding: 0; border: 0;
+  border-radius: calc(var(--ad-r-plate) * 1.5 - var(--space-2)); background: var(--ad-dlg-light), var(--ad-fill); color: var(--ad-on-fill); cursor: pointer;
+  transition: opacity var(--ad-dur-press) var(--ad-ease-out), transform var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-dbo-send:hover:not(:disabled) { background: var(--ad-dlg-light), var(--ad-fill-hover); }
+.ad-dbo-send:active:not(:disabled) { transform: scale(.96); }
+.ad-dbo-send:disabled { opacity: .4; cursor: default; }
+.ad-dbo-send:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
+.ad-dbo-send > svg { inline-size: var(--space-5); block-size: var(--space-5); }
+/* تحت المُنشئ سطرُ وصفه بطرفين (قاعدةُ العدّاد): الملاحظةُ (أو «زاد N أحرف») في البدء، والعدّادُ في النهاية */
+.ad-dbo-under { display: flex; align-items: center; gap: var(--space-3); margin-block-start: var(--space-2); padding-inline: var(--space-2); }
+.ad-dbo-under > .ad-dbo-note { flex: 1; min-inline-size: 0; }
+/* التنبيهُ فوق المُنشئ بمسافة القاع */
+.ad-dbo-dock .ad-note { margin-block-end: var(--space-3); }
+.ad-dbo-note { margin: 0; font-size: var(--ad-t-badge); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
+.ad-dbo-note[data-over] { color: var(--ad-bad); font-weight: var(--ad-w-bold); }
+/* «آخر الكلام» زرٌّ صغيرٌ باسمه في شريط المُنشئ، لا رمزٌ يطفو فوق القراءة */
+.ad-dbo-down {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--ad-ctl-sm); padding-inline: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--ad-r-sm); background: var(--ad-veil); box-shadow: inset 0 0 0 1px var(--ad-hair); color: var(--ad-ink-head);
+  font: inherit; font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); cursor: pointer;
+}
+.ad-dbo-down:hover { background: var(--ad-veil-2); }
+.ad-dbo-down:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 1px; }
+.ad-dbo-down > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+
+/* ── اللوحُ صاعدًا (الجوّال): `<dialog>` بستاره، واللوحُ بمقبضه ── */
+.ad-dbo-sheet { inset: auto 0 0; margin: 0; padding: 0; inline-size: 100%; max-inline-size: 100%; max-block-size: 88dvh; border: 0; background: none; overflow: visible; }
+.ad-dbo-sheet::backdrop { background: var(--ad-scrim); }
+.ad-dbo-sheet[open] { display: flex; animation: ad-dbo-up var(--ad-dur-lift) var(--ad-ease-out); }
+@keyframes ad-dbo-up { from { transform: translateY(100%); } }
+.ad-dbo-sheet-plate {
+  display: flex; flex-direction: column; gap: var(--space-4); inline-size: 100%; max-block-size: 88dvh;
+  padding-block: var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius: calc(var(--ad-r-plate) * 1.5) calc(var(--ad-r-plate) * 1.5) 0 0; box-shadow: none;
+  background: var(--ad-plate-shade), var(--ad-plate);
+}
+.ad-dbo-grip { position: absolute; inset-block-start: var(--space-2); inset-inline: 0; margin-inline: auto; inline-size: var(--space-10); block-size: var(--space-1); border-radius: var(--ad-r-full); background: var(--ad-plate-hair-2); }
+.ad-dbo-sheet-t { margin: 0; padding-inline: var(--space-5) calc(var(--space-12) + var(--space-2)); font-family: var(--font-display); font-size: var(--ad-t-section); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-plate-ink); }
+.ad-dbo-sheet-x {
+  position: absolute; inset-block-start: var(--space-5); inset-inline-end: var(--space-4); z-index: var(--ad-z-over);
+  display: grid; place-items: center; inline-size: var(--ad-ctl-sm); block-size: var(--ad-ctl-sm); border: 0; border-radius: var(--ad-r-sm);
+  background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); color: var(--ad-plate-ink); cursor: pointer;
+}
+.ad-dbo-sheet-x > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+
+/* ── الجوّال (أضيقُ من 768): اللوحُ يغيب، وشريطُ أدواتٍ على الأرض بالشعار و«محادثاتي» — لا رأسَ محادثةٍ بوجهٍ واسمٍ وحال ── */
+@media (max-width: 47.99rem) {
+  .ad-dbo-room, .ad-dbo[data-shell="site"] .ad-dbo-room { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-2) var(--space-2) 0; }
+  .ad-dbo-plate { display: none; }
+  .ad-dbo-tools { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2) var(--space-2); }
+  .ad-dbo-tools-logo { flex: none; display: grid; inline-size: calc(var(--space-20) + var(--space-4)); }
+  .ad-dbo-tools-logo > picture { grid-area: 1 / 1; display: block; }
+  .ad-dbo-tools-logo img { display: block; inline-size: 100%; block-size: auto; }
+  .ad-dbo-tools-logo > [data-on="dark"], [data-theme="dark"] .ad-dbo-tools-logo > [data-on="light"] { display: none; }
+  [data-theme="dark"] .ad-dbo-tools-logo > [data-on="dark"] { display: block; }
+  .ad-dbo-tools-acts { display: flex; gap: var(--space-2); margin-inline-start: auto; }
+  .ad-dbo-col { padding-inline: var(--space-2); }
+  .ad-dbo-scroll > .ad-dbo-col { gap: var(--space-5); padding-block: var(--space-3) var(--space-4); }
+  .ad-dbo-thread { gap: var(--space-5); }
+  .ad-dbo-bub { padding: var(--space-3) var(--space-4); }
+  .ad-dbo-asks { gap: var(--space-2); }
+  /* التحيّةُ في رأس المحادثة لا في ورقةٍ ثانية */
+  .ad-dbo-a[data-hello] { display: none; }
+  .ad-dbo-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--space-24) + var(--space-8)); align-items: end; gap: var(--space-3);
+    padding: var(--space-5) var(--space-5) 0; background: var(--ad-plate-shade), var(--ad-plate); list-style: none;
+  }
+  .ad-dbo-head-fig { position: relative; grid-column: 2; grid-row: 1; display: grid; justify-items: center; padding-block-start: var(--space-8); }
+  .ad-dbo-head-fig .ad-dbo-fig { inline-size: 100%; }
+  .ad-dbo-head > .ad-dbo-hi { grid-column: 1; grid-row: 1; align-self: center; padding-block-end: var(--space-5); color: var(--ad-plate-ink); }
+  /* ختمُ ديبو الحيّ على آخر جواب: قطعةٌ صغيرةٌ من اللوح بمقاسٍ ثابت على ركن الورقة، يغيب ما دام رأسُ المحادثة في الشاشة */
+  .ad-dbo-stamp {
+    position: relative; z-index: var(--ad-z-over); display: grid; place-items: end center; overflow: hidden;
+    inline-size: var(--space-12); block-size: var(--space-12); margin-inline-start: var(--space-3); margin-block-end: calc((var(--space-6) + var(--space-3)) * -1);
+    border-radius: var(--ad-r-sm); background: var(--ad-dlg-light), var(--ad-plate); box-shadow: var(--ad-lift), inset 0 0 0 1px var(--ad-plate-hair);
+  }
+  .ad-dbo-stamp > img { inline-size: 115%; block-size: 115%; object-fit: contain; object-position: 50% 100%; animation: ad-dbo-face var(--ad-dur-lift) var(--ad-ease-out); }
+  .ad-dbo-stamp[data-off] { display: none; }
+  .ad-dbo-stamp:not([data-off]) + .ad-dbo-bub { padding-block-start: var(--space-8); }
+  /* شريطُ الأدوات تحت رأس الموقع بعرضه: الزرّان يقتسمانه، فلا يبقى نصفُه فارغًا */
+  .ad-dbo[data-shell="site"] .ad-dbo-tools-acts { flex: 1; margin-inline-start: 0; }
+  .ad-dbo[data-shell="site"] .ad-dbo-tools-acts > .ad-btn { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ad-dbo-fig, .ad-dbo-fig-img, .ad-dbo-stamp > img, .ad-dbo-say, .ad-dbo-q[data-in], .ad-dbo-a[data-in], .ad-dbo-dots > i, .ad-dbo-sheet[open] { animation: none; }
+}
+/* ═══ END صفحة ديبو ═══ */
+
+/* ═══ BEGIN صفحة الاستبيان (`_ad/rooms/SurveyRoom.tsx`، أُعيد بناؤها ١١-٣٠ إلى ١٢-٠٢، معتمدة) — هذه الكتلةُ وحدها لهذه الصفحة ═══
+   «الدمج»: اللوحُ في جهة البدء والأسئلةُ عمودًا، كلُّ سؤالٍ قسمُ النموذج (`.ad-fsec`) ورقمُه ختمُ رأسه. (حُذف ما لم يُختر ١٢-٠٢.) */
+/* ⚠️ وسمُ المعاينة (جهازُ التطوير وحده): ما هذه الصفحة — أعلاها في مجراها، فلا يغطّي شيئًا وأنت تمرّر */
+.ad-sv-tag {
+  position: relative; z-index: var(--ad-z-over); display: block; inline-size: fit-content; max-inline-size: calc(100% - var(--space-6));
+  margin: var(--space-3) auto; padding: var(--space-1) var(--space-3);
+  border-radius: var(--ad-r-full); background: var(--ad-sheet); box-shadow: var(--ad-rest), inset 0 0 0 1px var(--ad-hair-2);
+  color: var(--ad-ink-head); font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); text-align: center;
+}
+/* مرساةُ السؤال تحت رأس الموقع العائم لا خلفه (كمراسي «الإقناع»). بصنفين: `.ad-sec[id]` (مرساةُ فهرس الغرف، ٢٤) أخصُّ من صنفٍ واحد
+   فكانت تغلب، فيدخل رأسُ السؤال تحت رأس الموقع بعد النزول التلقائيّ (المراجع ١١-٢٤) */
+.ad-sec.ad-sv-q { scroll-margin-block: calc(var(--space-24) + var(--space-2)) var(--space-24); }
+/* وفي المنضدة (`/frame/survey`) لا رأسَ موقع: السؤالُ يقف قريبًا من أعلى الإطار */
+.ad-sframe .ad-sec.ad-sv-q { scroll-margin-block: var(--space-6); }
+/* رأسُ السؤال: الختمُ في أعلاه بإزاء سطره الأوّل — السؤالُ الطويلُ أسطرٌ، والختمُ لا يسقط في وسط فقرته */
+.ad-sv-q > .ad-sec-head { align-items: flex-start; }
+.ad-sv-q > .ad-sec-head > .ad-sec-t { padding-block-start: calc((var(--space-10) - var(--ad-t-title) * var(--ad-lh-tight)) / 2); }
+.ad-sv-q .ad-sec-t h2 { display: block; text-wrap: pretty; }
+/* علامةُ الإلزام تلحق آخرَ كلمةٍ في السؤال الطويل ولا تنزل سطرًا وحدها (كانت عنوانَ قسمٍ مرنًا فتسقط تحته) */
+.ad-sv-q .ad-sec-t h2 > .fld-opt { display: inline-flex; vertical-align: middle; margin-inline-start: var(--space-2); }
+.ad-sv-q .ad-sec-t h2 > .fld-req { margin-inline-start: var(--space-2); }
+/* رقمُ السؤال في ختمه بخطّ الأرقام */
+.ad-sv-n { font-size: var(--ad-t-body); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); }
+/* الاختيار: سطورُ «حسابي» من حافّة القسم إلى حافّته، ومفتاحُ الأبجد في مربّعه؛ والمختارُ مُنارٌ ومربّعُه قطعةٌ من اللوح بعلامته */
+.ad-sv-opts .ad-line-ic { font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); }
+.ad-sv-opts .ad-line-v { font-weight: var(--ad-w-medium); }
+.ad-sv-opts button.ad-line-hit[aria-checked="true"] { background: var(--ad-veil-2); }
+.ad-sv-opts button.ad-line-hit[aria-checked="true"] .ad-line-v { font-weight: var(--ad-w-bold); }
+.ad-sv-opts button.ad-line-hit[aria-checked="true"] .ad-line-ic { background: var(--ad-pick); color: var(--ad-on-pick); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); }
+.ad-sv-opts button.ad-line-hit:focus-visible { outline-offset: -2px; }
+/* «نعم / لا» والمقياس: المبدّلُ بارتفاع الزرّ الكبير، فيُلمس بسهولة */
+.ad-sv-yn .ad-switch-seg, .ad-sv-scale .ad-switch-seg { min-block-size: calc(var(--ad-ctl) + var(--space-2)); font-size: var(--ad-t-body); }
+/* **المقياسُ يمتلئ**: ما قبل المختار مصبوغٌ بنغمة الهويّة، والمختارُ وحده قطعةٌ من اللوح فيُعرف بنظرة، والمؤشّرُ يُري ما سيمتلئ بنغمة المرور */
+.ad-sv-scale .ad-switch-seg { padding-inline: 0; }
+.ad-sv-scale .ad-switch-seg b { font-weight: var(--ad-w-bold); }
+.ad-sv-scale .ad-switch-seg svg { inline-size: var(--space-6); block-size: var(--space-6); }
+.ad-sv-scale .ad-switch-seg[data-fill] { background: var(--ad-tint-2); color: var(--ad-brand); }
+.ad-sv-scale .ad-switch-seg[data-hint]:not(.is-on, [data-fill]) { background: var(--ad-veil-2); color: var(--ad-ink-head); }
+/* الناقصُ: حافّةُ الخطر حول المبدّل كحدّ البئر في خطئه (لغةُ «قيّم القيادات»)، وجملتُه تحت الإجابة */
+.ad-sv-q[data-stamp="bad"] .ad-switch { box-shadow: inset 0 0 0 1px var(--ad-bad-edge); }
+.ad-sv-err { margin: 0; padding: var(--space-3) var(--space-5) var(--space-4); border-block-start: 1px solid var(--ad-bad-edge); font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-bad); }
+/* تحت المبدّل والحقل (جسمٌ بحشوته) الجملةُ ملاصقةٌ لما فوقها كوصف البئر، بلا خيط؛ والخيطُ لسطور الاختيار وحدها (من حافّةٍ إلى حافّة) */
+.ad-fsec-body:not(:has(> .ad-sv-opts)) + .ad-sv-err { margin-block-start: calc(var(--space-2) * -1); padding-block-start: 0; border-block-start: 0; }
+/* النصُّ الطويلُ يكبر بما يُكتب فيه (يُقاس في `SurveyRoom` لكلّ متصفّح)، فلا مقبضَ لتغيير حجمه ولا شريطَ تمرير */
+html[lang] .ad-sv-q .fld .fld-wrap .fld-area { resize: none; overflow: hidden; }
+.ad-sv-send { display: grid; gap: var(--space-3); }
+.ad-sv-send > .ad-btn { justify-content: center; }
+.ad-sv-shield { display: grid; justify-items: center; gap: var(--space-2); }
+.ad-sv-shield > .ad-sv-tag { margin: 0; }
+
+/* النجومُ والمقياسُ و«نعم / لا» خاناتٌ بحجمٍ ثابت من أوّل السطر، لا تتباعد بعرض القسم حتى تضيع (في الضيّق تبقى بعرضه) */
+@media not (max-width: 40rem) {
+  .ad-sv-scale { inline-size: fit-content; max-inline-size: 100%; grid-auto-columns: calc(var(--space-16) + var(--space-4)); }
+  .ad-sv-yn { inline-size: fit-content; grid-auto-columns: calc(var(--space-24) + var(--space-8)); }
+}
+/* **بلا رأس الموقع وتذييله** (محمد ١١-٣٠)،
+   مهمّةٌ واحدة كأبواب الحساب؛ والشعارُ وحده يقول إنّه أدِيب. */
+.ad-svr { --svr-bar: calc(var(--space-8) + var(--space-6)); min-block-size: var(--svr-vh, 100svh); background: var(--ad-ground); }
+.ad-svr-logo { display: inline-flex; border-radius: var(--ad-r-sm); }
+.ad-svr-logo img { display: block; block-size: var(--space-8); inline-size: auto; }
+.ad-svr-logo:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: var(--space-1); }
+.ad-svr-side .ad-svr-logo:focus-visible { outline-color: var(--ad-plate-ink); }
+.ad-svr-title { margin: 0; font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-plate-ink); text-wrap: balance; }
+.ad-svr-say { margin: 0; font-size: var(--ad-t-body); line-height: var(--ad-lh-body); color: var(--ad-plate-ink-2); white-space: pre-line; text-wrap: pretty; }
+.ad-svr-facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.ad-svr-facts > li { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
+.ad-svr-prog { display: grid; gap: var(--space-2); }
+.ad-svr-prog .ad-meter { inline-size: 100%; }
+.ad-svr-form { display: grid; gap: var(--space-4); }
+/* السؤالُ هنا بعرض عموده: النجومُ و«نعم / لا» أجزاءٌ متساويةٌ بعرضه (قاعدةُ «بعرض اللوح» لصفحة `.ad-sv` لا تسري هنا) */
+.ad-svr :is(.ad-sv-scale, .ad-sv-yn) { inline-size: auto; grid-auto-columns: minmax(0, 1fr); }
+/* قسمُ الإرسال: القسمُ المختوم، ومرساتُه تحت ما يلازم أعلى الشاشة */
+.ad-svr-send { display: grid; gap: var(--space-4); scroll-margin-block: var(--space-24); }
+.ad-svr-send > .ad-btn { inline-size: 100%; }
+.ad-svr-side { position: sticky; inset-block-start: var(--space-4); align-self: start; display: flex; flex-direction: column; gap: var(--space-5);
+  block-size: calc(var(--svr-vh, 100svh) - var(--space-8)); margin: var(--space-4); margin-inline-end: 0; padding: var(--space-8); overflow-y: auto; }
+.ad-svr-side .ad-svr-logo img { block-size: calc(var(--space-12) + var(--space-2)); }
+.ad-svr-side .ad-svr-prog { margin-block-start: auto; color: var(--ad-plate-ink); }
+.ad-svr-main { padding: var(--space-6) var(--space-10) var(--space-16); }
+.ad-svr-main > :is(.ad-svr-form, .ad-sec) { inline-size: min(100%, 48rem); margin-inline: auto; }
 @media (max-width: 56rem) {
-  .ad-db { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); }
-  .ad-db-side { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
-  .ad-db-who { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-inline-size: 0; text-align: start; }
-  .ad-db-figure { inline-size: calc(var(--space-16) + var(--space-2)); }
-  .ad-db-name { font-size: var(--ad-t-title); }
-  .ad-db-role { font-size: var(--ad-t-meta); }
-  .ad-db-doing:empty { display: none; }
-  .ad-db-side-acts { display: flex; gap: var(--space-2); }
-  .ad-db-side-acts .ad-db-lbl { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ad-db-side-acts .ad-btn { padding-inline: var(--space-3); }
-  .ad-db-hist { display: none; }
-  .ad-db-only-narrow { display: contents; }
-  .ad-db-col { padding-inline: var(--space-4); }
-  .ad-db-scroll > .ad-db-col { padding-block: var(--space-5) var(--space-4); }
-  .ad-db-greet { font-size: var(--ad-t-section); }
-  .ad-db-lede { font-size: var(--ad-t-body); }
-  .ad-db-asks { grid-template-columns: minmax(0, 1fr); }
+  .ad-svr-side { position: static; block-size: auto; margin: var(--space-3) var(--space-3) 0; padding: var(--space-6); }
+  .ad-svr-main { padding: var(--space-4) var(--space-3) var(--space-12); }
 }
-/* ── ⚠️ للمقارنة (١١-٢٤، «كأنّها صفحةٌ داخل صفحة»): `app` غرفةٌ بملء الشاشة على هندسة أبواب الحساب، و`flat` المحادثةُ بلا ورقة ── */
-.ad-db[data-look="app"] { max-inline-size: none; padding: var(--space-3); gap: var(--space-3); grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); }
-.ad-db[data-look="app"] .ad-db-side { border-radius: calc(var(--ad-r-plate) * 2); }
-.ad-db[data-look="app"] .ad-db-main { border-radius: calc(var(--ad-r-plate) * 2); border: 1px solid var(--ad-edge); box-shadow: var(--ad-rest); }
-/* اللوحُ يحمل الشعارَ فوق ديبو، فديبو أقصرُ قليلًا لتتّسع المحادثاتُ تحته */
-.ad-db[data-look="app"] .ad-db-figure { inline-size: clamp(calc(var(--space-16) * 2), 22dvh, calc(var(--space-16) * 3.5)); }
-.ad-db-logo { display: block; flex: none; inline-size: calc(var(--space-16) * 2); }
-.ad-db-logo > img { display: block; inline-size: 100%; block-size: auto; }
-.ad-db-out { display: flex; flex: none; justify-content: center; }
-.ad-db-out:first-child, .ad-db-side:not(:has(.ad-db-hist)) .ad-db-out { margin-block-start: auto; }
-.ad-db[data-look="flat"] .ad-db-main { overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-.ad-db[data-look="flat"] .ad-db-dock { border-block-start: 0; }
-.ad-db[data-look="flat"] .ad-db-well { background: var(--ad-sheet); box-shadow: var(--ad-lift); border-radius: var(--ad-r-ctl); }
+/* **الدمج** (محمد ١٢-٠١): قطعٌ واحدة بترتيبين. الحاسوب: عمودٌ ثابتٌ في جهة البدء فيه اللوحُ (الشعار والاستبيان)
+   وتحته ورقةُ تقدّمك، والأسئلةُ في جهة النهاية. الجوّال: اللوحُ يعلو الصفحة، وورقةُ التقدّم نفسُها تلازم أعلى الشاشة وأنت تمرّر. */
+.ad-svr-m { display: grid; grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); }
+.ad-svr-m .ad-svr-side { position: sticky; inset-block-start: var(--space-4); align-self: start; display: flex; flex-direction: column; gap: var(--space-3);
+  block-size: calc(var(--svr-vh, 100svh) - var(--space-8)); margin: var(--space-4); margin-inline-end: 0; }
+.ad-svr-m .ad-svr-side { padding: 0; overflow: visible; }
+.ad-svr-plate { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-8); }
+.ad-svr-m .ad-svr-plate { flex: 1; overflow-y: auto; }
+.ad-svr-plate .ad-svr-logo img { block-size: calc(var(--space-12) + var(--space-2)); }
+.ad-svr-plate .ad-svr-logo:focus-visible { outline-color: var(--ad-plate-ink); }
+.ad-svr-m .ad-svr-main { padding: var(--space-6) var(--space-10) var(--space-16); }
+.ad-svr-m .ad-svr-main > * { inline-size: min(100%, 48rem); margin-inline: auto; }
 @media (max-width: 56rem) {
-  .ad-db[data-look="app"] { grid-template-columns: minmax(0, 1fr); padding: var(--space-2); gap: var(--space-2); }
-  .ad-db[data-look="app"] .ad-db-side { border-radius: var(--ad-r-plate); }
-  .ad-db[data-look="app"] .ad-db-main { border-radius: var(--ad-r-plate); }
-  .ad-db[data-look="app"] .ad-db-logo { display: none; }
-  .ad-db-out, .ad-db-side:not(:has(.ad-db-hist)) .ad-db-out { order: 9; margin: 0; }
-  .ad-db[data-look="app"] .ad-db-figure { inline-size: calc(var(--space-16) + var(--space-2)); }
-  .ad-db-out .ad-db-lbl { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ad-db-out .ad-btn { padding-inline: var(--space-3); }
+  .ad-svr-m { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  /* العمودُ يذوب: اللوحُ وورقةُ التقدّم يصيران من مجرى الصفحة، فتلازم الورقةُ أعلى الشاشة طوال الأسئلة */
+  .ad-svr-m .ad-svr-side { display: contents; }
+  .ad-svr-m .ad-svr-plate { margin: var(--space-3) var(--space-3) 0; padding: var(--space-6); overflow: visible; }
+  .ad-svr-m .ad-svr-main { padding: var(--space-3) var(--space-3) var(--space-12); }
 }
+/* **النجوم** (محمد ١٢-٠١): نجمةُ الهويّة نفسُها بطبقتيها، كبيرةً بلا صندوقٍ خلفها؛ والاختيارُ يملأ النجمةَ لا مربّعًا وراءها —
+   ما قبل المختار وهو تمتلئ طبقتُها الخافتة بحبر الهويّة، والمؤشّرُ يُري ما سيمتلئ بلونه قبل النقر. */
+/* والنجومُ موزّعةٌ على عرض الإجابة كلِّه، كلُّ نجمةٍ في وسط حصّتها، فلا يبقى بعدها فراغ (محمد ١٢-٠١) */
+.ad-sv-scale[data-stars] { inline-size: auto; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 0; background: none; box-shadow: none; }
+/* الفارغةُ من لون المملوءة نفسِه أخفّ (في الداكن كان حبرُها الخافتُ والكحليُّ قيمةً واحدة، فلا يفرق المملوءُ إلّا بتعبئته، ١٢-٠٢) */
+.ad-sv-scale[data-stars] .ad-switch-seg { block-size: var(--space-16); min-block-size: 0; padding: 0; background: none; box-shadow: none; color: color-mix(in oklab, var(--ad-brand) 45%, transparent); }
+.ad-sv-scale[data-stars] .ad-switch-seg svg { inline-size: var(--space-10); block-size: var(--space-10); transition: transform var(--ad-dur-press) var(--ad-ease-out); }
+.ad-sv-scale[data-stars] .ad-switch-seg:is([data-fill], .is-on, [data-hint]) { background: none; color: var(--ad-brand); }
+.ad-sv-scale[data-stars] .ad-switch-seg:is([data-fill], .is-on) svg [opacity] { opacity: 1; }
+.ad-sv-scale[data-stars] .ad-switch-seg:active svg { transform: scale(.9); }
+.ad-sv-scale[data-stars] .ad-switch-seg:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: calc(var(--space-1) * -1); border-radius: var(--ad-r-sm); }
+.ad-sv-q[data-stamp="bad"] .ad-sv-scale[data-stars] { box-shadow: none; }
+.ad-sv-q[data-stamp="bad"] .ad-sv-scale[data-stars] .ad-switch-seg:not([data-fill], .is-on, [data-hint]) { color: var(--ad-bad); }
+@media (prefers-reduced-motion: reduce) { .ad-sv-scale[data-stars] .ad-switch-seg svg { transition: none; } }
+/* **المقياسُ سطرٌ واحدٌ متّصل** في كلّ مقاس (محمد ١٢-٠١، بدل الصفّين في الجوّال «ستّةٌ فوق وخمسةٌ تحت»؛ ورُدّ الشريطُ الذي يُسحب:
+   أداةٌ يتغيّر شكلُها بالمقاس). الأجزاءُ متلاصقة وطرفا السطر منحنيان، **والمختارُ آخرُ الممتلئ طرفُه منحنٍ كأوّل السطر** فيُقرأ ما امتلأ
+   قطعةً واحدة، و«0» وحده قطعةٌ منحنيةُ الطرفين. */
+.ad-sv-scale:not([data-stars]) { gap: 0; }
+.ad-sv-scale:not([data-stars]) .ad-switch-seg { border-radius: 0; }
+.ad-sv-scale:not([data-stars]) .ad-switch-seg:first-child { border-start-start-radius: calc(var(--ad-r-ctl) - var(--space-1)); border-end-start-radius: calc(var(--ad-r-ctl) - var(--space-1)); }
+/* والمؤشّرُ مثلُه: آخرُ ما سيمتلئ طرفُه منحنٍ، والمختارُ قبله يلتحم بما بعده فلا ينحني في وسط السطر */
+.ad-sv-scale:not([data-stars]) .ad-switch-seg:is(:last-child, .is-on, [data-hint]:not(:has(+ [data-hint]))) { border-start-end-radius: calc(var(--ad-r-ctl) - var(--space-1)); border-end-end-radius: calc(var(--ad-r-ctl) - var(--space-1)); }
+.ad-sv-scale:not([data-stars]) .ad-switch-seg.is-on:has(+ [data-hint]) { border-start-end-radius: 0; border-end-end-radius: 0; }
+@media (max-width: 40rem) { .ad-sv-scale[data-n="many"] .ad-switch-seg { font-size: var(--ad-t-ui); } }
+/* **تقدّمُك** (أُعيد بناؤه ١٢-٠١): العددُ كبيرًا وحالُك في طرفه، ثمّ سطرُ الأسئلة بلغة المقياس المتّصل — جزءٌ لكلّ سؤال يمتلئ بقطعة اللوح حين يُجاب،
+   متلاصقةً بخيطٍ رفيعٍ بينها وطرفا السطر منحنيان؛ والجزءُ زرٌّ بارتفاع اللمس، وشريطُه في وسطه. */
+.ad-svr-prog-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0; font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); }
+.ad-svr-prog-head b { font-size: var(--ad-t-title); font-weight: var(--ad-w-black); color: var(--ad-ink-head); }
+/* **سطرُ الأسئلة بلغة المقياس** (محمد ١٢-٠١، توحيدًا مع المقياس المتّصل؛ ورُدّت المربّعاتُ المنفصلة: انحناؤها خارج سلّم الهويّة): بئرُ المبدّل
+   بزاوية الأداة، وفيه جزءٌ لكلّ سؤالٍ يتقاسم عرضه فلا فراغ، **وبين الأجزاء خيطٌ رفيع** فيُرى كلُّ سؤالٍ مستقلًّا، وطرفا السطر بالزاوية المتراكزة.
+   **والتدرّجُ للسطر كلِّه:** كلُّ جزءٍ مجابٍ يُظهر قطعتَه من تدرّج الهويّة الممتدّ بعرض البئر، فإذا اكتملت الإجاباتُ اكتمل.
+   (`--n` عددُ الأسئلة و`--i` موضعُ الجزء، يكتبهما `Progress`.) */
+.ad-svr-trackbox { container-type: inline-size; min-inline-size: 0; padding: var(--space-1); border-radius: var(--ad-r-ctl); background: var(--ad-field); box-shadow: inset 0 0 0 1px var(--ad-hair); }
+.ad-svr-track { --gap: calc(var(--space-1) / 4); --step: calc((100cqi + var(--gap)) / var(--n, 15));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.ad-svr-track button { display: block; inline-size: 100%; block-size: var(--space-6); padding: 0; border: 0; border-radius: 0; background: var(--ad-veil); cursor: pointer;
+  transition: background-color var(--ad-dur-press) var(--ad-ease-out); }
+.ad-svr-track li:first-child button { border-start-start-radius: calc(var(--ad-r-ctl) - var(--space-1)); border-end-start-radius: calc(var(--ad-r-ctl) - var(--space-1)); }
+.ad-svr-track li:last-child button { border-start-end-radius: calc(var(--ad-r-ctl) - var(--space-1)); border-end-end-radius: calc(var(--ad-r-ctl) - var(--space-1)); }
+.ad-svr-track button[data-state="done"] { background: var(--ad-fill); background-size: 100cqi 100%; background-position: right calc(var(--i, 0) * var(--step) * -1) top; }
+.ad-svr-track button[data-state="bad"] { background: var(--ad-bad); }
+.ad-svr-track button:hover:not([data-state]) { background: var(--ad-tint-2); }
+.ad-svr-track button:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: calc(var(--space-1) / -2); }
+/* **موضعُ التقدّم** (١٢-٠١): على الحاسوب أسفلَ اللوح يملأ فراغه، بألوان اللوح (العددُ بحبره، والفارغُ زجاجٌ والممتلئُ أبيض؛ والناقصُ
+   بعد محاولة الإرسال حلقةٌ بيضاء لا أحمر: لا لونَ مشبعًا ثانيًا على الكحليّ). وعلى الجوّال سطرٌ رفيعٌ يلازم أعلى الشاشة: العددُ ثمّ الأجزاء. */
+.ad-svr-m .ad-svr-prog { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+/* **تقدّمُك في أسفل اللوح** (الحاسوب وحده، ١٢-٠١): بألوان اللوح — العددُ بحبره، والفارغُ زجاجٌ والممتلئُ أبيض، والناقصُ بعد محاولة الإرسال
+   حلقةٌ بيضاء (لا أحمرَ على الكحليّ). وفي الجوّال سطرٌ رفيعٌ يلازم أعلى الشاشة: العددُ ثمّ الأجزاء. */
+.ad-svr-m .ad-svr-prog { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.ad-svr-onplate { margin-block-start: auto; padding-block-start: var(--space-5); border-block-start: 1px solid var(--ad-plate-hair); }
+.ad-svr-onplate .ad-svr-prog-head { color: var(--ad-plate-ink-2); }
+.ad-svr-onplate .ad-svr-prog-head b { color: var(--ad-plate-ink); }
+.ad-svr-onplate .ad-svr-trackbox { background: var(--ad-plate-veil); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); }
+.ad-svr-onplate .ad-svr-track button { background: color-mix(in oklab, var(--ad-plate-ink) 10%, transparent); }
+.ad-svr-onplate .ad-svr-track button[data-state="done"] { background: var(--ad-plate-ink); } /* على الكحليّ أبيض: تدرّجُ الهويّة لا يُرى على اللوح نفسِه */
+.ad-svr-onplate .ad-svr-track button[data-state="bad"] { background: transparent; box-shadow: inset 0 0 0 2px var(--ad-plate-ink); }
+.ad-svr-onplate .ad-svr-track button:hover:not([data-state]) { background: color-mix(in oklab, var(--ad-plate-ink) 26%, transparent); }
+.ad-svr-onplate .ad-svr-track button:focus-visible { outline-color: var(--ad-plate-ink); }
+/* **شريطُ التقدّم الملتصق** (الجوّال، قطعةٌ خاصّةٌ بالاستبيانات، محمد ١٢-٠١): ورقةٌ بيضاءُ رفيعةٌ تلازم أعلى الشاشة — العددُ ثمّ الأجزاء.
+   في الأعلى لأنّه معلومةٌ لا فعل: الأسفلُ مكانُ الإجابة القادمة، وزرٌّ طافٍ هناك يُضغط ظنًّا أنّه «التالي» (جُرّب «يلحقك الفعل» ورُدّ). */
+.ad-svr-stick { display: none; }
+@media (max-width: 56rem) {
+  .ad-svr-onplate { display: none; }
+  /* البئرُ نفسُه هو القطعة الملتصقة، والعددُ في أوّله — لا بطاقةٌ حولها (كونتينر داخل كونتينر مرفوض) */
+  /* فوق رموز الحقول (`.fld-lic` على `--ad-z-over`) حين تمرّ تحته: كانت مربّعاتُها تعلو الشريطَ في الجوّال (محمد ١٢-٠٢) */
+  .ad-svr-stick { display: block; position: sticky; inset-block-start: var(--space-2); z-index: var(--ad-z-head); margin-block-end: var(--space-3); }
+  .ad-svr-stick .ad-svr-prog { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-1); padding-inline-start: var(--space-3);
+    border-radius: var(--ad-r-ctl); background: linear-gradient(var(--ad-field), var(--ad-field)), var(--ad-sheet); box-shadow: inset 0 0 0 1px var(--ad-hair), var(--ad-rest); }
+  .ad-svr-stick .ad-svr-trackbox { padding: 0; background: none; box-shadow: none; }
+  .ad-svr-stick .ad-svr-prog-head { font-size: var(--ad-t-ui); }
+  .ad-svr-stick .ad-svr-prog-head b { font-size: var(--ad-t-title); }
+}
+/* **شاشاتُ الحال و«وصلت إجابتك»** (١٢-٠٢): قسمٌ واحدٌ لا أسئلة، فيقف في منتصف ارتفاع الشاشة بجانب اللوح (كأبواب الحساب) لا في أعلاها فوق فراغ */
+@media not (max-width: 56rem) {
+  .ad-svr-m[data-end] .ad-svr-main { display: grid; align-content: center; min-block-size: 100svh; }
+}
+/* وسمُ المعاينة أعلى الهيئة كلِّها (جهازُ التطوير وحده) */
+.ad-svr-m > .ad-sv-tag { grid-column: 1 / -1; align-self: start; justify-self: center; block-size: auto; margin-block-end: 0; }
+/* **في الجوّال: القسمُ يتدلّى من اللوح** (محمد ١٢-٠٢، قاعدةُ قالب «الأداة»): قاعُ اللوح يُفسح بمقدار التدلّي والقسمُ يعلوه؛
+   **واللوحُ بارتفاعٍ أدنى واحد** فلا تتفاوت شاشاتُ الحال بطول العنوان أو بغياب الاستبيان («استبيانات أدِيب») */
+@media (max-width: 56rem) {
+  .ad-svr-m[data-end] .ad-svr-plate { min-block-size: calc(var(--space-24) * 2); padding-block-end: calc(var(--space-12) + var(--space-6)); }
+  .ad-svr-m[data-end] .ad-svr-main { position: relative; margin-block-start: calc(var(--space-12) * -1); padding-inline: var(--space-6); }
+}
+/* «إجاباتك» قسمًا في الصفحة (١٢-٠٢): بنودُ «عرض ما أرسلتَه» بحشوة القسم، وبين القسمين فسحةُ الأسئلة */
+.ad-svr-mine { padding: var(--space-2) var(--space-5) var(--space-3); }
+.ad-svr-end { display: grid; gap: var(--space-4); }
+.ad-svr-m[data-end] .ad-svr-main > * + * { margin-block-start: var(--space-4); }
+/* **كلُّ سؤالٍ بلا حقلٍ يقول نوعَه بشارته** (محمد ١٢-٠٢): شارةُ الهويّة المحايدة برمزها، تحت السؤال ووصفه بفسحة */
+.ad-sv-multi { display: flex; margin-block-start: var(--space-2); }
+.ad-sv-multi svg { inline-size: var(--space-4); block-size: var(--space-4); }
+/* **«أخرى»** (اعتمده محمد ١٢-٠٢): حقلُها تحت الخيارات حين يُختار. **والسطورُ تبقى من حافّة القسم إلى حافّته** (محمد: «يوضع padding حول
+   الخيارات بطريقة غريبة»): حشوةُ الجسم كانت تسقط حين تكون السطورُ وحدها (`:only-child`) فتعود بظهور الحقل، فصارت لا تعود، وللحقل حشوتُه */
+.ad-fsec-body:has(> .ad-sv-opts) { padding: 0; }
+.ad-sv-other { margin-block-start: var(--space-3); }
+.ad-sv-opts + .ad-sv-other { margin: 0; padding: var(--space-3) var(--space-5) var(--space-5); }
+/* والمختارُ في سؤالٍ ناقص (أخرى فارغة) بنغمة القسم: مربّعُه مصبوغٌ من الخطر وعلامتُه به — لا قطعةُ اللوح الكحليّة بعلامةٍ حمراء (لونان مشبعان) */
+.ad-sv-q[data-stamp="bad"] .ad-sv-opts button.ad-line-hit[aria-checked="true"] .ad-line-ic { background: color-mix(in oklab, var(--ad-bad) 14%, transparent); color: var(--ad-bad); box-shadow: inset 0 0 0 1px var(--ad-bad-hair); }
+/* ⚠️ **تقييم مجموعة** (معروضٌ ١٢-٠٢): كلُّ بندٍ سطرٌ من حافّة القسم إلى حافّته، اسمُه في البدء ونجومُه في النهاية بقامة السطر؛ وفي الضيّق النجومُ تحت اسمه */
+.ad-fsec-body:has(> .ad-sv-rg) { padding: 0; }
+.ad-sv-rg-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-5); }
+.ad-sv-rg-l { font-size: var(--ad-t-body); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
+.ad-sv-rg .ad-sv-scale[data-stars] .ad-switch-seg { block-size: var(--space-10); }
+.ad-sv-rg .ad-sv-scale[data-stars] .ad-switch-seg svg { inline-size: var(--space-5); block-size: var(--space-5); }
+/* سطورُ «حسابي» تُخفي طبقةَ الرمز الثانية (`.ad-line [opacity]`)، والنجمةُ تمتلئ بها: تعود هنا */
+.ad-sv-rg .ad-sv-scale[data-stars] svg [opacity] { display: inline; }
+@media (max-width: 40rem) {
+  .ad-sv-rg-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding-block: var(--space-3) var(--space-1); }
+}
+/* ⚠️ **الترتيب** (معروضٌ ١٢-٠٢): سطورُ الخيارات، والمحرّكُ (▲ ⠿ ▼) آخرَها حيث الفراغ (قاعدتُه في كتلة «الترتيب بالسحب»). مفتاحُ السطر
+   رقمُ موضعه بهيئة مفتاح الخيار: مصبوغٌ ما لم يُحرَّك شيء (ترتيبُ الكاتب ليس جوابًا)، وبلون المختار بعد أوّل نقل. والمحرّكُ قطعةُ البوّابة
+   كما هي (محمد ١٢-٠٢). والمسحوبُ يعلو أخواتِه بورقته وظلّه كسطر الجدول المسحوب */
+.ad-sv-rank[data-done] .ad-line-ic { background: var(--ad-pick); color: var(--ad-on-pick); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); }
+.ad-sv-rank-row[data-dragging] { position: relative; z-index: var(--ad-z-head); border-radius: var(--ad-r-sm); background: linear-gradient(var(--ad-veil), var(--ad-veil)), var(--ad-sheet); box-shadow: var(--ad-lift); }
+.ad-sv-rank-row { padding-block: var(--space-1); }
+.ad-sv-rank-row > .ad-mover { margin-inline-end: calc(var(--space-2) * -1); }
+/* وسطورُ «حسابي» تُخفي طبقةَ الرمز الثانية (`.ad-line [opacity]`)، والمحرّكُ بطبقتيه كما في البوّابة: تعود هنا */
+.ad-sv-rank .ad-mover svg [opacity] { display: inline; }
+/* **فاصل الأقسام** (اعتمده محمد ١٢-٠٢): عنوانُ قسمٍ لا سؤال، لوحًا صغيرًا من مادّة اللوح — موضعُه خافتًا فوقه («القسم 1 من 2»)، ثمّ اسمُه
+   بخطّ العرض، ثمّ وصفُه. والمسافةُ فوقه أوسعُ ممّا تحته: يفتتح ما بعده. (رُفض: العنوانُ على أرض الصفحة) */
+.ad-sv-part { display: grid; gap: var(--space-2); margin-block-start: var(--space-4); padding: var(--space-6) var(--space-8); }
+.ad-svr-form > .ad-sv-part:first-child { margin-block-start: 0; }
+.ad-sv-part-k { font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); color: var(--ad-plate-ink-3); }
+.ad-sv-part-t { margin: 0; font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-plate-ink); text-wrap: balance; }
+.ad-sv-part-d { margin: 0; font-size: var(--ad-t-body); line-height: var(--ad-lh-body); color: var(--ad-plate-ink-2); }
+/* ⚠️ **اختيار صورة** (معروضٌ ١٢-٠٢): شبكةُ أوراقٍ، الصورةُ أعلاها ومفتاحُ الأبجد واسمُ الخيار تحتها، والمختارةُ حدُّها بلون المختار */
+/* الأعمدةُ من عدد الصور: ثلاثٌ فأكثر ثلاثة (واثنان في الجوّال)، وما دونها اثنان — فلا تمتدّ صورةٌ واحدةٌ بعرض القسم، والأخيرةُ الوحيدةُ في صفّها
+   بمقاس أخواتها (كروتُ الصفّ بمقاسٍ واحد) */
+.ad-sv-img { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.ad-sv-img[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 40rem) { .ad-sv-img[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* (اعتمده محمد ١٢-٠٢) الصورةُ الواحدةُ هي ما يُحكم عليه فتملأ عرضَ القسم بنسبة الشاشة العريضة — لا نصفٌ وبجانبه فراغ */
+.ad-sv-img[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.ad-sv-img[data-n="1"] .ad-sv-img-b img { aspect-ratio: 16 / 9; }
+.ad-sv-img-b { display: grid; inline-size: 100%; padding: 0; overflow: hidden; border: 1px solid var(--ad-edge); border-radius: var(--ad-r-ctl); background: var(--ad-field);
+  font: inherit; color: inherit; text-align: start; cursor: pointer; transition: border-color var(--ad-dur-press) var(--ad-ease-out), box-shadow var(--ad-dur-press) var(--ad-ease-out); }
+.ad-sv-img-b img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--ad-veil); }
+.ad-sv-img-l { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); font-size: var(--ad-t-body); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
+.ad-sv-img-b[aria-checked="true"] { border-color: var(--ad-pick); box-shadow: inset 0 0 0 1px var(--ad-pick); }
+.ad-sv-img-b[aria-checked="true"] .ad-sv-img-l { font-weight: var(--ad-w-bold); }
+.ad-sv-img-b[aria-checked="true"] .ad-line-ic { background: var(--ad-pick); color: var(--ad-on-pick); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); }
+.ad-sv-img-b:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: 2px; }
+@media (hover: hover) { .ad-sv-img-b:hover:not([aria-checked="true"]) { border-color: var(--ad-edge-ctl); } }
+/* ⚠️ معروضٌ (١٢-٠٢): أكثرُ من ملف — صفوفُ الملفّات ثمّ منطقةُ الإضافة، بفسحة ما بين الآبار */
+.ad-sv-files { display: grid; gap: var(--space-2); }
+.ad-sv-files-over { margin: 0; padding-inline: var(--space-1); font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-bad); }
+/* طبقةُ «معاينة الاستبيان» في البوّابة (`dashboard/surveys/SurveyPreview.tsx`، ١٢-٠٢): شريطُها ثابتٌ والصفحةُ تُمرَّر تحته في حاويتها،
+   فيلتصق لوحُ «الدمج» وشريطُ تقدّمه بأعلى الحاوية لا تحت الشريط */
+.ad-svprev { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; background: var(--ad-ground); }
+.ad-svprev-body { flex: 1; min-block-size: 0; overflow-y: auto; container-type: size; }
+/* اللوحُ الملتصق بطول الحاوية لا الشاشة: الشريطُ فوقها يأكل من الشاشة فيُقصّ أسفلُ اللوح (تقدّمُك) */
+.ad-svprev-body .ad-svr { --svr-vh: 100cqb; }
+/* ═══ END صفحة الاستبيان ═══ */
 
 /* ═══ BEGIN التصدير (مسارُ «التصدير»، `volunteers/ExportWindow.tsx`، ٢٠٢٦-١١-٢٤) — هذه الكتلةُ وحدها لهذا المسار ═══
    لا قاعدةَ هنا: النافذةُ حقولُ النوافذ المعتمدة (`Select`) في `.form-grid`، فلا يُكتب لها شيءٌ يخصّها. */
