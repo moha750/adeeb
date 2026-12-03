@@ -97,11 +97,11 @@ export async function surveyImageUploadUrl(type: string, size: number): Promise<
 
 /**
  * **صورةُ رابط الاستبيان** (محمد ٢٠٢٦-١٢-٠٣): يرسمها المحرّرُ في المتصفّح عند كلّ حفظ (`lib/surveys/shareCard.ts`) ويرفعها إلى دلو
- * الصور العامّ في موضعٍ واحدٍ لكلّ استبيان (`surveys/share/<رقمه>.png`، يُستبدل فلا تتراكم نسخُه)، ثمّ يُحفظ رابطُها في
+ * الصور العامّ في موضعٍ واحدٍ لكلّ استبيان (`surveys/share/<رقمه>.jpg`، يُستبدل فلا تتراكم نسخُه)، ثمّ يُحفظ رابطُها في
  * `surveys.share_image` بعلامة وقتٍ (`?v=`): المحادثاتُ تحفظ الصورةَ بعنوانها، فلولا العلامةُ لبقيت القديمةُ بعد تغيير العنوان.
  * ولمن يحرّر الاستبيانَ وحده، ولا يُقبل رابطٌ غيرُ رابط استبيانه.
  */
-const sharePath = (surveyId: number) => `surveys/share/${surveyId}.png`;
+const sharePath = (surveyId: number) => `surveys/share/${surveyId}.jpg`;
 
 export async function surveyShareUploadUrl(surveyId: number): Promise<ImageTicket> {
   const grant = await authorizeSurvey(surveyId, "edit");

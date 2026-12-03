@@ -174,7 +174,11 @@ export async function drawShareCard(canvas: HTMLCanvasElement, { title, facts }:
   }
 }
 
-/** الصورةُ ملفَّ PNG للرفع */
+/**
+ * الصورةُ ملفَّ JPEG للرفع (محمد ١٢-٠٣): كانت PNG بـ٨١٧ كيلوبايت فتأخّرت معاينةُ الرابط في الواتساب نحو دقيقة، وبـJPEG
+ * بجودة ٠٫٨٨ صارت نحو ٦٥ كيلوبايت بلا فرقٍ تراه العين.
+ */
+export const SHARE_TYPE = "image/jpeg";
 export function shareCardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("تعذّر حفظ الصورة"))), "image/png"));
+  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("تعذّر حفظ الصورة"))), SHARE_TYPE, 0.88));
 }

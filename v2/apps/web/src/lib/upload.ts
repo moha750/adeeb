@@ -30,6 +30,11 @@ export type UploadRule = {
   optional?: boolean;
   /** أطولُ ضلعٍ للصورة بعد التصغير في المتصفّح قبل رفعها (`shrinkImage`) — للصور المعروضة في الموقع. */
   maxSide?: number;
+  /**
+   * صورةُ PNG تصير JPEG إن لم يكتب المتصفّحُ WEBP (سفاري)، على أرضٍ بيضاء: لمرفقٍ لا تهمّ شفافيّتُه.
+   * أظهرت تجربةُ الاستبيان الحيّة (١٢-٠٣) لقطةَ شاشةٍ من الآيفون رُفعت كما هي بـ٩٫٥ ميغابايت، على حافّة حدّ العشرة.
+   */
+  flatten?: boolean;
 };
 
 const MB = 1024 * 1024;
@@ -144,6 +149,7 @@ export const UPLOAD_RULES = {
     accept: "image/jpeg,image/png,image/webp,application/pdf",
     formats: "PDF أو صورة",
     maxSide: 2048,
+    flatten: true,
   },
   /** والمرفقُ **كما يُحفَظ** في الدلو: يقرؤه الخادمُ قبل أن يصكّ رابطَ الرفع، ودالّةُ الإرسال تعيد فحصَه. */
   surveyFileStored: {
@@ -248,11 +254,17 @@ export async function shrinkImage(file: File, rule: UploadRule, quality = 0.82):
   const ctx = canvas.getContext("2d");
   if (!ctx) return file;
   ctx.imageSmoothingQuality = "high";
+  const flat = rule.flatten && file.type === "image/png";
+  if (flat) {
+    // الشفافُ في JPEG يصير أسود: أرضٌ بيضاء تحت الصورة قبل رسمها (وفي WEBP كذلك: مرفقٌ لا تهمّ شفافيّتُه)
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.drawImage(bmp, 0, 0, w, h);
   bmp.close();
   const encode = (type: string) => new Promise<Blob | null>((res) => canvas.toBlob(res, type, quality));
   let blob = await encode("image/webp");
-  if (!blob || blob.type !== "image/webp") blob = file.type === "image/png" ? null : await encode("image/jpeg");
+  if (!blob || blob.type !== "image/webp") blob = file.type === "image/png" && !flat ? null : await encode("image/jpeg");
   if (!blob || blob.size >= file.size) return file;
   const ext = blob.type === "image/webp" ? "webp" : "jpg";
   const name = file.name.replace(/\.[^.]+$/, "") + "." + ext;

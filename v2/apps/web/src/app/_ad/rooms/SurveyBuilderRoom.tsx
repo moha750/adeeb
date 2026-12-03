@@ -20,7 +20,7 @@ import {
   canOther, hasChoices, hasItems, hasScale, type AccessType, type QuestionType,
 } from "@/app/dashboard/surveys/vocab";
 import { createSurvey, setSurveyShareImage, surveyImageUploadUrl, surveyShareUploadUrl, updateSurvey } from "@/app/dashboard/surveys/actions";
-import { drawShareCard, shareCardBlob } from "@/lib/surveys/shareCard";
+import { drawShareCard, SHARE_TYPE, shareCardBlob } from "@/lib/surveys/shareCard";
 import { shareFacts } from "@/lib/surveys/shareFacts";
 import { createClient } from "@/lib/supabase/client";
 import { UPLOAD_RULES, checkFile, shrinkImage } from "@/lib/upload";
@@ -323,7 +323,8 @@ async function saveShareCard(surveyId: number, survey: PublicSurvey, questions: 
   const blob = await shareCardBlob(canvas);
   const t = await surveyShareUploadUrl(surveyId);
   if (!t.ok) return;
-  const up = await createClient().storage.from("images").uploadToSignedUrl(t.path, t.token, blob, { contentType: "image/png", upsert: true });
+  // تُحفظ سنةً في المحادثات والمتصفّحات: رابطُها يتغيّر مع كلّ حفظ (`?v=`)، فلا تبقى قديمةٌ بعد تعديل
+  const up = await createClient().storage.from("images").uploadToSignedUrl(t.path, t.token, blob, { contentType: SHARE_TYPE, upsert: true, cacheControl: "31536000" });
   if (up.error) return;
   await setSurveyShareImage(surveyId, t.url);
 }
