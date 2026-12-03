@@ -10,6 +10,7 @@ import {
 } from "./vocab";
 import { IMAGE_EXT } from "@/lib/radio/r2";
 import { UPLOAD_RULES } from "@/lib/upload";
+import { purgeSurveyFiles } from "@/lib/surveys/files";
 import { toPublicSurvey, toPublicQuestions } from "@/app/s/[code]/public";
 import type { PublicSurvey, PublicQuestion } from "@/app/s/[code]/types";
 import { getSurveySharing, type SurveyShareCandidate, type SurveyShareRow } from "./data";
@@ -455,11 +456,49 @@ export async function deleteSurveyPermanently(surveyId: number): Promise<SurveyR
   // فكان الشرطُ القديم `status !== "deleted"` يرفض كلَّ حذفٍ نهائيّ.)
   if (survey.deleted_at == null) return { ok: false, message: "انقله إلى المحذوفات أوّلًا، ثمّ احذفه نهائيًّا من هناك." };
 
+  // صورُ خياراته تُقرأ قبل الحذف: بعده تسقط أسئلتُه سلسلةً ولا يبقى ما يدلّ عليها.
+  const { data: own } = await sb.from("survey_questions").select("options").eq("survey_id", surveyId).eq("question_type", "image_choice");
+
   const { error: dErr } = await sb.from("surveys").delete().eq("id", surveyId);
   if (dErr) return { ok: false, message: `تعذّر الحذف النهائيّ: ${dErr.message}` };
 
   revalidatePath("/dashboard/surveys", "layout");
-  return { ok: true, message: `حُذف «${survey.title}» نهائيًّا بمشاركاته.` };
+  const swept = await purgeSurveyLeftovers(sb, surveyId, own ?? []);
+  return swept
+    ? { ok: true, message: `حُذف «${survey.title}» نهائيًّا بمشاركاته وملفّاته.` }
+    : { ok: true, message: `حُذف «${survey.title}» نهائيًّا بمشاركاته، وبقي من ملفّاته ما تعذّر حذفه.` };
+}
+
+/** مسارُ صورة الخيار في دلو الصور من رابطها العامّ، إن كانت من صنعنا. */
+const surveyImagePath = (url: unknown): string | null =>
+  typeof url === "string" && isSurveyImage(url) ? `surveys/${url.slice(surveyImageBase().length)}` : null;
+const choiceImagePaths = (rows: { options: unknown }[]): string[] =>
+  rows.flatMap((r) => {
+    const choices = (r.options as { choices?: { image?: unknown }[] } | null)?.choices ?? [];
+    return choices.map((c) => surveyImagePath(c.image)).filter((p): p is string => p != null);
+  });
+
+/**
+ * **ما يتركه الاستبيانُ بعد حذفه النهائيّ** (محمد ٢٠٢٦-١٢-٠٣): مرفقاتُ المجيبين في R2، وصورةُ رابطه، وصورُ خياراته في دلو
+ * الصور. كان الحذفُ يُسقط الصفَّ وحده فتبقى ملفّاتٌ يتيمةٌ تأكل المخزن، وحُذفت بيدٍ أوّلَ مرّة. وصورةُ خيارٍ يشير إليها
+ * استبيانٌ آخرُ لا تُحذف (احتياطٌ لنسخ الأسئلة). يرجع `false` إن تعذّر شيء، ليُقال لمن حذف.
+ */
+async function purgeSurveyLeftovers(
+  sb: NonNullable<ReturnType<typeof service>>,
+  surveyId: number,
+  own: { options: unknown }[],
+): Promise<boolean> {
+  const mine = new Set(choiceImagePaths(own));
+  if (mine.size) {
+    const { data: others, error } = await sb.from("survey_questions").select("options").eq("question_type", "image_choice");
+    if (error) mine.clear();
+    else for (const p of choiceImagePaths(others ?? [])) mine.delete(p);
+  }
+  const [files, images] = await Promise.all([
+    purgeSurveyFiles(surveyId),
+    sb.storage.from(SURVEY_IMAGES).remove([sharePath(surveyId), ...mine]),
+  ]);
+  return files && !images.error;
 }
 
 /* ── معاينة المدير — تفاصيل الاستبيان بشكل صفحة الاستبيان، لأيّ حالة، بلا بوّابةٍ ولا عدّ مشاهدة ──

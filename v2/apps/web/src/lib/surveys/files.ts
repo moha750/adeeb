@@ -111,5 +111,31 @@ export async function sweepSurveyFiles(surveyId: number, kept: ReadonlySet<strin
   await Promise.all(stale.map((o) => c.fetch(url(o.key), { method: "DELETE" })));
 }
 
+/**
+ * **ملفّاتُ الاستبيان كلُّها حين يُحذف نهائيًّا** (محمد ٢٠٢٦-١٢-٠٣): كان الحذفُ النهائيُّ يُسقط الصفَّ وحده، فتبقى مرفقاتُ
+ * المجيبين في الدلو بلا صاحبٍ ولا من يراها (وفيها ما يخصّهم). يُفرَغ مجلّدُ الاستبيان كلُّه، صفحةً بعد صفحة (ألفُ ملفٍّ
+ * في القائمة الواحدة). ويرجع `false` إن تعذّر شيء، ليُقال ذلك لا ليُوقَف الحذف: الصفُّ قد ذهب، والكنسُ يُعاد بيده.
+ */
+export async function purgeSurveyFiles(surveyId: number): Promise<boolean> {
+  const c = client();
+  if (!c) return false;
+  let token: string | null = null;
+  do {
+    const after = token ? `&continuation-token=${encodeURIComponent(token)}` : "";
+    const res = await c.fetch(
+      `${ENDPOINT}/${BUCKET}?list-type=2&prefix=${encodeURIComponent(surveyPrefix(surveyId))}&max-keys=1000${after}`,
+    );
+    if (!res.ok) return false;
+    const xml = await res.text();
+    const keys = [...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => decodeXml(m[1]));
+    const done = await Promise.all(keys.map((k) => c.fetch(url(k), { method: "DELETE" }).then((r) => r.ok)));
+    if (done.includes(false)) return false;
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml)
+      ? decodeXml(/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1] ?? "") || null
+      : null;
+  } while (token);
+  return true;
+}
+
 const decodeXml = (s: string) =>
   s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
