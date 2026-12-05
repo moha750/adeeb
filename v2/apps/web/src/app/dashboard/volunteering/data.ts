@@ -1,4 +1,6 @@
 import "server-only";
+import { pushReach } from "@/lib/push/reach";
+import type { PushDevice } from "@/lib/push/devices";
 import { oppTimeLabel, service } from "@/lib/volunteering";
 // تاريخُ عمودِ `date` يُشطر نصًّا، والطابعُ الزمنيّ يُقرأ بساعة الرياض : مصدرُهما واحدٌ في `lib/dates`.
 import { fmtDate as fmtWhen, fmtDateOnly, fmtStamp } from "@/lib/dates";
@@ -176,6 +178,11 @@ export type VolunteerRow = {
   /** بوّابةُ الدخول: `email` أو `google` أو `apple` (وقد تجتمع بالربط). */
   providers: string[];
   emailConfirmed: boolean;
+  /**
+   * أجهزتُه التي يصلها إشعارُ أدِيب (محمد ٢٠٢٦-١٢-٠٤، لقسم الموارد البشريّة): فارغةٌ = لا يصله،
+   * و`null` = تعذّرت القراءة فيغيب سطرُه ولا ينكسر الكشف.
+   */
+  push?: PushDevice[] | null;
 
   // التطوّع نفسُه
   status: "active" | "former";
@@ -632,6 +639,9 @@ export async function listVolunteers(only?: string): Promise<VolunteerRow[]> {
   const served = (from: string, to: string | null): string =>
     to && to !== from ? `${fmtDateOnly(from)} إلى ${fmtDateOnly(to)}` : fmtDateOnly(from);
 
+  // من يصله إشعارُ أدِيب (`lib/push/reach.ts`)
+  const { reach: pushOf, error: pushErr } = await pushReach(sb);
+
   return rows.map((r) => {
     const p = person.get(r.user_id);
     const mine = appRows.filter((a) => a.user_id === r.user_id);
@@ -664,6 +674,7 @@ export async function listVolunteers(only?: string): Promise<VolunteerRow[]> {
       seenLast30: a?.lastSignInAt ? Date.parse(a.lastSignInAt) > Date.now() - THIRTY_DAYS : false,
       providers: a?.providers ?? [],
       emailConfirmed: a?.emailConfirmed ?? false,
+      push: pushErr ? null : pushOf.get(r.user_id) ?? [],
 
       status: r.status,
       appliedAt: fmtWhen(r.applied_at),

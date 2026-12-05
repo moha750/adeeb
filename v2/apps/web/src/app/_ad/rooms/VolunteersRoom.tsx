@@ -20,8 +20,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Modal, Select, Textarea, matchesSearch } from "@adeeb/design-system";
 import {
   CalendarPlus, CalendarX, Certificate, IdentificationBadge, ClipboardText, Envelope, Gift, HandHeart, ListNumbers, Phone, SignIn,
-  UserCircle,
+  BellRinging, BellSlash, UserCircle,
 } from "@phosphor-icons/react";
+import { pushLine } from "@/lib/push/devices";
 import { DownloadSimple, PencilSimple } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { endVolunteering, grantMembership } from "@/app/dashboard/volunteering/actions";
@@ -142,6 +143,12 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
         : (v.lastSignInAt
             ? { icon: <SignIn />, text: `آخرُ دخول ${v.lastSignInAt}` }
             : { icon: <SignIn />, text: "لم يدخل قطّ", tone: "muted" }),
+      // ومن يصله إشعارُ أدِيب (محمد ٢٠٢٦-١٢-٠٤): للقائم وحده، سطرُ حالٍ أخضرُ لمن يصله وكهرمانيٌّ لمن ينقصه
+      ...(v.status === "active" && !promoted(v) && v.push != null
+        ? [v.push.length
+            ? { icon: <BellRinging />, text: pushLine(v.push), tone: "ok" as const }
+            : { icon: <BellSlash />, text: pushLine(v.push), tone: "warn" as const }]
+        : []),
     ];
   };
 
@@ -177,6 +184,12 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
             // من جعلها رغبتَه الأولى أوّلًا ثمّ الثانية ثمّ الثالثة — كما كانت القديمةُ تقدّمهم (محمد ٢٠٢٦-١١-٠٣)
             rank: (v, val) => v.prefs.findIndex((p) => String(p.id) === val),
           },
+          // **الإشعارات** (محمد ٢٠٢٦-١٢-٠٤): ليتواصل قسمُ الموارد البشريّة مع من لا يصله إشعارُ أدِيب. للقائمين وحدهم.
+          ...(rows.some((v) => v.push != null) ? [{
+            key: "push", label: "الإشعارات", in: ["active", "idle"],
+            options: [{ value: "on", label: "يصله إشعار" }, { value: "off", label: "لا يصله إشعار" }],
+            match: (v: VolunteerRow, val: string) => v.push != null && (val === "on") === v.push.length > 0,
+          }] : []),
         ]}
         viewKey={VOLUNTEERS_ROOM.viewKey}
         initialView={view}

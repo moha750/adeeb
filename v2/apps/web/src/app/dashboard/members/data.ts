@@ -1,5 +1,7 @@
 // يُستورَد فقط من مكوّنات خادمية (page.tsx). المفتاح بلا بادئة NEXT_PUBLIC فلا يصل المتصفّح.
 import { createAdeebServiceClient } from "@adeeb/core";
+import { pushReach } from "@/lib/push/reach";
+import type { PushDevice } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { formatDistanceToNow } from "date-fns";
 import { ar } from "date-fns/locale";
@@ -51,6 +53,11 @@ export type MemberRow = {
    * (زمنُ V1) لا فاعلَ له، فيُقال «غير مسجّل» ولا يُخترَع اسم.
    */
   endBy: string | null;
+  /**
+   * أجهزتُه التي يصلها إشعارُ أدِيب (محمد ٢٠٢٦-١٢-٠٤، لقسم الموارد البشريّة): فارغةٌ = لا يصله، و`null` = لم يُسأل
+   * (غرفُ اللجان وغيرُها تبني صفوفَها بجلبٍ آخر فلا تحملها، والسطرُ يغيب عندها؛ وفشلُ القراءة كذلك لا يكسر الكشف).
+   */
+  push?: PushDevice[] | null;
   /**
    * هل تبلغ سلطةُ قارئ الشاشة هذا الصفّ؟ — جوابان من القاعدة لا من هنا: `members_in_my_reach`
    * تقرأ الحَكَمين نفسَيهما اللذين تقرؤهما الأفعال (`can_end_membership` · `can_edit_member_data`).
@@ -132,6 +139,9 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
   // هويّة القارئ — لتُسأل القاعدةُ عمّن تبلغه سلطتُه. بلا هويّة لا مدّ (آمنٌ افتراضًا).
   const me = await getCurrentAdmin();
 
+  // من يصله إشعارُ أدِيب — بجانب الجلب لا داخله: إن فشلت قراءتُه غاب سطرُه وبقي الكشف
+  const pushP = pushReach(sb);
+
   const [pRes, urRes, rRes, dRes, cRes, mdRes, reachRes, warnRes, limitRes, certRes, endRes, moveRes, mayMoveRes, pastRes] = await Promise.all([
     // `members` لا `profiles`: الجدولُ صار بيتَ كلِّ صاحبِ حساب بعد توحيد الهويّة، والعرضُ
     // ينخل من له تاريخُ انضمام. وهذا تبويبُ الحالات الصريح فيأخذ الأعضاء كلَّهم لا السارين.
@@ -162,6 +172,7 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
   ]);
 
   const firstErr = pRes.error || urRes.error || rRes.error || dRes.error || cRes.error || mdRes.error || reachRes.error || warnRes.error || certRes.error || endRes.error || moveRes.error || mayMoveRes.error || pastRes.error;
+  const { reach: pushOf, error: pushErr } = await pushP;
   if (firstErr) return { members: [], warningLimit: 3, moveTargets: [], error: firstErr.message };
 
   const reach = new Map(
@@ -274,6 +285,7 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
       canWarn: warnable.has(p.id),
       warnCount: warnable.get(p.id)?.active_count ?? 0,
       canCertify: certifiable.has(p.id),
+      push: pushErr ? null : pushOf.get(p.id) ?? [],
       certName: certifiable.get(p.id)?.suggested_name ?? null,
       certPosition: certifiable.get(p.id)?.position_title ?? null,
       certCount: certifiable.get(p.id)?.issued_count ?? 0,

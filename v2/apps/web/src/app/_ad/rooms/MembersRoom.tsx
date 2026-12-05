@@ -17,9 +17,10 @@ import { useSearchParams } from "next/navigation";
 import { matchesSearch } from "@adeeb/design-system";
 import {
   Buildings, CalendarCheck, CalendarPlus, CalendarX, Certificate, ChatCenteredText, Envelope, Handshake, Phone, ShieldWarning, User, UserCircle,
-  Compass, Crown, CrownSimple, ShieldCheck, UsersThree, WhatsappLogo,
+  BellRinging, BellSlash, Compass, Crown, CrownSimple, ShieldCheck, UsersThree, WhatsappLogo,
 } from "@phosphor-icons/react";
 import { ArrowCounterClockwise, ArrowsClockwise, Eye, PencilSimple, Prohibit } from "@/app/_components/glyphs";
+import { pushLine } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { waHref } from "@/lib/whatsapp";
 import type { ArForms } from "@/lib/arabicCount";
@@ -254,6 +255,15 @@ export function MembersRoom({
       options: scope.some((m) => !m.gender) ? [...GENDERS, { value: GENDER_NONE, label: "غير محدّد" }] : GENDERS,
       match: (m, v) => (v === GENDER_NONE ? m.gender == null : m.gender === v),
     },
+    // **الإشعارات** (محمد ٢٠٢٦-١٢-٠٤): ليعرف قسمُ الموارد البشريّة من لا يصله إشعارُ أدِيب فيتواصل معه.
+    // للقائمين وحدهم، وحيث سُئل عنه الكشفُ فقط (غرفُ اللجان لا تحمله، فلا مرشّحَ لا يردّ صفًّا).
+    ...(scope.some((m) => m.push != null) ? [{
+      key: "push",
+      in: onlyActive,
+      label: "الإشعارات",
+      options: [{ value: "on", label: "يصله إشعار" }, { value: "off", label: "لا يصله إشعار" }],
+      match: (m: MemberRow, v: string) => m.push != null && (v === "on") === m.push.length > 0,
+    }] : []),
     // فئةُ سبب الخروج — للسابقين وحدهم، وخياراتُها ما فيهم من فئات بترتيبها الثابت
     ...(withFormer || lockedStatus === "suspended" || hasFormer ? [{
       key: "kind",
@@ -300,6 +310,12 @@ export function MembersRoom({
     : [
         ...(m.phone ? [{ icon: <Phone />, text: m.phone, ltr: true }] : []),
         { icon: <Envelope />, text: m.email, ltr: true },
+        // ومن يصله إشعارُ أدِيب: سطرُ حالٍ بلون حاله، أخضرُ لمن يصله وكهرمانيٌّ لمن ينقصه
+        ...(m.push != null
+          ? [m.push.length
+              ? { icon: <BellRinging />, text: pushLine(m.push), tone: "ok" as const }
+              : { icon: <BellSlash />, text: pushLine(m.push), tone: "warn" as const }]
+          : []),
       ];
   /** رقمُ الكرت = خانةُ السطر: «الانضمام» */
   const joined = (m: MemberRow) => ({ icon: <CalendarPlus />, label: "الانضمام", value: m.joined });
