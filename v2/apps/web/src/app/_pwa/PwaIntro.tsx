@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button, Modal } from "@adeeb/design-system";
 import { PwaContent } from "./PwaContent";
 import { usePwa } from "./usePwa";
+import { isNativeApp } from "@/lib/nativeApp";
 
 /**
  * **نافذةُ الاستقبال** — تظهر وحدَها **مرّةً** لمن يدخل من جوّال (الخيار «ب» بإقرار المالك
@@ -40,7 +41,9 @@ export function PwaIntro() {
   const group = pwa.stage === "ios-install" ? "install" : pwa.stage === "ready" ? "enable" : null;
 
   useEffect(() => {
-    if (!mobile || !group || seen(group)) return;
+    // **ولا تُعرض داخل تطبيق أدِيب** (2026-12-07): تشرح تثبيتَ الموقع وإشعاراتِ المتصفّح، ومن فتح
+    // التطبيقَ قد ثبّته، وإشعاراتُ المتصفّح لا تعمل في نافذته المضمّنة (للتطبيق إشعاراتُه الأصليّة).
+    if (isNativeApp() || !mobile || !group || seen(group)) return;
     const t = window.setTimeout(() => setOpenFor(group), DELAY_MS);
     return () => window.clearTimeout(t);
   }, [mobile, group]);

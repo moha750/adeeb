@@ -15,6 +15,7 @@ import type { MyExit } from "@/lib/membershipExit";
 import type { MyProfile } from "@/app/dashboard/profile/data";
 import { PwaContent } from "@/app/_pwa/PwaContent";
 import { usePwa } from "@/app/_pwa/usePwa";
+import { useNativeApp } from "@/lib/useNativeApp";
 import { createClient } from "@/lib/supabase/client";
 import { copyText } from "@/lib/clipboard";
 import { visitsLine } from "@/lib/profileVisits";
@@ -209,7 +210,10 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
   ].map((x) => (noPhone && !member && x.id === "acc-data" ? { ...x, due: "ينقصه رقم الجوّال" } : x));
   const { at, pick } = useSectionIndex(member ? "acc-id" : "acc-data");
 
+  const native = useNativeApp();
   const pushLine = (() => {
+    // داخل تطبيق أدِيب لا سطرَ لإشعارات المتصفّح: لا تعمل في نافذته المضمّنة، وللتطبيق إشعاراتُه (2026-12-07)
+    if (native) return null;
     if (pwa.stage === "loading") return <AdLine icon={<Bell />} k="إشعاراتُ الجوّال" v="نفحص جهازك…" />;
     if (pwa.stage === "ready" || pwa.stage === "on") {
       return <AdToggleLine icon={<Bell />} label="إشعاراتُ الجوّال" description="يصلك ما يخصّك إشعارًا على هذا الجهاز"
