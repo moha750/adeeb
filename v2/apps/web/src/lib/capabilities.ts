@@ -31,9 +31,6 @@ export const SECTION_CAP = {
   "/dashboard/bookings": "use_portal",
   "/dashboard/certificates": "use_portal",
   "/dashboard/account": "use_portal",
-  // **«الكلّ» في تطبيق الجوّال** (2026-12-07): خريطةُ صاحب الحساب كاملةً، يبلغها شريطُ التطبيق وحده.
-  // قفلُها قفلُ الصدر: لا تُظهر إلّا ما يملك مفتاحَه (الخريطةُ نفسُها منخولةٌ بالقدرات).
-  "/dashboard/all": "use_portal",
   // **تطوّعي** — غرفةُ المتطوّع وحدَه: `view_own_volunteering` مشتقّةٌ من المكانة كأختها، يحملها
   // من `adeeb_standing = 'volunteer'`. ومن انتهى تطوّعُه سقط مفتاحُه فاختفت غرفتُه وبقيت شهاداتُه.
   "/dashboard/volunteer": "view_own_volunteering",

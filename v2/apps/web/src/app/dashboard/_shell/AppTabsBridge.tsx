@@ -1,18 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { isNativeTabsApp } from "@/lib/nativeApp";
-import { ICONS, type IconKey } from "./icons";
+import type { IconKey } from "./icons";
 
 /**
- * **جسرُ شريط التطبيق** (قرار محمد 2026-12-07، الخيار «ب»): في تطبيق أدِيب للجوّال يصير شريطُ آيفون
- * نفسُه شريطَ البوّابة. والتطبيقُ لا يعرف غرفَ صاحب الحساب، فيقولها له الموقعُ من هنا — الأربعُ التي
- * تحملها جزيرةُ البوّابة (`mobileTabs`) و«الكلّ» — فيرسم بها شريطَه. ولا يرسم هذا المكوّنُ شيئًا.
+ * **جسرُ شريط التطبيق** (قرار محمد 2026-12-07، الخيار «ج»): في تطبيق أدِيب للجوّال شريطُ أدِيب الكحليّ
+ * هو شريطُ البوّابة — غرفٌ، وديبو في وسطه، و«الكلّ» للعضو. والتطبيقُ لا يعرف غرفَ صاحب الحساب، فيقولها
+ * له الموقعُ من هنا — أوائلُ أبواب جزيرة البوّابة (`mobileTabs`) — فيرسم بها شريطَه. ولا يرسم هذا شيئًا.
  *
- * ولكلّ بابٍ في الشريط نافذتُه في التطبيق، فرابطٌ إلى غرفةٍ هي بابٌ آخر لا يُفتح في النافذة الحاضرة
- * بل يُطلب من التطبيق أن ينتقل إلى بابها (وإلّا صارت «عضويّتي» مفتوحةً تحت بابِ «مهامّي»). وما خرج
- * عن البوّابة (الأخبار، ديبو، المكتبة…) يُفتح ورقةً فوقها تُسحب لتُغلق، فلا يضيع موضعُ صاحبها فيها.
+ * ولكلّ بابٍ في الشريط نافذتُه في التطبيق، فرابطٌ إلى غرفةٍ هي بابٌ آخر (أو إلى ديبو) لا يُفتح في النافذة
+ * الحاضرة بل يُطلب من التطبيق أن ينتقل إلى بابها. وما خرج عن البوّابة يُفتح ورقةً فوقها تُسحب لتُغلق.
+ * و«الكلّ» في الشريط يرفع ورقةَ الخريطة في الغرفة المفتوحة: يكتب التطبيقُ فيها الحدثَ `adeeb:all`.
  *
  * والرسائلُ أربع، وصيغتُها عقدٌ مع `v2/mobile/src/lib/appTabs.ts`:
  * - `adeeb:tabs` — أبوابُ الشريط: `{ tabs: {href, label, icon}[], more }`.
@@ -23,8 +22,8 @@ import { ICONS, type IconKey } from "./icons";
 
 export type AppTab = { href: string; label: string; icon: IconKey };
 
-/** بابُ «الكلّ» في التطبيق: صفحةٌ تحمل الخريطةَ كاملة (`app/dashboard/all`). */
-export const APP_ALL_HREF = "/dashboard/all";
+/** ديبو بابٌ في وسط الشريط لا ورقة: يستعمله الأعضاء (محمد 2026-12-07). */
+const DEEBO = "/deebo";
 
 type RNWindow = Window & {
   ReactNativeWebView?: { postMessage: (msg: string) => void };
@@ -45,11 +44,18 @@ let doorsNow = new Set<string>();
  *   فالاستعلامُ (`?m=…`) والعلامةُ (`#acc-…`) يُفتحان في مكانهما: الانتقالُ إلى الباب يُسقطهما.
  * - صفحةٌ خارج البوّابة ⇐ ورقةٌ فوقها (إلّا الخروج: فعلٌ يمضي في نافذته).
  */
+/** يُرسَل الطلبُ، ويُقال للصفحة إنّ صاحبها غادرها (فتُغلق ورقةُ الخريطة إن كانت مفتوحة). */
+function leave(msg: object) {
+  post(msg);
+  window.dispatchEvent(new Event("adeeb:left"));
+}
+
 function appRoute(href: string): object | null {
   if (!isNativeTabsApp()) return null;
   const url = new URL(href, location.href);
   if (url.origin !== location.origin) return null;
   const path = url.pathname;
+  if (path === DEEBO && !url.search && !url.hash) return { type: "adeeb:tab", href: DEEBO };
   if (!path.startsWith("/dashboard")) {
     if (path === "/logout") return null;
     return { type: "adeeb:open", href: path + url.search + url.hash };
@@ -65,7 +71,7 @@ function appRoute(href: string): object | null {
  */
 export function goInApp(href: string, push: (href: string) => void) {
   const msg = appRoute(href);
-  if (msg) post(msg);
+  if (msg) leave(msg);
   else push(href);
 }
 
@@ -81,9 +87,7 @@ export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean })
 
   useEffect(() => {
     if (!isNativeTabsApp()) return;
-    const doors = new Set(tabs.map((t) => t.href));
-    if (more) doors.add(APP_ALL_HREF);
-    doorsNow = doors;
+    doorsNow = new Set(tabs.map((t) => t.href));
 
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -94,7 +98,7 @@ export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean })
       // في طور الالتقاط على المستند: قبل أن يبلغ الحدثُ `Link` فيتنقّل بنفسه.
       e.preventDefault();
       e.stopPropagation();
-      post(msg);
+      leave(msg);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -102,26 +106,6 @@ export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean })
   }, [key]);
 
   return null;
-}
-
-/**
- * **بابا الأخبار وديبو في رأس البوّابة** — داخل التطبيق وحدَه (`.app-door` يظهر تحت
- * `html[data-app-tabs]`): خرجا من الشريط حين صار شريطَ البوّابة، فصار لهما في الرأس زرّان
- * يفتحان ورقةً فوقها (الجسرُ أعلاه يلتقط الرابطين). وفي المتصفّح لا يُرسَمان.
- */
-export function AppDoors() {
-  const News = ICONS.news;
-  const Deebo = ICONS.deebo;
-  return (
-    <>
-      <Link href="/news" className="ntf-bell app-door" aria-label="الأخبار">
-        <News />
-      </Link>
-      <Link href="/deebo" className="ntf-bell app-door" aria-label="ديبو">
-        <Deebo />
-      </Link>
-    </>
-  );
 }
 
 /**

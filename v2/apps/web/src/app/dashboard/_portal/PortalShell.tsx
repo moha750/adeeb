@@ -12,7 +12,7 @@ import { NotificationsBell } from "@/app/_notifications/NotificationsBell";
 import { createClient } from "@/lib/supabase/client";
 import { canOpen, type NavHref } from "@/lib/capabilities";
 import type { ShellUser } from "../_shell/DashboardShell";
-import { AppDoors, AppTabsBridge, goInApp } from "../_shell/AppTabsBridge";
+import { AppTabsBridge, goInApp } from "../_shell/AppTabsBridge";
 import type { IconKey } from "../_shell/icons";
 
 /**
@@ -83,7 +83,6 @@ export function PortalShell({
             <span className="agw-mk" aria-hidden><IconDashboard /></span>
             <b>بوّابة أدِيب</b>
           </Link>
-          <AppDoors />
           <NotificationsBell />
           <DropdownMenu
             ariaLabel="حسابي"
@@ -116,8 +115,11 @@ export function PortalShell({
         <main>{children}</main>
       </div>
 
-      {/* في التطبيق: غرفُه كلُّها في شريطه (خمسٌ فما دونها، كالشريط السفليّ هنا) فلا «كلّ» */}
-      <AppTabsBridge tabs={rooms.map((r) => ({ href: r.href, label: r.label, icon: r.key }))} more={false} />
+      {/* في التطبيق: غرفُه الأربعُ الأولى في شريطه وديبو في وسطه، و«حسابي» من صورته في الرأس كما هنا */}
+      <AppTabsBridge
+        tabs={rooms.filter((r) => r.href !== "/dashboard/account").slice(0, 4).map((r) => ({ href: r.href, label: r.label, icon: r.key }))}
+        more={false}
+      />
       <div className="ash-mob">
         <nav className="mnav" aria-label="غرفك" style={mnavStyle}>
           <i className="mnav-ind" aria-hidden><i key={at} className="mnav-thr" /></i>

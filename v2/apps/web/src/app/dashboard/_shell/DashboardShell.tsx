@@ -16,7 +16,7 @@ import { DropdownMenu } from "../_components/DropdownMenu";
 import { HelpCenter } from "./HelpCenter";
 import { stopViewAs } from "./view-as-actions";
 import { MobileSheet, MobileTabs, mobileTabs } from "./MobileNav";
-import { AppDoors, AppTabsBridge, goInApp } from "./AppTabsBridge";
+import { AppTabsBridge, goInApp } from "./AppTabsBridge";
 import { NavSearch } from "./NavSearch";
 
 // المستخدم الحاليّ — يُمرَّر من تخطيط اللوحة الخادميّ (getCurrentAdmin)
@@ -64,9 +64,9 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
   // الخريطة كما يراها صاحب هذه القدرات في موقعه — بندٌ لا مفتاح له لا يُعرَض، وبندُ الهويّة
   // لا يُعرَض بلا غرفة (والحراسة في الصفحة نفسها)
   const nav = useMemo(() => navFor(caps, scope), [caps, scope]);
-  // أبوابُ شريط التطبيق — أبوابُ جزيرة الجوّال نفسُها لا اختيارٌ ثانٍ (انظر `AppTabsBridge`)
+  // أبوابُ شريط التطبيق — أوائلُ أبواب جزيرة الجوّال نفسُها لا اختيارٌ ثانٍ: ثلاثٌ وديبو و«الكلّ» (انظر `AppTabsBridge`)
   const appTabs = useMemo(
-    () => mobileTabs(nav).map((it) => ({ href: it.href!, label: it.label, icon: it.icon })),
+    () => mobileTabs(nav, 3).map((it) => ({ href: it.href!, label: it.label, icon: it.icon })),
     [nav],
   );
   const [signingOut, startSignOut] = useTransition();
@@ -80,6 +80,18 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
     });
   // ورقةُ الجوّال الصاعدة — خلَفُ الدُرج الجانبيّ (اعتُمدت المنهجيّة ٢٠٢٦-٠٨-٢٠)
   const [sheetOpen, setSheetOpen] = useState(false);
+  // **وفي تطبيق الجوّال يرفعها «الكلّ» في شريطه** (`adeeb:all` يكتبه التطبيق)، وتُغلق إذا انتقل صاحبُها
+  // إلى بابٍ آخر في الشريط (`adeeb:left` من `AppTabsBridge`) — فلا يعود إلى غرفته فيجدها مفتوحة.
+  useEffect(() => {
+    const open = () => setSheetOpen(true);
+    const close = () => setSheetOpen(false);
+    window.addEventListener("adeeb:all", open);
+    window.addEventListener("adeeb:left", close);
+    return () => {
+      window.removeEventListener("adeeb:all", open);
+      window.removeEventListener("adeeb:left", close);
+    };
+  }, []);
   // طيّ الشريط إلى ريّل (سطح المكتب) — يُحفظ بين الجلسات. **والمخزنُ هو المصدر**
   // يُقرأ بـ`useSyncExternalStore` لا يُنسَخ في حالةٍ داخل أثر (سابقةُ `lib/useDraft`):
   // النسخُ كان يرسم اللوحةَ مبسوطةً ثمّ يطويها بعد الترطيب، فيُرى الشريطُ يقفز.
@@ -262,8 +274,6 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
             ]}
           />
           <div className="ash-tools">
-            {/* بابا الأخبار وديبو — داخل تطبيق أدِيب وحدَه، حين صار شريطُه شريطَ البوّابة */}
-            <AppDoors />
             {/* جرسُ صاحب الجلسة وصندوقُه (v2/NOTIFICATIONS-SYSTEM.md). كان زرًّا شكليًّا بنقطةٍ ثابتة لا يقرأ شيئًا. */}
             <NotificationsBell />
           </div>
