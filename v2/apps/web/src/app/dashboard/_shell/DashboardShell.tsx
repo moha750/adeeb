@@ -15,7 +15,8 @@ import { DuotoneZone } from "@/app/_components/glyphs";
 import { DropdownMenu } from "../_components/DropdownMenu";
 import { HelpCenter } from "./HelpCenter";
 import { stopViewAs } from "./view-as-actions";
-import { MobileSheet, MobileTabs } from "./MobileNav";
+import { MobileSheet, MobileTabs, mobileTabs } from "./MobileNav";
+import { AppDoors, AppTabsBridge } from "./AppTabsBridge";
 import { NavSearch } from "./NavSearch";
 
 // المستخدم الحاليّ — يُمرَّر من تخطيط اللوحة الخادميّ (getCurrentAdmin)
@@ -63,6 +64,11 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
   // الخريطة كما يراها صاحب هذه القدرات في موقعه — بندٌ لا مفتاح له لا يُعرَض، وبندُ الهويّة
   // لا يُعرَض بلا غرفة (والحراسة في الصفحة نفسها)
   const nav = useMemo(() => navFor(caps, scope), [caps, scope]);
+  // أبوابُ شريط التطبيق — أبوابُ جزيرة الجوّال نفسُها لا اختيارٌ ثانٍ (انظر `AppTabsBridge`)
+  const appTabs = useMemo(
+    () => mobileTabs(nav).map((it) => ({ href: it.href!, label: it.label, icon: it.icon })),
+    [nav],
+  );
   const [signingOut, startSignOut] = useTransition();
   const signOut = () =>
     startSignOut(async () => {
@@ -256,6 +262,8 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
             ]}
           />
           <div className="ash-tools">
+            {/* بابا الأخبار وديبو — داخل تطبيق أدِيب وحدَه، حين صار شريطُه شريطَ البوّابة */}
+            <AppDoors />
             {/* جرسُ صاحب الجلسة وصندوقُه (v2/NOTIFICATIONS-SYSTEM.md). كان زرًّا شكليًّا بنقطةٍ ثابتة لا يقرأ شيئًا. */}
             <NotificationsBell />
           </div>
@@ -270,6 +278,7 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
           غلافٌ `display: contents` يُطفَأ فوق 860px (`.ash-mob` بالمكتبة)، فلا يُرسَم
           على سطح المكتب شيءٌ ولا يُقاس بعرض مكوّنٍ عرضَ نافذة. والشريطُ الجانبيُّ نفسُه
           هو ما ترفعه الورقة، فلا خريطةَ ثانيةٌ تُصان. */}
+      <AppTabsBridge tabs={appTabs} more />
       <div className="ash-mob">
         <MobileTabs nav={nav} pathname={here} sheetOpen={sheetOpen} onOpenAll={() => setSheetOpen(true)} />
         <MobileSheet nav={nav} pathname={here} open={sheetOpen} onClose={() => setSheetOpen(false)} />

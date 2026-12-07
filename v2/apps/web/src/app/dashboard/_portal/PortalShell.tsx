@@ -12,6 +12,8 @@ import { NotificationsBell } from "@/app/_notifications/NotificationsBell";
 import { createClient } from "@/lib/supabase/client";
 import { canOpen, type NavHref } from "@/lib/capabilities";
 import type { ShellUser } from "../_shell/DashboardShell";
+import { AppDoors, AppTabsBridge } from "../_shell/AppTabsBridge";
+import type { IconKey } from "../_shell/icons";
 
 /**
  * **الإطارُ الخفيف لبوّابة أدِيب** — لصديق أدِيب والمتطوّع (قرار المالك ٢٠٢٦-١٠-١١، والمعتمَدُ
@@ -23,15 +25,16 @@ import type { ShellUser } from "../_shell/DashboardShell";
  * والغرفُ تُقرأ من الأقفال نفسِها (`canOpen`)، فلا يرى المرءُ تبويبًا لا مفتاحَ له.
  */
 
-type Room = { href: NavHref; label: string; Icon: typeof House };
+/** `key` اسمُ الأيقونة في خريطة اللوحة (`ICONS`)، يُرسَل إلى تطبيق الجوّال فيرسم به بابَه. */
+type Room = { href: NavHref; label: string; Icon: typeof House; key: IconKey };
 
 const ROOMS: Room[] = [
-  { href: "/dashboard", label: "الرئيسية", Icon: House },
-  { href: "/dashboard/volunteer", label: "تطوّعي", Icon: HandHeart },
-  { href: "/dashboard/bookings", label: "حجوزاتي", Icon: Ticket },
-  { href: "/dashboard/certificates", label: "شهاداتي", Icon: Certificate },
+  { href: "/dashboard", label: "الرئيسية", Icon: House, key: "home" },
+  { href: "/dashboard/volunteer", label: "تطوّعي", Icon: HandHeart, key: "handshake" },
+  { href: "/dashboard/bookings", label: "حجوزاتي", Icon: Ticket, key: "ticket" },
+  { href: "/dashboard/certificates", label: "شهاداتي", Icon: Certificate, key: "certificate" },
   // «بياناتي» و«الإعدادات» غرفةٌ واحدة (قرار المالك ٢٠٢٦-١٠-١٢): كلتاهما عن الشخص لا عن نشاطه
-  { href: "/dashboard/account", label: "حسابي", Icon: UserCircle },
+  { href: "/dashboard/account", label: "حسابي", Icon: UserCircle, key: "profile" },
 ];
 
 /** الغرفةُ التي أنت فيها: أطولُ مسارٍ يبدأ به العنوان (صفحةُ الفرصة تحت «تطوّعي»). */
@@ -80,6 +83,7 @@ export function PortalShell({
             <span className="agw-mk" aria-hidden><IconDashboard /></span>
             <b>بوّابة أدِيب</b>
           </Link>
+          <AppDoors />
           <NotificationsBell />
           <DropdownMenu
             ariaLabel="حسابي"
@@ -112,6 +116,8 @@ export function PortalShell({
         <main>{children}</main>
       </div>
 
+      {/* في التطبيق: غرفُه كلُّها في شريطه (خمسٌ فما دونها، كالشريط السفليّ هنا) فلا «كلّ» */}
+      <AppTabsBridge tabs={rooms.map((r) => ({ href: r.href, label: r.label, icon: r.key }))} more={false} />
       <div className="ash-mob">
         <nav className="mnav" aria-label="غرفك" style={mnavStyle}>
           <i className="mnav-ind" aria-hidden><i key={at} className="mnav-thr" /></i>

@@ -141,11 +141,14 @@ export function MobileSheet({
   pathname,
   open,
   onClose,
+  pinned = false,
 }: {
   nav: NavGroup[];
   pathname: string;
   open: boolean;
   onClose: () => void;
+  /** **ورقةٌ قائمةٌ لا تُغلق** — «الكلّ» في تطبيق الجوّال (`dashboard/all`): بلا مقبضٍ ولا إغلاقٍ ولا حجاب. */
+  pinned?: boolean;
 }) {
   /* ── **المقبضُ يُسحَب حقًّا** (٢٠٢٦-٠٨-٢٠): كان رسمًا يقول «تُسحَب» ولا شيءَ خلفه،
      ومقبضٌ يَعِد بما لا يفعل أسوأُ من ورقةٍ بلا مقبض. فالسحبُ يتبع الإصبعَ نزولًا
@@ -205,14 +208,14 @@ export function MobileSheet({
 
   return (
     <DuotoneZone>
-      <div className="mn-scrim" data-open={open} onClick={onClose} />
+      {pinned ? null : <div className="mn-scrim" data-open={open} onClick={onClose} />}
       <aside ref={sheetRef} className="ash-side mnsh" data-open={open} aria-label="قائمة التنقّل" aria-hidden={!open}>
         <div className="ash-canvas" aria-hidden>
           <div className="amb-mesh" />
           <div className="ash-naqsh" />
         </div>
 
-        <div
+        {pinned ? null : <div
           className="mnsh-grab"
           onPointerDown={onDown}
           onPointerMove={onMove}
@@ -220,13 +223,15 @@ export function MobileSheet({
           onPointerCancel={onUp}
         >
           <i className="mnsh-grip" aria-hidden />
-        </div>
+        </div>}
         <div className="ash-brand">
           <span className="ash-mark" aria-hidden><IconDashboard /></span>
           <b className="ash-name">بوّابة أدِيب</b>
-          <button type="button" className="mnsh-x" aria-label="إغلاق القائمة" onClick={onClose}>
-            <GlyphZone><X /></GlyphZone>
-          </button>
+          {pinned ? null : (
+            <button type="button" className="mnsh-x" aria-label="إغلاق القائمة" onClick={onClose}>
+              <GlyphZone><X /></GlyphZone>
+            </button>
+          )}
         </div>
         <NavSearch value={q} onChange={setQ} onSubmit={submitSearch} />
         <div className="ash-rule" aria-hidden />

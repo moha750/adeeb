@@ -13985,3 +13985,10 @@ html[data-app="native"] .shdr,
 html[data-app="native"] .ldr-boot,
 html[data-app="native"] .door-out,
 html[data-app="native"] .ad-db-out { display: none; }
+
+/* **وحين يحمل التطبيقُ شريطَ البوّابة** (`data-app-tabs`، نسخة 1.2، قرار محمد 2026-12-07 «ب»): شريطُ آيفون
+   صار شريطَ الغرف، فتغيب جزيرةُ البوّابة وورقتُها (`.ash-mob`) — شريطان في القاع كانا يتنازعان الإبهام. ويظهر
+   في رأس البوّابة بابا الأخبار وديبو (`.app-door`) بزرّ الجرس نفسِه، وفي المتصفّح لا يُرسَمان. */
+html[data-app-tabs="native"] .ash-mob { display: none; }
+.ntf-bell.app-door { display: none; }
+html[data-app-tabs="native"] .ntf-bell.app-door { display: inline-grid; }
