@@ -4,6 +4,7 @@ import { getSessionAdmin } from "@/lib/auth";
 import { safeNext } from "@/lib/safeNext";
 import { SignupFlow } from "./SignupFlow";
 import { DoorShell } from "@/app/_door/DoorShell";
+import { AppSignedOut } from "@/app/dashboard/_shell/AppTabsBridge";
 
 export const metadata: Metadata = {
   title: "إنشاء حساب، نادي أدِيب",
@@ -33,6 +34,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
 
   return (
     <DoorShell door="signup">
+      {/* في تطبيق الجوّال: لا جلسة، فيعود شريطُه إلى أبوابه الثلاثة */}
+      <AppSignedOut />
       <SignupFlow next={next} askWhy={!given} />
     </DoorShell>
   );

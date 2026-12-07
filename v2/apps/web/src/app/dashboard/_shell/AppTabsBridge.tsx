@@ -14,10 +14,11 @@ import { ICONS, type IconKey } from "./icons";
  * بل يُطلب من التطبيق أن ينتقل إلى بابها (وإلّا صارت «عضويّتي» مفتوحةً تحت بابِ «مهامّي»). وما خرج
  * عن البوّابة (الأخبار، ديبو، المكتبة…) يُفتح ورقةً فوقها تُسحب لتُغلق، فلا يضيع موضعُ صاحبها فيها.
  *
- * والرسائلُ ثلاث، وصيغتُها عقدٌ مع `v2/mobile/src/lib/appTabs.ts`:
+ * والرسائلُ أربع، وصيغتُها عقدٌ مع `v2/mobile/src/lib/appTabs.ts`:
  * - `adeeb:tabs` — أبوابُ الشريط: `{ tabs: {href, label, icon}[], more }`.
  * - `adeeb:tab` — انتقِل إلى هذا الباب: `{ href }`.
  * - `adeeb:open` — افتح هذه الصفحة ورقةً فوق البوّابة: `{ href }`.
+ * - `adeeb:signed-out` — لا جلسة (صفحتا الدخول): يعود الشريطُ إلى أبوابه الثلاثة.
  */
 
 export type AppTab = { href: string; label: string; icon: IconKey };
@@ -97,4 +98,16 @@ export function AppDoors() {
       </Link>
     </>
   );
+}
+
+/**
+ * **لا جلسةَ هنا** — في صفحتَي الدخول وإنشاء الحساب: يُقال للتطبيق فيعود شريطُه إلى أبوابه الثلاثة
+ * (البوّابة والأخبار وديبو). والتطبيقُ يعرف ذلك من العنوان أيضًا، لكنّ الخروجَ تنقّلٌ داخل الصفحة
+ * (`router.replace("/login")`) قد لا يبلغه، فتُقال صراحةً.
+ */
+export function AppSignedOut() {
+  useEffect(() => {
+    if (isNativeTabsApp()) post({ type: "adeeb:signed-out" });
+  }, []);
+  return null;
 }

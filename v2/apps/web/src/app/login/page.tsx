@@ -5,6 +5,7 @@ import { getSessionAdmin } from "@/lib/auth";
 import { safeNext } from "@/lib/safeNext";
 import { PortalFlow } from "./PortalFlow";
 import { DoorShell } from "@/app/_door/DoorShell";
+import { AppSignedOut } from "@/app/dashboard/_shell/AppTabsBridge";
 
 export const metadata: Metadata = {
   title: "بوّابة أدِيب",
@@ -30,6 +31,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <DoorShell door="login">
+      {/* في تطبيق الجوّال: لا جلسة، فيعود شريطُه إلى أبوابه الثلاثة */}
+      <AppSignedOut />
       <Suspense fallback={null}>
         <PortalFlow />
       </Suspense>
