@@ -12,7 +12,7 @@ import { NotificationsBell } from "@/app/_notifications/NotificationsBell";
 import { createClient } from "@/lib/supabase/client";
 import { canOpen, type NavHref } from "@/lib/capabilities";
 import type { ShellUser } from "../_shell/DashboardShell";
-import { AppDoors, AppTabsBridge } from "../_shell/AppTabsBridge";
+import { AppDoors, AppTabsBridge, goInApp } from "../_shell/AppTabsBridge";
 import type { IconKey } from "../_shell/icons";
 
 /**
@@ -99,7 +99,7 @@ export function PortalShell({
               </>
             }
             groups={[
-              { items: [{ label: "حسابي", icon: <UserCircle aria-hidden />, onSelect: () => router.push("/dashboard/account") }] },
+              { items: [{ label: "حسابي", icon: <UserCircle aria-hidden />, onSelect: () => goInApp("/dashboard/account", (h) => router.push(h)) }] },
               { items: [{ label: "تسجيل الخروج", icon: <IconLogout />, danger: true, disabled: signingOut, onSelect: signOut }] },
             ]}
           />

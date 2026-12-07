@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useMemo } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { isNativeTabsApp } from "@/lib/nativeApp";
 import { MobileSheet } from "../_shell/MobileNav";
 import { useNav } from "../_shell/nav-context";
 import type { NavGroup } from "../_shell/nav";
@@ -27,5 +28,10 @@ export function AllDoors() {
   const nav = useNav();
   const pathname = usePathname();
   const all = useMemo(() => [...nav, ADEEB], [nav]);
+  // خارجَ التطبيق لا معنى لورقةٍ قائمة: الخريطةُ في الشريط الجانبيّ وجزيرة الجوّال.
+  const router = useRouter();
+  useEffect(() => {
+    if (!isNativeTabsApp()) router.replace("/dashboard");
+  }, [router]);
   return <MobileSheet nav={all} pathname={pathname} open pinned onClose={() => {}} />;
 }

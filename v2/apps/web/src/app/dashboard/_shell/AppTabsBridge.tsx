@@ -36,6 +36,39 @@ function post(msg: object) {
   (window as RNWindow).ReactNativeWebView?.postMessage(JSON.stringify(msg));
 }
 
+/** أبوابُ الشريط كما قالها الجسرُ آخرَ مرّة — يقرؤها `appRoute` لمن يتنقّل بالشيفرة لا برابط. */
+let doorsNow = new Set<string>();
+
+/**
+ * **ما الذي يفعله التطبيقُ بهذا الرابط؟** `null` = يمضي في النافذة الحاضرة كما في المتصفّح.
+ * - بابٌ آخرُ في الشريط (بلا استعلامٍ ولا علامة، وليس الصفحةَ الحاضرة) ⇐ الانتقالُ إلى بابه.
+ *   فالاستعلامُ (`?m=…`) والعلامةُ (`#acc-…`) يُفتحان في مكانهما: الانتقالُ إلى الباب يُسقطهما.
+ * - صفحةٌ خارج البوّابة ⇐ ورقةٌ فوقها (إلّا الخروج: فعلٌ يمضي في نافذته).
+ */
+function appRoute(href: string): object | null {
+  if (!isNativeTabsApp()) return null;
+  const url = new URL(href, location.href);
+  if (url.origin !== location.origin) return null;
+  const path = url.pathname;
+  if (!path.startsWith("/dashboard")) {
+    if (path === "/logout") return null;
+    return { type: "adeeb:open", href: path + url.search + url.hash };
+  }
+  if (url.search || url.hash || path === location.pathname) return null;
+  if (doorsNow.has(path) && path !== (window as RNWindow).__adeebTab) return { type: "adeeb:tab", href: path };
+  return null;
+}
+
+/**
+ * **تنقّلٌ بالشيفرة يعرف التطبيق** — بديلُ `router.push` حيث يقود إلى غرفةٍ قد تكون بابًا في الشريط
+ * (قائمةُ الحساب، وبحثُ الورقة). في المتصفّح هو `router.push` نفسُه.
+ */
+export function goInApp(href: string, push: (href: string) => void) {
+  const msg = appRoute(href);
+  if (msg) post(msg);
+  else push(href);
+}
+
 export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean }) {
   // تُرسَل الأبوابُ كلّما تبدّلت (دخولٌ بحسابٍ آخر، أو مقعدٌ جديد)، والتطبيقُ يتجاهل المكرَّر.
   const key = JSON.stringify(tabs) + (more ? "+" : "");
@@ -50,22 +83,13 @@ export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean })
     if (!isNativeTabsApp()) return;
     const doors = new Set(tabs.map((t) => t.href));
     if (more) doors.add(APP_ALL_HREF);
+    doorsNow = doors;
 
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
-      const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin) return;
-      const path = url.pathname;
-      let msg: object | null = null;
-      if (!path.startsWith("/dashboard")) {
-        // الخروجُ فعلٌ لا صفحة: يمضي في نافذته كما هو.
-        if (path === "/logout") return;
-        msg = { type: "adeeb:open", href: path + url.search + url.hash };
-      } else if (doors.has(path) && path !== (window as RNWindow).__adeebTab) {
-        msg = { type: "adeeb:tab", href: path };
-      }
+      const msg = appRoute(a.href);
       if (!msg) return;
       // في طور الالتقاط على المستند: قبل أن يبلغ الحدثُ `Link` فيتنقّل بنفسه.
       e.preventDefault();

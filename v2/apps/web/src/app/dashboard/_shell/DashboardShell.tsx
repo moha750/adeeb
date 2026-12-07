@@ -16,7 +16,7 @@ import { DropdownMenu } from "../_components/DropdownMenu";
 import { HelpCenter } from "./HelpCenter";
 import { stopViewAs } from "./view-as-actions";
 import { MobileSheet, MobileTabs, mobileTabs } from "./MobileNav";
-import { AppDoors, AppTabsBridge } from "./AppTabsBridge";
+import { AppDoors, AppTabsBridge, goInApp } from "./AppTabsBridge";
 import { NavSearch } from "./NavSearch";
 
 // المستخدم الحاليّ — يُمرَّر من تخطيط اللوحة الخادميّ (getCurrentAdmin)
@@ -254,9 +254,9 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
             }
             groups={[
               { items: [
-                { label: "عضويّتي", icon: <IconMe />, onSelect: () => router.push("/dashboard") },
+                { label: "عضويّتي", icon: <IconMe />, onSelect: () => goInApp("/dashboard", (h) => router.push(h)) },
                 // «حسابي» يُبلَغ من الأفتار ولا يقع في جزيرة الجوّال (`TAB_NEVER`)
-                { label: "حسابي", icon: <IconProfile />, onSelect: () => router.push("/dashboard/account") },
+                { label: "حسابي", icon: <IconProfile />, onSelect: () => goInApp("/dashboard/account", (h) => router.push(h)) },
               ] },
               { items: [{ label: "تسجيل الخروج", icon: <IconLogout />, danger: true, disabled: signingOut, onSelect: signOut }] },
             ]}

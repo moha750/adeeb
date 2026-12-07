@@ -8,6 +8,7 @@ import { firstHref, searchNav, type NavGroup, type NavItem } from "./nav";
 import { DuotoneZone, GlyphZone, X } from "@/app/_components/glyphs";
 import { HelpCenter } from "./HelpCenter";
 import { NavSearch } from "./NavSearch";
+import { goInApp } from "./AppTabsBridge";
 
 /**
  * تنقّلُ الجوّال — **جزيرةُ وجهاتٍ في منطقة الإبهام، وورقةٌ ترفع الشريطَ الجانبيّ**.
@@ -180,7 +181,8 @@ export function MobileSheet({
   const submitSearch = () => {
     const href = firstHref(shown);
     if (!href) return;
-    router.push(href);
+    // في التطبيق: بابٌ في الشريط يُنتقَل إليه، وصفحةٌ عامّةٌ تُفتح ورقة (`goInApp`)
+    goInApp(href, (h) => router.push(h));
     onClose();
   };
 
