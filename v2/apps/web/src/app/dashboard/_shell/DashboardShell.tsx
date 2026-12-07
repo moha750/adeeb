@@ -16,7 +16,7 @@ import { DropdownMenu } from "../_components/DropdownMenu";
 import { HelpCenter } from "./HelpCenter";
 import { stopViewAs } from "./view-as-actions";
 import { MobileSheet, MobileTabs, mobileTabs } from "./MobileNav";
-import { AppTabsBridge, goInApp } from "./AppTabsBridge";
+import { AppTabsBridge, goInApp, postToApp } from "./AppTabsBridge";
 import { NavSearch } from "./NavSearch";
 
 // المستخدم الحاليّ — يُمرَّر من تخطيط اللوحة الخادميّ (getCurrentAdmin)
@@ -92,6 +92,16 @@ export function DashboardShell({ children, user, caps, scope }: { children: Reac
       window.removeEventListener("adeeb:left", close);
     };
   }, []);
+  // ويُقال للتطبيق متى فُتحت فتنزل جزيرتُه وتأخذ الورقةُ مكانها؛ والإغلاقُ يُقال بعد أن تنزل الورقة
+  // (مدّةُ حركتها `--dur`)، وإلّا عادت الجزيرةُ فوق ورقةٍ لم تغب بعد.
+  useEffect(() => {
+    if (sheetOpen) {
+      postToApp({ type: "adeeb:sheet", open: true });
+      return;
+    }
+    const t = window.setTimeout(() => postToApp({ type: "adeeb:sheet", open: false }), 260);
+    return () => window.clearTimeout(t);
+  }, [sheetOpen]);
   // طيّ الشريط إلى ريّل (سطح المكتب) — يُحفظ بين الجلسات. **والمخزنُ هو المصدر**
   // يُقرأ بـ`useSyncExternalStore` لا يُنسَخ في حالةٍ داخل أثر (سابقةُ `lib/useDraft`):
   // النسخُ كان يرسم اللوحةَ مبسوطةً ثمّ يطويها بعد الترطيب، فيُرى الشريطُ يقفز.

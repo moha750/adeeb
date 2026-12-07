@@ -13,11 +13,13 @@ import type { IconKey } from "./icons";
  * الحاضرة بل يُطلب من التطبيق أن ينتقل إلى بابها. وما خرج عن البوّابة يُفتح ورقةً فوقها تُسحب لتُغلق.
  * و«الكلّ» في الشريط يرفع ورقةَ الخريطة في الغرفة المفتوحة: يكتب التطبيقُ فيها الحدثَ `adeeb:all`.
  *
- * والرسائلُ أربع، وصيغتُها عقدٌ مع `v2/mobile/src/lib/appTabs.ts`:
+ * والرسائلُ ستّ، وصيغتُها عقدٌ مع `v2/mobile/src/lib/appTabs.ts`:
  * - `adeeb:tabs` — أبوابُ الشريط: `{ tabs: {href, label, icon}[], more }`.
  * - `adeeb:tab` — انتقِل إلى هذا الباب: `{ href }`.
  * - `adeeb:open` — افتح هذه الصفحة ورقةً فوق البوّابة: `{ href }`.
- * - `adeeb:signed-out` — لا جلسة (صفحتا الدخول): يعود الشريطُ إلى أبوابه الثلاثة.
+ * - `adeeb:signed-out` — لا جلسة (صفحتا الدخول): يغيب الشريط.
+ * - `adeeb:theme` — وضعُ الموقع ولونُ أرضه: `{ dark, ground }`.
+ * - `adeeb:sheet` — ورقةُ «الكلّ» فُتحت أو أُغلقت: `{ open }` (تنزل الجزيرةُ وتأخذ الورقةُ مكانها).
  */
 
 export type AppTab = { href: string; label: string; icon: IconKey };
@@ -33,6 +35,22 @@ type RNWindow = Window & {
 
 function post(msg: object) {
   (window as RNWindow).ReactNativeWebView?.postMessage(JSON.stringify(msg));
+}
+
+/** رسالةٌ إلى التطبيق من خارج الجسر (ورقةُ «الكلّ» في `DashboardShell`). لا شيءَ في المتصفّح. */
+export function postToApp(msg: object) {
+  if (isNativeTabsApp()) post(msg);
+}
+
+/** لونُ أرض الصفحة كما يُرسم (أوّلُ سطحٍ غيرِ شفّافٍ من حاوية اللوحة إلى الجسم). */
+function groundColor(): string {
+  for (const sel of [".ash-main", ".agw", ".ash", "body"]) {
+    const el = document.querySelector(sel);
+    if (!el) continue;
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg && bg !== "transparent" && !/rgba\(.*,\s*0\)$/.test(bg)) return bg;
+  }
+  return getComputedStyle(document.documentElement).backgroundColor;
 }
 
 /** أبوابُ الشريط كما قالها الجسرُ آخرَ مرّة — يقرؤها `appRoute` لمن يتنقّل بالشيفرة لا برابط. */
@@ -84,6 +102,18 @@ export function AppTabsBridge({ tabs, more }: { tabs: AppTab[]; more: boolean })
     // `key` يحمل `tabs` و`more` معًا: مصفوفةٌ جديدةٌ في كلّ رسم لا تعني أبوابًا جديدة.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // **وضعُ الموقع ولونُ أرضه** للتطبيق: جزيرتُه تلبس الوضعَ نفسَه، وما تحتها لونُ الصفحة لا لونٌ مخترع.
+  // ويُعاد إن تبدّل الوضع (`data-theme` على الجذر).
+  useEffect(() => {
+    if (!isNativeTabsApp()) return;
+    const say = () =>
+      post({ type: "adeeb:theme", dark: document.documentElement.dataset.theme === "dark", ground: groundColor() });
+    say();
+    const mo = new MutationObserver(say);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!isNativeTabsApp()) return;
