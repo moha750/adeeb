@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { markLoginOAuth } from "@/app/auth/actions";
 import type { AuthIntent, OAuthProvider } from "@/lib/oauthIntent";
+import { isNativeApp } from "@/lib/nativeApp";
 
 /**
  * معاملاتُ كلّ مزوّد. **قوقل: اختيارُ الحساب لا آخرُ حسابٍ دخل** — أكثرُ أعضائنا لهم أكثرُ من
@@ -25,7 +26,9 @@ export async function startOAuth(provider: OAuthProvider, next: string, intent: 
   const { error } = await createClient().auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}&via=${provider}&intent=${intent}`,
+      // داخل تطبيق الجوّال يُعلَّم الرابطُ بـ`app=1`: بابُ العودة يردّ الرمزَ إلى التطبيق بدل أن
+      // يبدّله في نافذة المصادقة (`lib/nativeApp.ts`).
+      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}&via=${provider}&intent=${intent}${isNativeApp() ? "&app=1" : ""}`,
       queryParams: PARAMS[provider],
     },
   });

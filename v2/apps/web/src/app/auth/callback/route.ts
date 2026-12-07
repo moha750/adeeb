@@ -4,6 +4,7 @@ import { safeNext } from "@/lib/safeNext";
 import { logSignin } from "@/lib/signinEvents";
 import { createAdeebServiceClient } from "@adeeb/core";
 import { LOGIN_OAUTH_COOKIE, NO_ACCOUNT } from "@/lib/oauthIntent";
+import { NATIVE_APP_CALLBACK } from "@/lib/nativeApp";
 
 /**
  * **بابُ العودة من قوقل/أبل** — يبدّل الرمزَ المؤقّت بجلسةٍ ثمّ يسوق العضوَ إلى وجهته.
@@ -34,6 +35,16 @@ function rejection(params: URLSearchParams): string | null {
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
+
+  // **عودةٌ إلى تطبيق الجوّال:** الرحلةُ بدأت في التطبيق وجرت في نافذة المصادقة الآمنة، وكوكي
+  // التحقّق (PKCE) في نافذة التطبيق لا هنا. فلا يُبدَّل الرمزُ في هذه النافذة، بل يُردّ كما هو
+  // إلى التطبيق، فيفتح التطبيقُ هذا البابَ نفسَه في نافذته بلا `app` فيجري كلُّ ما يلي هناك.
+  // ولا خطرَ في الردّ: الرمزُ بلا كوكي التحقّق لا يصير جلسةً في يد أحد.
+  if (searchParams.get("app") === "1") {
+    const relay = new URLSearchParams(searchParams);
+    relay.delete("app");
+    return NextResponse.redirect(`${NATIVE_APP_CALLBACK}?${relay.toString()}`);
+  }
 
   // **الأصلُ من الرأس لا من الطلب خلف وكيل:** على Vercel يصل الطلبُ من الموازن الداخليّ،
   // فـ`origin` مضيفُه هو لا `adeeb.club` — فيقع العضو على نطاقٍ غريبٍ بلا كوكيز جلسته.
