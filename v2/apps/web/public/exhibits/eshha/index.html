@@ -372,7 +372,7 @@ addEventListener('hashchange',route);
 /* ========== أدوات ثلاثية الأبعاد ========== */
 const IMG={};const loadImg=(k,src)=>new Promise(r=>{const i=new Image();i.onload=()=>{IMG[k]=i;r()};i.onerror=()=>r();i.src=src});
 let ready=null;
-const prep=()=>ready||(ready=Promise.all([loadImg('eish','/exhibits/eshha/img/eish.webp'),loadImg('taw','/exhibits/eshha/img/tawasul.webp'),loadImg('aw','/exhibits/eshha/img/logo-horizontal-white.png'),loadImg('ab','/exhibits/eshha/img/logo-horizontal.png'),document.fonts.load('900 40px Lyon'),document.fonts.load('700 40px Lyon'),document.fonts.load('400 40px Lyon')]));
+const prep=()=>ready||(ready=Promise.all([loadImg('eish','/exhibits/eshha/img/eish.webp'),loadImg('taw','/exhibits/eshha/img/tawasul.webp'),loadImg('eishW','/exhibits/eshha/img/eish-w.webp'),loadImg('aw','/exhibits/eshha/img/logo-horizontal-white.png'),loadImg('ab','/exhibits/eshha/img/logo-horizontal.png'),document.fonts.load('900 40px Lyon'),document.fonts.load('700 40px Lyon'),document.fonts.load('400 40px Lyon')]));
 let R,scene,cam,ctl,raf,clock,api;
 const cvs=()=>$('cv');
 function mkTex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
@@ -430,7 +430,7 @@ const cardPos=i=>{const col=i%5,row=i/5|0;const xr=WALLW*PX-X0-col*(CW+G)-CW;ret
 function drawWall(){const x=wx;x.fillStyle='#E9E8CE';x.fillRect(0,0,wc.width,wc.height);
 x.fillStyle='rgba(154,163,138,.22)';for(let yy=1460;yy<wc.height;yy+=90)for(let xx=45;xx<wc.width;xx+=90){x.beginPath();x.arc(xx,yy,9,0,7);x.fill()}
 x.fillStyle='#A17119';x.fillRect(0,0,wc.width,300);
-drawImg(x,IMG.eish,wc.width-260,150,260);drawImg(x,IMG.aw,wc.width/2,150,170);
+drawImg(x,IMG.eishW||IMG.eish,wc.width-260,150,260);drawImg(x,IMG.aw,wc.width/2,150,170);
 drawImg(x,IMG.taw,290,150,186);
 x.textAlign='center';x.textBaseline='middle';x.fillStyle='#1E3F6A';x.font='900 120px Lyon';x.fillText('عشرة أدباء… وفي سِيَرهم مفاتيح الخزائن',wc.width/2,430);
 x.fillStyle='rgba(154,163,138,.6)';x.fillRect(X0,ROW[0]+CH+20-3,wc.width-2*X0,6);
@@ -449,7 +449,7 @@ const white=std('#FBFAF6',{roughness:.6});
 const wall=new THREE.Mesh(new THREE.BoxGeometry(WALLW,WALLH,.06),[white,white,white,white,std('#fff',{map:wTex,roughness:.85}),white]);wall.position.set(0,WALLH/2,wallZ);wall.castShadow=wall.receiveShadow=true;booth.add(wall);
 [-1,1].forEach(s=>{bx(.08,WALLH+.05,1.1,white,s*(WALLW/2+.04),(WALLH+.05)/2,wallZ+.5,booth);cy(.04,.04,1.1,white,s*(WALLW/2+.04),WALLH+.05,wallZ+.5,booth).rotation.x=Math.PI/2});
 /* الطاولة */
-const [fc,fx]=canvas(1400,960);fx.fillStyle='#A17119';fx.fillRect(0,0,1400,960);drawImg(fx,IMG.eish,700,300,320);fx.fillStyle='#FFFFFF';fx.font='900 170px Lyon';fx.textAlign='center';fx.textBaseline='middle';fx.fillText('خزانة الأدب',700,650);
+const [fc,fx]=canvas(1400,960);fx.fillStyle='#A17119';fx.fillRect(0,0,1400,960);drawImg(fx,IMG.eishW||IMG.eish,700,300,320);fx.fillStyle='#FFFFFF';fx.font='900 170px Lyon';fx.textAlign='center';fx.textBaseline='middle';fx.fillText('خزانة الأدب',700,650);
 const navy=std('#A17119');const face=std('#fff',{map:mkTex(fc),roughness:.7});
 const ctr=new THREE.Mesh(new THREE.BoxGeometry(1.4,.96,.5),[navy,navy,navy,navy,face,navy]);ctr.position.set(0,.48,-.2);ctr.castShadow=ctr.receiveShadow=true;booth.add(ctr);
 bx(1.48,.04,.58,white,0,.98,-.2,booth);
@@ -705,9 +705,9 @@ function draw(){const x=ex;x.fillStyle='#1E3F6A';x.fillRect(0,0,2400,1000);x.tex
   x.fillStyle='#E0782F';rr(x,BL,BT-34,BW,16,8);x.fill();rr(x,BL,BT+BH+18,BW,16,8);x.fill();x.fillStyle='#6FA05F';rr(x,BL-36,BT,16,BH,8);x.fill();rr(x,BL+BW+20,BT,16,BH,8);x.fill();
   const path=G.path||[];
   G.letters.forEach((l,i)=>{const r=i/5|0,c=i%5,X=hx(r,c),Y=hy(r),o=G.own[i],sel=i===G.sel,on=path.includes(i);hexP(x,X,Y,HR-4);x.fillStyle=sel&&!o?'#FFFFFF':COL[o];x.fill();x.lineWidth=sel||on?11:5;x.strokeStyle=sel?'#F2C94C':on?'#FFFFFF':'#15304F';x.stroke();x.fillStyle=TX[o];x.font='900 64px Lyon';x.fillText(SHOW(l),X,Y+6)});
-  TEAM.forEach((t,ti)=>{const X=ti?470:1930;x.fillStyle=t.c;x.beginPath();x.arc(X,380,100,0,7);x.fill();x.strokeStyle=t.d;x.lineWidth=14;x.lineCap='round';x.lineJoin='round';arrow(x,X,380,52,ti===1);
-    x.fillStyle='#E9E8CE';x.font='900 66px Lyon';x.fillText(t.n,X,545);x.fillStyle='#C9D2E0';x.font='500 36px Lyon';x.fillText(ti?'من الأعلى إلى الأسفل':'من اليمين إلى اليسار',X,615);
-    for(let k=0;k<2;k++){x.beginPath();x.arc(X+(k?-26:26),680,15,0,7);x.lineWidth=5;x.strokeStyle=k<G.wins[ti]?t.c:'#ffffff66';x.fillStyle=t.c;k<G.wins[ti]?x.fill():x.stroke()}});
+  TEAM.forEach((t,ti)=>{const X=ti?470:1930;x.fillStyle=t.c;x.beginPath();x.arc(X,380,110,0,7);x.fill();x.fillStyle=t.d;x.font='900 150px Lyon';x.fillText(String(G.wins[ti]),X,398);
+    x.fillStyle='#E9E8CE';x.font='900 66px Lyon';x.fillText(t.n,X,565);x.fillStyle='#C9D2E0';x.font='500 36px Lyon';x.fillText(ti?'من الأعلى إلى الأسفل':'من اليمين إلى اليسار',X,635)});
+
   const won=G.phase==='won',wt=won?G.winner:0;x.fillStyle=won?COL[wt]:'#15304F';rr(x,60,805,2280,165,32);x.fill();
   x.textAlign='right';if(won){x.fillStyle=TX[wt];x.font='900 76px Lyon';x.fillText((G.wins[wt-1]>=2?'فاز بالتحدّي: ':'فاز بالجولة: ')+TEAM[wt-1].n,2110,888)}
   else{x.fillStyle='#E9E8CE';rr(x,2160,825,130,125,22);x.fill();x.fillStyle='#1E3F6A';x.textAlign='center';x.font='900 84px Lyon';x.fillText(G.sel>=0?SHOW(G.letters[G.sel]):'؟',2225,892);x.textAlign='right';
