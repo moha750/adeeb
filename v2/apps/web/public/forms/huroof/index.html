@@ -11,7 +11,7 @@
 <meta property="og:locale" content="ar_SA">
 <meta property="og:url" content="https://adeeb.club/huroof">
 <meta property="og:title" content="دعوة الأندية الطلابية للمشاركة في لعبة «حروف بالعربي»">
-<meta property="og:description" content="ضمن فعالية «عشها بالعربي» بجامعة الملك فيصل، ١٦–١٧ ديسمبر ٢٠٢٦م، بجوائز مالية مجزية. عدد الفرق محدود.">
+<meta property="og:description" content="ينظّمها نادي أدِيب وفريق إسناد ضمن فعالية «عشها بالعربي» بجامعة الملك فيصل، ١٦–١٧ ديسمبر ٢٠٢٦م، بجوائز مالية مجزية. عدد الفرق محدود.">
 <meta property="og:image" content="https://adeeb.club/forms/huroof/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -85,7 +85,7 @@ button,input{font:inherit}
   <div class="diamonds" aria-hidden="true"><i style="background:var(--teal)"></i><i style="background:var(--mustard)"></i><i style="background:var(--sage)"></i><i style="background:var(--terra)"></i></div>
   <section class="head">
     <h1 id="h-title">دعوة الأندية الطلابية للمشاركة في لعبة «حروف بالعربي»</h1>
-    <p>ضمن فعالية «عشها بالعربي» التي ينظّمها مركز اللغة العربية بالشراكة مع مجمع الملك سلمان العالمي للغة العربية، وبالتعاون مع عمادة شؤون الطلاب بجامعة الملك فيصل، ندعو ناديكم الطلابي للمشاركة في لعبة «حروف بالعربي»، وإضافة لمسة شبابية حماسية تعيش فيها اللغة العربية بروح معاصرة وممتعة، بجوائز مالية مجزية 🤩</p>
+    <p>ضمن فعالية «عشها بالعربي» التي ينظّمها مركز اللغة العربية بالشراكة مع مجمع الملك سلمان العالمي للغة العربية، وبالتعاون مع عمادة شؤون الطلاب بجامعة الملك فيصل، يدعو <strong>نادي أدِيب</strong> و<strong>فريق إسناد</strong>، منظّما اللعبة، ناديكم الطلابي للمشاركة في لعبة «حروف بالعربي»، وإضافة لمسة شبابية حماسية تعيش فيها اللغة العربية بروح معاصرة وممتعة، بجوائز مالية مجزية 🤩</p>
     <div class="periods" aria-label="موعد الفترتين">
       <div class="per"><span class="pd" style="background:var(--teal)"></span><div><b>الفترة الأولى · فرق الطلاب</b><span>الأربعاء ١٦ ديسمبر ٢٠٢٦م</span></div></div>
       <div class="per"><span class="pd" style="background:var(--terra)"></span><div><b>الفترة الثانية · فرق الطالبات</b><span>الخميس ١٧ ديسمبر ٢٠٢٦م</span></div></div>
@@ -95,8 +95,8 @@ button,input{font:inherit}
       <h2>شروط المشاركة</h2>
       <ol>
         <li>يحق لكل نادٍ المشاركة بفريق من الطلاب، أو فريق من الطالبات، أو بالفريقين معًا، كلٌّ في يومه المخصص.</li>
-        <li>يتكوّن كل فريق من <strong>٣–٤ أعضاء</strong>، ويمكن تسجيل <strong>عضوين إضافيين</strong> كاحتياط.</li>
-        <li>يقوم عضو واحد بالتسجيل عن المجموعة. وللمشاركة بالفريقين، سجّلوا مرتين: مرة لكل فريق.</li>
+        <li>يتكوّن كل فريق من <strong>٣ أعضاء</strong> أساسيين، ويمكن إضافة <strong>عضوين احتياط</strong> كحد أقصى.</li>
+        <li>يسجّل <strong>قائد الفريق</strong> عن المجموعة ببياناته. وللمشاركة بالفريقين، سجّلوا مرتين: مرة لكل فريق.</li>
         <li class="hot">عدد الفرق محدود: <strong>١٦ فريقًا للطلاب</strong> و<strong>١٦ فريقًا للطالبات</strong>، والأولوية لمن يسجّل أولًا.</li>
       </ol>
     </div>
@@ -124,6 +124,12 @@ button,input{font:inherit}
 .sb{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:22px;cursor:pointer}
 .sb:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts3 .opt{font-size:15px;padding:0 8px;gap:6px}
+@media(max-width:380px){.opts3{grid-template-columns:1fr}}
+.opt{white-space:nowrap}
+.opt input{flex:none}
+@media(max-width:420px){.opt{font-size:15px;padding:0 10px;gap:8px}}
 .opt{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer;font:600 17px "Readex Pro",sans-serif}
 .opt input{width:20px;height:20px;accent-color:var(--navy);margin:0}
 .opt:has(input:checked){border-color:var(--navy);background:var(--navy);color:var(--cream)}
@@ -162,43 +168,43 @@ button,input{font:inherit}
     </div>
 
     <div class="qc" id="q-name">
-      <div class="qh"><span class="num" style="background:var(--mustard)"><span>٢</span></span><label class="ql" for="name">الاسم الثلاثي <span class="req">*</span></label></div>
-      <p class="hint">اسم الشخص المسؤول عن التسجيل</p>
+      <div class="qh"><span class="num" style="background:var(--mustard)"><span>٢</span></span><label class="ql" for="name">اسم قائد الفريق الثلاثي <span class="req">*</span></label></div>
+      <p class="hint">البيانات المطلوبة هنا وما بعدها هي بيانات قائد الفريق</p>
       <input class="f" id="name" autocomplete="name" placeholder="إجابتك">
       <div class="msg" id="m-name"></div>
     </div>
 
     <div class="qc" id="q-sid">
-      <div class="qh"><span class="num" style="background:var(--sage)"><span>٣</span></span><label class="ql" for="sid">الرقم الأكاديمي <span class="req">*</span></label></div>
+      <div class="qh"><span class="num" style="background:var(--sage)"><span>٣</span></span><label class="ql" for="sid">الرقم الأكاديمي لقائد الفريق <span class="req">*</span></label></div>
       <p class="hint">أرقام فقط</p>
       <input class="f ltr" id="sid" inputmode="numeric" autocomplete="off" placeholder="إجابتك">
       <div class="msg" id="m-sid"></div>
     </div>
 
     <div class="qc" id="q-phone">
-      <div class="qh"><span class="num" style="background:var(--terra)"><span>٤</span></span><label class="ql" for="phone">رقم الجوال <span class="req">*</span></label></div>
+      <div class="qh"><span class="num" style="background:var(--terra)"><span>٤</span></span><label class="ql" for="phone">جوال قائد الفريق <span class="req">*</span></label></div>
       <p class="hint">للتواصل بخصوص المشاركة</p>
       <input class="f ltr" id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx">
       <div class="msg" id="m-phone"></div>
     </div>
 
     <div class="qc" id="q-count">
-      <div class="qh"><span class="num" style="background:var(--mustard)"><span>٥</span></span><label class="ql" for="count">عدد أعضاء الفريق <span class="req">*</span></label></div>
-      <p class="hint">العدد كامل وأنت منهم: ٣–٤ أعضاء، ويمكن إضافة عضوين احتياط (الحد الأعلى ٦)</p>
-      <div class="step">
-        <button type="button" class="sb" id="plus" aria-label="زيادة">+</button>
-        <input class="f" id="count" type="number" inputmode="numeric" min="3" max="6" value="3" aria-label="عدد أعضاء الفريق">
-        <button type="button" class="sb" id="minus" aria-label="إنقاص">−</button>
+      <div class="qh"><span class="num" style="background:var(--mustard)"><span>٥</span></span><span class="ql" id="cl">أعضاء الفريق <span class="req">*</span></span></div>
+      <p class="hint">الفريق ٣ أعضاء أساسيين وأنت منهم، ويمكن إضافة عضوين احتياط كحد أقصى</p>
+      <div class="opts opts3" role="radiogroup" aria-labelledby="cl">
+        <label class="opt"><input type="radio" name="res" value="0" checked>٣ فقط</label>
+        <label class="opt"><input type="radio" name="res" value="1">٣ + احتياط</label>
+        <label class="opt"><input type="radio" name="res" value="2">٣ + احتياطان</label>
       </div>
       <div class="msg" id="m-count"></div>
     </div>
 
     <div class="qc" id="q-g">
-      <div class="qh"><span class="num" style="background:var(--teal)"><span>٦</span></span><span class="ql" id="gl">المسجِّل <span class="req">*</span></span></div>
+      <div class="qh"><span class="num" style="background:var(--teal)"><span>٦</span></span><span class="ql" id="gl">فئة الفريق <span class="req">*</span></span></div>
       <p class="hint">فرق الطلاب يوم الأربعاء ١٦، وفرق الطالبات يوم الخميس ١٧</p>
       <div class="opts" role="radiogroup" aria-labelledby="gl">
-        <label class="opt"><input type="radio" name="g" value="طالب">طالب</label>
-        <label class="opt"><input type="radio" name="g" value="طالبة">طالبة</label>
+        <label class="opt"><input type="radio" name="g" value="طالب">فريق طلاب</label>
+        <label class="opt"><input type="radio" name="g" value="طالبة">فريق طالبات</label>
       </div>
       <div class="msg" id="m-g"></div>
     </div>
@@ -223,35 +229,30 @@ button,input{font:inherit}
     <h2>للاستفسارات</h2>
     <a class="phone" href="tel:+966532364449" dir="ltr">0532364449</a>
     <div class="cbtn"><a href="tel:+966532364449">اتصال</a><a href="https://wa.me/966532364449">واتساب</a></div>
-    <p class="sign">مع تحيات <strong>فريق إسناد</strong></p>
+    <p class="sign">مع تحيات <strong>نادي أدِيب وفريق إسناد</strong></p>
   </section>
-  <p class="foot">مركز اللغة العربية · مجمع الملك سلمان العالمي للغة العربية · عمادة شؤون الطلاب بجامعة الملك فيصل<br>تشغيل وبرمجة <a href="https://adeeb.club" style="color:inherit;font-weight:600">نادي أدِيب</a></p>
+  <p class="foot">عمادة شؤون الطلاب بجامعة الملك فيصل<br>تشغيل وبرمجة <a href="https://adeeb.club/" style="color:inherit;font-weight:600">نادي أدِيب</a></p>
 </div>
 
 <script>
 {
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyN48JVYkpGrv5R71yJ2vJiCuRZ7DKgc1rprLXlTJC9N9t6x4kJLXLtRIs1V8Gee70/exec";
-const MIN = 3, MAX = 6;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toLatin=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
 
 $('sid').addEventListener('input',e=>{const v=toLatin(e.target.value);if(v!==e.target.value)e.target.value=v});
-function setCount(n){n=Math.max(MIN,Math.min(MAX,parseInt(n)||MIN));$('count').value=n}
-$('minus').onclick=()=>setCount(+$('count').value-1);
-$('plus').onclick=()=>setCount(+$('count').value+1);
-$('count').addEventListener('change',e=>setCount(toLatin(e.target.value)));
 $('phone').addEventListener('input',e=>{const v=toLatin(e.target.value).slice(0,12);if(v!==e.target.value)e.target.value=v});
 function normPhone(v){v=toLatin(v);if(v.startsWith('00966'))v=v.slice(5);else if(v.startsWith('966'))v=v.slice(3);if(/^5\d{8}$/.test(v))v='0'+v;return v}
 
 const QS=[['club','m-club','q-club'],['name','m-name','q-name'],['sid','m-sid','q-sid'],['phone','m-phone','q-phone'],['count','m-count','q-count'],['g','m-g','q-g']];
 function clearMsgs(){QS.forEach(([,m,q])=>{$(m).textContent='';$(q).classList.remove('badq')});$('m-send').textContent=''}
 function bad(key,t){const x=QS.find(a=>a[0]===key);$(x[1]).textContent=t;$(x[2]).classList.add('badq')}
-document.querySelectorAll('#form input').forEach(i=>i.addEventListener('input',()=>{const q=i.closest('.qc');if(q){q.classList.remove('badq');const m=q.querySelector('.msg');if(m)m.textContent=''}}));
+document.querySelectorAll('#form input').forEach(i=>i.addEventListener(i.type==='radio'?'change':'input',()=>{const q=i.closest('.qc');if(q){q.classList.remove('badq');const m=q.querySelector('.msg');if(m)m.textContent=''}}));
 
 function read(){
-  return{club:$('club').value.trim(),name:$('name').value.trim().replace(/\s+/g,' '),sid:toLatin($('sid').value),phone:normPhone($('phone').value),count:+toLatin($('count').value),g:document.querySelector('input[name=g]:checked')?.value||''};
+  return{club:$('club').value.trim(),name:$('name').value.trim().replace(/\s+/g,' '),sid:toLatin($('sid').value),phone:normPhone($('phone').value),count:3+(+(document.querySelector('input[name=res]:checked')?.value||0)),g:document.querySelector('input[name=g]:checked')?.value||''};
 }
 function check(r){
   clearMsgs();let ok=true;
@@ -262,19 +263,19 @@ function check(r){
   else if(r.sid.length<6||r.sid.length>12){bad('sid','تأكد من الرقم الأكاديمي');ok=false}
   if(!r.phone){bad('phone','هذا السؤال مطلوب');ok=false}
   else if(!/^05\d{8}$/.test(r.phone)){bad('phone','اكتب رقم جوال صحيح يبدأ بـ 05 ومن 10 أرقام');ok=false}
-  if(!(r.count>=MIN&&r.count<=MAX)){bad('count','العدد من ٣ إلى ٦ أعضاء');ok=false}
+  if(!(r.count>=3&&r.count<=5)){bad('count','اختر عدد أعضاء الفريق');ok=false}
   if(!r.g){bad('g','هذا السؤال مطلوب');ok=false}
   if(!ok)document.querySelector('.qc.badq')?.scrollIntoView({behavior:'smooth',block:'center'});
   return ok;
 }
-const ROWS=r=>[['النادي',r.club],['الاسم',r.name],['الرقم الأكاديمي',r.sid],['رقم الجوال',r.phone],['عدد الفريق',r.count],['المسجِّل',r.g]];
+const ROWS=r=>[['النادي',r.club],['قائد الفريق',r.name],['الرقم الأكاديمي',r.sid],['رقم الجوال',r.phone],['أعضاء الفريق',['٣ فقط','٣ وعضو احتياط','٣ وعضوا احتياط'][r.count-3]],['الفئة',r.g==='طالبة'?'فريق طالبات':'فريق طلاب']];
 function showDone(r){
   $('sum').innerHTML=ROWS(r).map(([k,v])=>`<div><b>${k}</b><span${(k==='الرقم الأكاديمي'||k==='رقم الجوال')?' style="direction:ltr"':''}>${esc(v)}</span></div>`).join('');
   $('when').textContent=r.g==='طالبة'?'موعد فترتكم: الخميس ١٧ ديسمبر ٢٠٢٦م':'موعد فترتكم: الأربعاء ١٦ ديسمبر ٢٠٢٦م';
   $('form').classList.add('hide');$('reqnote').classList.add('hide');$('done').classList.remove('hide');
   $('done').scrollIntoView({behavior:'smooth',block:'center'});
 }
-function reset(){$('form').reset();setCount(MIN);clearMsgs()}
+function reset(){$('form').reset();clearMsgs()}
 $('edit').onclick=()=>{reset();$('done').classList.add('hide');$('form').classList.remove('hide');$('reqnote').classList.remove('hide');$('q-club').scrollIntoView({behavior:'smooth',block:'center'})};
 $('clear').onclick=reset;
 
