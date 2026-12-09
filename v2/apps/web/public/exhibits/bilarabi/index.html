@@ -32,7 +32,8 @@
 @font-face{font-family:Lyon;src:url(/exhibits/bilarabi/fonts/eras-bold-digits.woff2) format('woff2');unicode-range:U+0025,U+0030-0039;font-weight:900;font-display:swap}
 :root{color-scheme:light;--navy:#1E3F6A;--cream:#E9E8CE;--paper:#F6F5EA;--sage:#7A9772;--sageD:#4F6649;--gold:#A17119;--ink:#16243B;--mute:#5A6375;--line:#E2DDD0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 Lyon,serif;overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.7 Lyon,serif;overflow-x:clip;font-feature-settings:"ss06" 1,"ss07" 1,"salt" 1}
+/* مدّ الحروف كما في موقع أدِيب: ss06 مدّ النهايات، وss07 الكاف الممدودة. (وss08 في Lyon هو الميم البديلة لا المدّ) */
 h1,h2,h3,h4{font-weight:900;line-height:1.15;margin:0;text-wrap:balance}
 button,input{font:inherit;cursor:pointer}input{cursor:text}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
 [hidden]{display:none!important}
