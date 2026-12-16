@@ -332,8 +332,10 @@ body.buzz[data-side="a"] { --T: var(--A); } body.buzz[data-side="b"] { --T: var(
 
 /* ===== واجهة المقدّم الجديدة (٢٠٢٦-١٢-١٦) ===== */
 .h-top { height: 64px; }
-.tname { display: flex; flex-direction: column; line-height: 1.25; }
-.tname b { font-weight: 900; font-size: 18px; } .tname span { font-size: 13px; opacity: .7; font-weight: 500; }
+.tname { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 14px; padding: 4px; gap: 4px; }
+.tname button { border: 0; background: none; color: #fff; border-radius: 10px; padding: 3px 14px 6px; display: flex; flex-direction: column; line-height: 1.25; opacity: .7; }
+.tname button.on { background: #fff; color: var(--navy); opacity: 1; }
+.tname b { font-weight: 900; font-size: 16px; } .tname span { font-size: 12px; font-weight: 500; }
 .connpill { border: 0; display: inline-flex; gap: 12px; align-items: center; background: rgba(255,255,255,.1); color: #fff; border-radius: 999px; padding: 6px 14px 9px; font-weight: 700; font-size: 14px; }
 .connpill span { display: inline-flex; align-items: center; gap: 6px; opacity: .8; }
 .connpill i { width: 10px; height: 10px; border-radius: 50%; background: #e0574a; box-shadow: 0 0 0 0 rgba(224,87,74,.6); animation: cpulse 1.6s infinite; }
@@ -3523,7 +3525,8 @@ function runHost() {
     CUR_N = present().length;
     if (!VIEWS[view]) view = 'setup';
     if (view !== 'settings' && view !== 'bank') lastMainView = view;
-    $('#tname').innerHTML = `<b>${esc(tour().name)}</b><span>${esc(tour().day)}</span>`;
+    $('#tname').innerHTML = S.tours.map((t, i) => `<button class="${i === S.active ? 'on' : ''}" data-i="${i}"><b>${esc(t.name)}</b><span>${esc(t.day)}</span></button>`).join('');
+    $$('#tname button').forEach((b) => b.onclick = () => { if (+b.dataset.i === S.active) return; if (S.match) return toast('أنهِ المواجهة الجارية أوّلًا'); S.active = +b.dataset.i; S.screen = 'title'; S.anim = null; commit(); });
     const cur = stepOf(view), ci = STEPS.findIndex(([k]) => k === cur);
     const done = { setup: allConn(), teams: !!tour().rounds, bracket: !!tour().champion, podium: false };
     $('#steps').innerHTML = STEPS.map(([k, l], i) => `<button class="st ${k === cur ? 'on' : ''} ${done[k] && k !== cur ? 'done' : ''}" data-k="${k}"><span class="n">${done[k] && k !== cur ? '✓' : i + 1}</span>${l}</button>${i < STEPS.length - 1 ? '<span class="ln"></span>' : ''}`).join('');
