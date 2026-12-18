@@ -3224,7 +3224,7 @@ function runDisplay() {
 
   let key = '', cur = null;
   function onState() {
-    { const pb = document.getElementById('pausebar'); if (pb) { pb.style.display = S.pause && S.pause.length ? 'flex' : 'none'; pb.querySelector('span').textContent = S.pause && S.pause.length ? 'بانتظار: ' + S.pause.join('، ') : ''; } }
+    { const pb = document.getElementById('pausebar'); if (pb) { pb.style.display = S.pause && S.pause.length && (S.screen === 'toss' || S.screen === 'board') ? 'flex' : 'none'; pb.querySelector('span').textContent = S.pause && S.pause.length ? 'بانتظار: ' + S.pause.join('، ') : ''; } }
     try { CUR_N = T(S).teams.filter((x) => !x.absent).length; } catch (e) {}
     const k = screenKey(S);
     if (k !== key) { key = k; stage.innerHTML = bgSVG(); cur = SCREENS[S.screen] || SCREENS.title; cur.build(stage, S); stage.insertAdjacentHTML('beforeend', `<div class="bybadge by-${S.screen}"><span>تنظيم وبرمجة</span><img src="${AS.adeeb}"></div>`); }
@@ -4013,7 +4013,7 @@ function runSolo() {
   const snap = () => { hist.push(JSON.stringify(G.m)); if (hist.length > 40) hist.shift(); };
 
   // حالةٌ بصيغة نسخة الفعاليات كي تُرسم بشاشاتها نفسها
-  const asS = () => ({ v: 1, active: 0, tours: [{ name: 'المباراة', day: '', teams: [{ id: 'A', alias: NM('a'), club: 'الفريق الأحمر' }, { id: 'B', alias: NM('b'), club: 'الفريق الأخضر' }], rounds: [[{ a: 'A', b: 'B', w: null }]], used: {} }],
+  const asS = () => ({ v: 1, active: 0, tours: [{ name: 'المباراة', day: '', teams: [{ id: 'A', alias: NM('a'), club: (G.names && (G.names.a || '').trim()) ? 'الفريق الأحمر' : '' }, { id: 'B', alias: NM('b'), club: (G.names && (G.names.b || '').trim()) ? 'الفريق الأخضر' : '' }], rounds: [[{ a: 'A', b: 'B', w: null }]], used: {} }],
     screen: G.screen, anim: G.anim, match: G.m ? Object.assign({}, G.m, { a: 'A', b: 'B', r: 0, m: 0 }) : null, timerSec: G.timer, autoTimer: true, sound: G.sound });
 
   function pick(letter, exclude) {
