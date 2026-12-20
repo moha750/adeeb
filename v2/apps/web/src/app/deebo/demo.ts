@@ -17,7 +17,12 @@ export async function demoTalk(firstName: string | null): Promise<ShownTurn[]> {
   const [up, past, news, shelf, org] = await Promise.all([
     getPublicActivities(), getPastActivities(2), getPublicNews(), getShelf(), getPublicOrg().then((r) => r.data),
   ]);
-  const events = (up.filter((a) => !a.past && !a.cancelled).length ? up.filter((a) => !a.past && !a.cancelled) : past).slice(0, 2);
+  const upcoming = up.filter((a) => !a.past && !a.cancelled);
+  /* القادمةُ إن كانت، وإلّا آخرُ ما أُقيم — **والكلامُ يتبع ما في البطاقات** (المراجعة ١١-٢٤): كان يقول «تقدر تحجز مقعدك» فوق بطاقتين
+     تقولان «انتهت». ولا يكرّر الكلامُ ما في البطاقة (الاسمُ والتاريخ فيها) */
+  const events = (upcoming.length ? upcoming : past).slice(0, 2);
+  const soon = upcoming.length > 0;
+  const bookable = events.some((a) => !a.past && !a.full && !a.closed);
   const eventCards: DeeboCard[] = events.map((a) => ({
     kind: "event", id: a.id, title: a.name, startsAt: a.date, dateLabel: a.dateLabel, timeLabel: a.timeLabel || undefined, place: a.location ?? undefined,
     image: a.cover ?? undefined, href: `/activities/${a.id}`, past: a.past, full: a.full,
@@ -43,7 +48,13 @@ export async function demoTalk(firstName: string | null): Promise<ShownTurn[]> {
   const hi = firstName ? `يا ${firstName}` : "";
   return [
     { role: "user", content: "وش عندكم من فعاليّات قريبة؟" },
-    { role: "assistant", content: `أبشر${hi ? ` ${hi}` : ""}! هذي ${events.length > 1 ? "أقرب فعاليّتين" : "أقرب فعاليّة"} عندنا:\n\n- **${events[0]?.name ?? "—"}**${events[0] ? `، ${events[0].dateLabel}` : ""}\n${events[1] ? `- **${events[1].name}**، ${events[1].dateLabel}\n` : ""}\nوتقدر تحجز مقعدك من البطاقة نفسها.`, cards: eventCards },
+    {
+      role: "assistant",
+      content: soon
+        ? `أبشر${hi ? ` ${hi}` : ""}! هذي ${events.length > 1 ? "أقرب فعاليّتين" : "أقرب فعاليّة"} عندنا${bookable ? "، واحجز مقعدك من البطاقة نفسها" : ""}.`
+        : `ما عندنا فعاليّات قادمة الحين${hi ? ` ${hi}` : ""}، وهذي ${events.length > 1 ? "آخر فعاليّتين" : "آخر فعاليّة"} سوّيناها.`,
+      cards: eventCards,
+    },
     { role: "user", content: "طيب مين يقود النادي؟" },
     { role: "assistant", content: `أدِيب يقوده مجلسان: **المجلس الإداريّ** يرسم الطريق، و**الإدارة التنفيذيّة** تمشي فيه كلّ يوم. وهذولا رئيساهما، وتلقى الهيكلة كاملةً في صفحتها.`, cards: people },
     { role: "user", content: "وش آخر شي صار عندكم؟ وعطني شي أقرأه" },
