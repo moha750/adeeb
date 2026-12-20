@@ -45,6 +45,8 @@ export type CertificateTarget = {
   ended: boolean;
   positionTitle: string | null;
   joinedDate: string | null;
+  /** يومُ خروجه إن انتهت عضويّتُه (بتوقيت الرياض): نهايةُ فترته المقترحة (محمد ٢٠٢٦-١٢-٢٠) */
+  endedDate: string | null;
   issuedCount: number;
 };
 
@@ -118,6 +120,14 @@ export async function getCertificates(): Promise<CertificatesData> {
     mayManage: r.may_manage,
   }));
 
+  // يومُ خروج الأعضاء السابقين — من سجلّهم، مقيَّدًا بمن في القائمة وحدهم
+  const endedIds = ((tRes.data ?? []) as RawTarget[]).filter((t) => t.account_status !== "active").map((t) => t.user_id);
+  const { data: ends } = endedIds.length
+    ? await sb.from("profiles").select("id, terminated_at").in("id", endedIds)
+    : { data: [] as { id: string; terminated_at: string | null }[] };
+  const riyadhDay = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  const endedOf = new Map(((ends ?? []) as { id: string; terminated_at: string | null }[]).map((e) => [e.id, e.terminated_at ? riyadhDay(e.terminated_at) : null]));
+
   const targets: CertificateTarget[] = ((tRes.data ?? []) as RawTarget[]).map((t) => ({
     id: t.user_id,
     name: t.name,
@@ -128,6 +138,7 @@ export async function getCertificates(): Promise<CertificatesData> {
     ended: t.account_status !== "active",
     positionTitle: t.position_title,
     joinedDate: t.joined_date,
+    endedDate: endedOf.get(t.user_id) ?? null,
     issuedCount: t.issued_count,
   }));
 

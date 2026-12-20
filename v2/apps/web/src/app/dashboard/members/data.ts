@@ -44,6 +44,8 @@ export type MemberRow = {
   /** فئةُ سبب الخروج (`termination_kind`) — لا تخلو لعضويّةٍ منتهية، ويحرس ذلك قيدُ القاعدة. */
   endKind: TerminationKind | null;
   endDate: string;
+  /** يومُ الخروج خامًا بتوقيت الرياض (YYYY-MM-DD): نهايةُ فترة شهادة الخبرة المقترحة (٢٠٢٦-١٢-٢٠) */
+  endRaw?: string | null;
   endAgo: string; // مدّة نسبيّة منذ الإنهاء («منذ ٣ أشهر»)
   /**
    * من أنهى العضوية — نصًّا معروضًا: الاسم، ويُلحَق به «· بحدّ الإنذارات» حين كان السحبُ آليًّا.
@@ -276,6 +278,7 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
       endReason: p.termination_reason ?? null,
       endKind: (p.termination_kind as TerminationKind | null) ?? null,
       endDate: fmtDateOnly(p.terminated_at ? String(p.terminated_at).slice(0, 10) : null),
+      endRaw: p.terminated_at ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(String(p.terminated_at))) : null,
       endAgo: agoPhrase(p.terminated_at ?? null),
       // «بحدّ الإنذارات» تُقال مع الاسم لا بدلًا منه: صاحبُه أصدر الإنذار الثالث، والسحبُ بعده
       // حكمُ اللائحة لا قرارُه — فنسبتُه إليه وحده تُحمّله ما لم يفعل.

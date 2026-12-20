@@ -634,6 +634,7 @@ export function useMemberDialogs({ moveTargets = [], warningLimit = 3, confirm: 
             ended: certifying.status !== "active",
             positionTitle: certifying.certPosition,
             joinedDate: certifying.joinedRaw || null,
+            endedDate: certifying.endRaw ?? null,
             issuedCount: certifying.certCount,
           }]}
           onClose={() => { setCertifying(null); router.refresh(); }}
