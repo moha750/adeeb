@@ -52,7 +52,7 @@ type BtnVariant = "fill" | "inverse" | "inverse-quiet" | "line" | "soft" | "quie
  *  `busy`: الفعلُ يجري — دوّارةٌ مكانَ الرمز (أو قبل الاسم إن لم يكن له رمز)، والنقرُ لا يُكرَّر.
  *  `held`: موقوفٌ مؤقّتًا (إلغاءُ نافذةٍ يجري فعلُها). **وكلاهما `aria-disabled` لا `disabled`**: الزرُّ المعطَّل يُسقط التركيزَ
  *  إلى أوّل الصفحة، فيخرج من النافذة المفتوحة ولا يعود (المراجعة المستقلّة). */
-type BtnBase = { variant?: BtnVariant; size?: "sm"; icon?: ReactNode; iconEnd?: boolean; children: ReactNode; done?: boolean; first?: boolean; busy?: boolean; held?: boolean;
+type BtnBase = { variant?: BtnVariant; size?: "sm" | "lg"; icon?: ReactNode; iconEnd?: boolean; children: ReactNode; done?: boolean; first?: boolean; busy?: boolean; held?: boolean;
   /** رابطٌ خارج الموقع (الخريطة): يُفتح في تبويبٍ جديد كما كان الرابطُ في الصفحات القديمة */
   external?: boolean;
   /**
@@ -70,13 +70,23 @@ type BtnProps = BtnBase &
  * فتح المحرّر، عرض النتائج) فلا يحتاج ختمًا، والثانويُّ الصندوقُ الأبيضُ الذي لا لونَ فيه **فيحمل ختمًا من اللوح** في مربّع
  * أيقونته (إلغاء النشر، تحرير، مسح الكلّ). فلا يتنافس مربّعان في قاعٍ واحد، والرتبةُ ظاهرة: اللوحُ ثمّ الختمُ ثمّ «المزيد».
  */
-const btnClass = (v: BtnVariant, size?: "sm", end?: boolean) => `ad-btn ad-btn-${v}${size ? " ad-btn-sm" : ""}${end ? " ad-btn-end" : ""}`;
+const btnClass = (v: BtnVariant, size?: "sm" | "lg", end?: boolean) => `ad-btn ad-btn-${v}${size ? ` ad-btn-${size}` : ""}${end ? " ad-btn-end" : ""}`;
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `plain` علامةٌ للحارس لا للرسم، فتُنزع من الخصائص
 export function AdButton({ variant = "line", size, icon, iconEnd, children, done, first, busy, held, external, plain: _plain, pressed, ...rest }: BtnProps) {
   if ("href" in rest && rest.href && external) {
     return (
       <a href={rest.href} target="_blank" rel="noopener noreferrer" className={btnClass(variant, size, iconEnd)}>
+        {!iconEnd && icon}
+        {children}
+        {iconEnd && icon}
+      </a>
+    );
+  }
+  // علامةٌ في الصفحة نفسِها رابطٌ عاديّ لا `Link`: الموجِّهُ يقفز إليها قفزًا، والانزلاقُ يتولّاه `SmoothScroll` (١١-٢٤)
+  if ("href" in rest && rest.href?.startsWith("#")) {
+    return (
+      <a href={rest.href} className={btnClass(variant, size, iconEnd)} data-done={done || undefined}>
         {!iconEnd && icon}
         {children}
         {iconEnd && icon}
@@ -365,6 +375,8 @@ export type AdFilter = {
   /** `chip`: اسمُ الخيار مختارًا حين لا يقول نفسَه خارج مجموعته («نعم» ← «أحضرت؟: نعم») */
   options: { value: string; label: string; group?: string; chip?: string; groupIcon?: ReactNode }[];
   onChange: (v: string) => void;
+  /** اسمُ الخيار الأوّل بدل «الكلّ» حين لا يعني الفراغُ كلَّ شيء (`FilterDef.unset` في `collection.tsx`) */
+  allLabel?: string;
 };
 
 export function AdTools({
@@ -589,14 +601,14 @@ export function AdFilterMenu({ f, onOpen, field }: { f: AdFilter; onOpen?: (open
         className="ad-filter-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${f.label}: ${chosen ? chosen.chip ?? chosen.label : "الكلّ"}`}
+        aria-label={`${f.label}: ${chosen ? chosen.chip ?? chosen.label : f.allLabel ?? "الكلّ"}`}
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); setOpen(true); } }}
       >
         {/* فارغًا باسمه وحده («الجهة ▾»)، ومختارًا باسمه خافتًا ثمّ قيمتِه («الجهة لجنة التأليف ✕») — الشريطُ ملخّصُ ما صُفّي،
             وبعضُ القيم لا تقول مرشّحَها وحدها («للجميع»، «نشط») (محمد ٢٠٢٦-١٠-٣١) */}
         {field ? (
-          <b className="ad-filter-v" title={chosen?.chip ?? chosen?.label}>{chosen ? chosen.chip ?? chosen.label : "الكلّ"}</b>
+          <b className="ad-filter-v" title={chosen?.chip ?? chosen?.label}>{chosen ? chosen.chip ?? chosen.label : f.allLabel ?? "الكلّ"}</b>
         ) : (
           <>
             <span className="ad-filter-l">{f.label}</span>
@@ -620,7 +632,7 @@ export function AdFilterMenu({ f, onOpen, field }: { f: AdFilter; onOpen?: (open
         anchorRef={wrap}
         matchWidth={field}
         label={f.label}
-        options={[{ value: "", label: "الكلّ", apart: true }, ...f.options]}
+        options={[{ value: "", label: f.allLabel ?? "الكلّ", apart: true }, ...f.options]}
         value={f.value ?? ""}
         onChoose={choose}
         onDismiss={(reason) => {
@@ -701,7 +713,7 @@ function AdFilterPanel({ filters }: { filters: AdFilter[] }) {
               <AdFilterMenu f={f} field onOpen={(o) => { inner.current = o; }} />
             ) : (
             <div className="ad-fpanel-opts">
-              <button type="button" className="ad-fopt" aria-pressed={!f.value} onClick={() => f.onChange("")}>الكلّ</button>
+              <button type="button" className="ad-fopt" aria-pressed={!f.value} onClick={() => f.onChange("")}>{f.allLabel ?? "الكلّ"}</button>
               {groupOptions(f.options).map((g, gi) => (
                 <span key={g.group ?? gi} className="ad-fpanel-grp">
                   {g.group && <span className="ad-fpanel-g">{g.group}</span>}

@@ -10,11 +10,13 @@
  * إيصالًا بما أُرسل، وبإغلاقها يكون السطرُ «قيّمت» أمام عينك. ورُدّ «ألف»: كلُّ مقيَّمٍ قسمٌ تنفتح ورقتُه في جسمه — «تنفتح قائمةٌ طويلة فتحسّ الصفحةَ تضيع منك».
  * والمقياسُ **المبدّلُ نفسُه** (`.ad-switch`) خمسةَ أجزاءٍ برقمٍ فوق كلمته (كلماتُ اللائحة م٦/1 حرفًا)، والحقولُ حقولُ قالب النماذج.
  */
+import { SayItem } from "../say";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Modal, Textarea } from "@adeeb/design-system";
 import { ChatCircleText, Compass, Lightbulb, NotePencil, PaperPlaneTilt, Scales, StarHalf, ThumbsUp, UsersThree } from "@phosphor-icons/react";
 import { Check, DuotoneZone, Eye, PencilSimple, Star } from "@/app/_components/glyphs";
 import { useDraft } from "@/lib/useDraft";
+import { ITEM_ICON } from "@/app/dashboard/evaluation/itemIcons";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import type { MyBallot } from "@/app/dashboard/evaluation/actions";
 import type { SheetRow } from "@/app/dashboard/evaluation/data";
@@ -91,7 +93,8 @@ function SheetBody({ sheet, s }: { sheet: SheetRow; s: SheetState }) {
             // على صبغة الخطر، **وجملتُه تحت المقياس** كما يقع الخطأُ تحت البئر — لا لونٌ وحده لا يقول ما الناقص
             <li key={it.key} className="ad-rate-q" data-state={v !== null ? "done" : bad ? "bad" : undefined} ref={setRef(i)}>
               <div className="ad-rate-qh">
-                <span className="ad-rate-n" aria-hidden>{v !== null ? <Check /> : <span className="lat">{i + 1}</span>}</span>
+                {/* رمزُ المعيار على المربّع المصبوغ (محمد ٢٠٢٦-١١-٢٧: «ضعها بالأيقونات نفسها»): الرمزُ نفسُه في «نتيجتي»، فيعرف القائدُ البندَ به من شهرٍ إلى شهر، وعلامةٌ إذا أُجيب */}
+                <span className="ad-rate-n" aria-hidden>{v !== null ? <Check /> : (ITEM_ICON[it.key] ?? <span className="lat">{i + 1}</span>)}</span>
                 <span className="ad-rate-qt"><b id={id}>{it.label}</b><span>{it.hint}</span></span>
               </div>
               <div className="ad-switch ad-rate-scale" role="radiogroup" aria-labelledby={id} aria-invalid={bad || undefined} aria-describedby={bad ? `${id}-err` : undefined}>
@@ -102,7 +105,7 @@ function SheetBody({ sheet, s }: { sheet: SheetRow; s: SheetState }) {
                   </button>
                 ))}
               </div>
-              {bad ? <p className="ad-rate-err" id={`${id}-err`}>اختر درجةً لهذا البند</p> : null}
+              {bad ? <p className="ad-rate-err" id={`${id}-err`}>اختر درجةً لهذا المعيار</p> : null}
             </li>
           );
         })}
@@ -118,22 +121,7 @@ function SheetBody({ sheet, s }: { sheet: SheetRow; s: SheetState }) {
   );
 }
 
-/**
- * **السؤالُ وجوابُه** (`SayItem`، محمد ٢٠٢٦-١١-٢٠: «جيم بأيقونة»): الإجابةُ **بندٌ في قائمة البنود نفسِها** لا قطعةٌ تحتها — رمزُها على المربّع
- * المصبوغ، والسؤالُ عنوانُها، والجوابُ تحته، والفارغُ «لم تكتب شيئًا» خافتًا. اعتُمد بعد اثني عشر شكلًا رُدّت: النصُّ السائب، والفقاعة،
- * وخطُّ الاقتباس، والشريطُ المضاء، وعلامةُ الاقتباس، والورقة، والمنقوش، ولسانُ اللوح، والمعلَّقُ المصبوغ، ثمّ من البحث «سطرُ الملخّص»
- * (GOV.UK) و«كلامُك أوّلًا» (Typeform)، و«امتدادُ البنود» بلا رمز. والرمزان: الإبهامُ لما يستمرّ، والمصباحُ لما يتغيّر (اقتراحٌ لا عيب).
- */
-function SayItem({ q, a, icon }: { q: string; a: string | null; icon: ReactNode }) {
-  // الفارغُ قد يأتي نصًّا خاليًا لا `null` (حقلٌ لُمس ثمّ مُسح)، فالحكمُ على ما بعد التشذيب
-  const said = a?.trim() ? a.trim() : null;
-  return (
-    <li className="ad-rate-v ad-rate-say" data-empty={said ? undefined : ""}>
-      <span className="ad-rate-say-ic" aria-hidden>{icon}</span>
-      <span className="ad-rate-qt"><b>{q}</b><span className="ad-rate-say-a">{said ?? "لم تكتب شيئًا"}</span></span>
-    </li>
-  );
-}
+// **السؤالُ وجوابُه** (`SayItem`) صار قطعةً مشتركة في `_ad/say.tsx` (محمد ٢٠٢٦-١٢-٠٤)، ومنها يُقرأ هنا وفي المهامّ.
 
 /** الورقةُ في نافذةٍ باسم صاحبها، والإرسالُ في تذييلها، ثمّ تُغلق. */
 function WindowSheet({ sheet, onSubmit, onSent, onClose, draftKey }: { sheet: SheetRow; onSubmit: SubmitFn; onSent: () => void; onClose: () => void; draftKey: string | null }) {
@@ -165,6 +153,7 @@ export function BallotList({ part, ballot: b }: { part: SheetRow["part"]; ballot
         const v = b.scores[i] as 1 | 2 | 3 | 4 | 5;
         return (
           <li key={it.key} className="ad-rate-v">
+            {ITEM_ICON[it.key] ? <span className="ad-line-ic" aria-hidden>{ITEM_ICON[it.key]}</span> : null}
             <span className="ad-rate-qt"><b>{it.label}</b><span>{it.hint}</span></span>
             {/* الكلمةُ وحدها تحت الدرجات: الرقمُ يكرّر ما يقوله عددُ الممتلئ (محمد ٢٠٢٦-١١-٢٠)، ويبقى لقارئ الشاشة في وسمها */}
             <AdStepsBar steps={{ now: v, max: 5, label: SCALE_LABELS[v] }} />

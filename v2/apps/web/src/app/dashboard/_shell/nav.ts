@@ -48,11 +48,15 @@ export const NAV: NavGroup[] = [
       // «مهامّي» — ما كُلِّفتَ به. وموضعُها في صدر «أنت» لا في «العضوية»: المهمّةُ شأنُ صاحبها
       // أوّلًا، ويراها القائدُ فيها لجنتَه كما يرى «لجنتي» كشفَها. بندٌ واحدٌ لوجهين.
       { label: "مهامّي", icon: "tasks", href: "/dashboard/tasks" },
+      // «التقارير» جارةُ «مهامّي» (٢٠٢٦-١٢-٠٤): التقريرُ المطلوبُ مهمّةٌ عند صاحبه، يُصمَّم ويُرسل من غرفته. لا يراه إلّا من يُسند المهامّ
+      { label: "التقارير", icon: "doc", href: "/dashboard/reports" },
       // **عِرفان** (٢٠٢٦-١٠-١٧) — رسائلُ الشكر: ما وصلك وما كتبت. في صدر «أنت» لأنّه بريدُ صاحبه،
       // وقفلُه قفلُ «مهامّي» (للعضو وحده، بقرار المالك: لا متطوّعَ ولا صديق).
       { label: "عِرفان", icon: "irfan", href: "/dashboard/irfan" },
       // بندٌ لا يراه إلّا حاملُ مفتاحه (`navFor` ينخُل بالقدرات): رئيسُ أدِيب
       { label: "إشراف عِرفان", icon: "irfan", href: "/dashboard/irfan/oversight" },
+      // **رفة** (صورةُ الأسبوع، ٢٠٢٦-١٢-٠٤، مقترح): ترسل صورتَك باسمك، في صدر «أنت» لأنّها مشاركتُك. ورمزُها «الصور» حتى يُضاف رمزُ كاميرا
+      { label: "رفة", icon: "images", href: "/dashboard/rafa" },
       { label: "إدارتي", icon: "unit", href: "/dashboard/unit", seat: "unit" },
       { label: "قسمي", icon: "dept", href: "/dashboard/department", seat: "department" },
       { label: "لجنتي", icon: "users", href: "/dashboard/committee", seat: "committee" },
@@ -93,6 +97,8 @@ export const NAV: NavGroup[] = [
     head: "الرؤية",
     items: [
       { label: "متابعة الرؤية", icon: "vision", href: "/dashboard/vision" },
+      // «الرؤى» (محمد ٢٠٢٦-١١-٢٣): إعدادُ الرؤية القادمة وأرشيفُ ما مضى، لمن يُعدّها وحده (`draft_vision`: الضمانُ والجودة والرئيسان)
+      { label: "الرؤى", icon: "visions", href: "/dashboard/vision/plans" },
     ],
   },
   {
@@ -158,6 +164,8 @@ export const NAV: NavGroup[] = [
       // إخوتها: هي محتوى الصفحة الرئيسية كالأعمال والإحصاءات، لا أداةٌ ولا نظام.
       { label: "اللوحة الإعلانية", icon: "announce", href: "/dashboard/website/announcements" },
       { label: "الأخبار", icon: "news", href: "/dashboard/news" },
+      // «إدارة رفة» جارُ «الأخبار»: اختيارُ صورة الأسبوع ومنشورُها نشرٌ كالأخبار
+      { label: "إدارة رفة", icon: "images", href: "/dashboard/rafa/pick" },
       { label: "المكتبة", icon: "book", href: "/dashboard/library" },
       { label: "أنظمة أدِيب", icon: "regs", href: "/dashboard/regulations" },
       // **البيانات** جارُ «أنظمة أدِيب»: كلاهما صوتُ النادي الرسميّ، هذا قانونُه وذاك قراراتُه (٢٠٢٦-١٠-٢٣).

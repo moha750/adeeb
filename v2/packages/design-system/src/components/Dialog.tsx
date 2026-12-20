@@ -14,6 +14,10 @@ const FOCUSABLE =
   'a[href],area[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 // قفل تمرير الخلفية بعدّاد مرجعيّ (نوافذ متراكبة آمنة)
+// ويُعلَن القفلُ على الجذر (`html[data-scroll-locked]`) لمنعِّم الموقع (`SmoothScroll`): طبقةُ Lenis تحرّك الصفحةَ بيدها فلا يوقفها
+// `overflow` الجسم، فكانت العجلةُ فوق رأس النافذة أو عند آخر جسمها تحرّك الصفحةَ خلفها (محمد ٢٠٢٦-١١-٢٢: «هذا مزعج»).
+// فهو يسمع السمةَ ويقف ما دامت قائمة، وجسمُ النافذة يبقى يُمرَّر بنفسه.
+const SCROLL_LOCK_ATTR = "data-scroll-locked";
 let lockCount = 0;
 let prevOverflow = "";
 function lockScroll() {
@@ -21,13 +25,17 @@ function lockScroll() {
   if (lockCount === 0) {
     prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.setAttribute(SCROLL_LOCK_ATTR, "");
   }
   lockCount += 1;
 }
 function unlockScroll() {
   if (typeof document === "undefined") return;
   lockCount = Math.max(0, lockCount - 1);
-  if (lockCount === 0) document.body.style.overflow = prevOverflow;
+  if (lockCount === 0) {
+    document.body.style.overflow = prevOverflow;
+    document.documentElement.removeAttribute(SCROLL_LOCK_ATTR);
+  }
 }
 
 type DialogProps = {
@@ -125,7 +133,8 @@ export function Dialog({
         // **ما انفتح داخل النافذة يُغلق أوّلًا** (٢٠٢٦-١١-١٣): قائمةُ حقلٍ مفتوحةٌ (`aria-expanded`) تأخذ Escape لنفسها، وكانت النافذةُ
         // تلتقطه قبلها (الالتقاطُ على الوثيقة) فتُغلَق كلُّها ويضيع ما كُتب فيها
         // وكذا ما انفتح من النافذة في طبقةٍ فوقها (`.apop`، كتقويم الهويّة ٢٠٢٦-١١-٢٠): التركيزُ فيه خارجَ الصندوق، فيُغلقه Escape وحده
-        if ((e.target as Element | null)?.closest?.('[aria-expanded="true"], .apop')) return;
+        // وما يقول إنّه يأخذ Escape لنفسه (`data-holds-esc`: «تغيير» في منتقي الأشخاص يُتراجَع عنه به، ٢٠٢٦-١١-٢٢)
+        if ((e.target as Element | null)?.closest?.('[aria-expanded="true"], .apop, [data-holds-esc]')) return;
         // نبتلعه في الحالين — حتى في الانشغال — كي لا يلتقطه حوارٌ أعلى فيُغلق بدلًا منّا
         e.stopPropagation();
         if (!busy) onClose();

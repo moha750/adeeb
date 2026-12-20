@@ -17,7 +17,10 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { Modal, matchesSearch } from "@adeeb/design-system";
-import { CalendarBlank, ChartLineUp, ChatCenteredDots, ChatCenteredText, ClockCountdown, Hash, ListBullets, ListChecks, Percent, Sliders, Table } from "@phosphor-icons/react";
+import {
+  CalendarBlank, ChartLineUp, ChatCenteredDots, ChatCenteredText, ClockCountdown, Hash, Image as ImageIcon, ListBullets, ListChecks, ListNumbers,
+  Paperclip, Percent, SealCheck, Sliders, Table,
+} from "@phosphor-icons/react";
 import { CaretLeft, CheckCircle, DownloadSimple, Eye, MagnifyingGlass, PencilSimple, Star } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { downloadBlob } from "@/lib/download";
@@ -117,10 +120,15 @@ const who = (r: ResponseRow) => r.name ?? "مجهول";
 /** الخياراتُ المتعدّدةُ منسوقةٌ بفاصلةٍ عربيّة (`results-data.ts`)، فيُفرَد الجوابُ قبل المقارنة */
 const chose = (r: ResponseRow, p: NonNullable<Pick>) => {
   const a = r.answers[p.qid] ?? "";
-  return p.label ? a.split("، ").includes(p.label) : a.trim() !== "";
+  if (!p.label) return a.trim() !== "";
+  // «أخرى» تُكتب «أخرى: ما كتبه» (`results-data.ts`)، و«وافق» جوابُ الموافقة و«لم يوافق» غيابُه
+  if (p.label === "لم يوافق") return a.trim() === "";
+  return a.split("، ").some((x) => x === p.label || (p.label === "أخرى" && x.startsWith("أخرى: ")));
 };
 /** البحثُ بأيّ جواب (اسم، جوال، تخصّص) لا بالاسم وحده */
 const hit = (r: ResponseRow, q: string) => matchesSearch(q, who(r), r.date, ...Object.values(r.answers));
+/** اسمُ ملفٍّ معزولُ الاتّجاه: «عمل-1.pdf» لا تقلبه عربيّةُ السطر إلى «pdf.1-عمل» */
+const isolate = (name: string) => `\u2068${name}\u2069`;
 const pct = (v: number, total: number) => (total ? Math.round((v / total) * 100) : 0);
 
 function partsOf(q: QuestionAgg): { label: string; value: number; retired?: boolean }[] {
@@ -135,6 +143,7 @@ function partsOf(q: QuestionAgg): { label: string; value: number; retired?: bool
     return out;
   }
   if (q.kind === "boolean") return [{ label: "نعم", value: q.yes }, { label: "لا", value: q.no }];
+  if (q.kind === "consent") return [{ label: "وافق", value: q.yes }, { label: "لم يوافق", value: q.no }];
   if (q.kind === "number") return q.dist.map((d) => ({ label: String(d.value), value: d.count }));
   return [];
 }
@@ -175,6 +184,11 @@ function Pulse({ agg, responses, serverNow, devices }: { agg: SurveyAggregates; 
  */
 function typeIcon(t: string): ReactNode {
   if (t === "multiple_choice") return <ListChecks />;
+  if (t === "ranking") return <ListNumbers />;
+  if (t === "rating_group") return <Star />;
+  if (t === "image_choice") return <ImageIcon />;
+  if (t === "consent") return <SealCheck />;
+  if (t === "file_upload") return <Paperclip />;
   if (t === "yes_no") return <CheckCircle />;
   if (t === "rating_stars") return <Star />;
   if (t === "linear_scale") return <Sliders />;
@@ -248,8 +262,16 @@ function Summary({ agg, responses, openResponse, onPick, onData, onComments }: {
                         onClick={() => openResponse(r)} act={{ icon: <CaretLeft />, text: "فتح", label: "المشاركة كاملة" }} />
                     ))}
                   </ul>
+                ) : q.kind === "rank" ? (
+                  /* **الترتيبُ بمتوسّط الموضع** (١٢-٠٢): الخياراتُ مرتّبةٌ من الأعلى عند المجيبين، والشريطُ مقدارٌ لا حصّة (الأوّلُ أطولُها) */
+                  <AdBars share={false} total={q.size} label={q.text} unit={(v) => `متوسّط موضعه ${fmtNum(Math.round((q.size + 1 - v) * 10) / 10)}`}
+                    items={q.items.map((x) => ({ label: x.label, value: q.size + 1 - x.avg }))} />
+                ) : q.kind === "group" ? (
+                  /* **تقييمُ المجموعة بمتوسّط كلّ بند** (١٢-٠٢): البنودُ بترتيبها، والشريطُ متوسّطُها من أعلى المقياس */
+                  <AdBars share={false} total={q.scale.max} label={q.text} unit={(v) => (v ? `${fmtNum(v)} من ${q.scale.max}` : "لم يُقيَّم")}
+                    items={q.items.map((x) => ({ label: x.label, value: x.avg ?? 0 }))} />
                 ) : (
-                  <AdBars total={q.answered} unit={people} label={q.text} onPick={(label) => onPick({ qid: q.qid, label })}
+                  <AdBars total={q.kind === "consent" ? q.yes + q.no : q.answered} unit={people} label={q.text} onPick={(label) => onPick({ qid: q.qid, label })}
                     items={partsOf(q).map((x) => ({ ...x, muted: x.retired, note: x.retired ? "خيارٌ سابق" : undefined }))} />
                 )}
             </AdPanel>
@@ -304,8 +326,28 @@ function Data({ agg, rows, pick, setPick, open, onExport, q, setQ }: {
             on={pick ? `q${pick.qid}` : null}
             rows={shown.slice((pg - 1) * PAGE, pg * PAGE).map((r) => ({
               id: r.id,
-              head: <button type="button" className="ad-grid-open" data-anon={r.name ? undefined : ""} onClick={() => open(r)}>{who(r)}</button>,
-              cells: [r.date, fmtDur(r.seconds), r.device ? deviceName(r.device) : null, ...agg.questions.map((x) => r.answers[x.qid] || null)],
+              // **«فتح» ظاهرٌ بجانب الاسم** (محمد ٢٠٢٦-١٢-٠٢: «لم أفهم أنّ الضغط على الاسم يفتح النافذة»): الفعلُ زرٌّ باسمه وختمه، والاسمُ يبقى يفتحها لمن يعرف
+              head: (
+                <span className="ad-grid-who">
+                  <button type="button" className="ad-grid-open" data-anon={r.name ? undefined : ""} onClick={() => open(r)}>{who(r)}</button>
+                  <AdButton variant="line" size="sm" icon={<Eye />} onClick={() => open(r)} aria-label={`فتح مشاركة ${who(r)}`}>فتح</AdButton>
+                </span>
+              ),
+              cells: [r.date, fmtDur(r.seconds), r.device ? deviceName(r.device) : null, ...agg.questions.map((x) => {
+                // **المرفقاتُ أزرارُ تنزيلٍ في خانتها** (محمد ٢٠٢٦-١٢-٠٢): كلُّ ملفٍّ زرٌّ باسمه وختم التنزيل، والرابطُ موقَّعٌ لساعة
+                const files = x.kind === "files" ? r.files[x.qid] : undefined;
+                if (files?.length) {
+                  return (
+                    <span key={x.qid} className="ad-grid-files">
+                      {files.map((f, k) => (
+                        <AdButton key={k} variant="line" size="sm" icon={<DownloadSimple />} held={!f.url} aria-label={`تنزيل ${f.name}`}
+                          onClick={() => { if (f.url) window.open(f.url, "_blank", "noopener"); }}>{isolate(f.name)}</AdButton>
+                      ))}
+                    </span>
+                  );
+                }
+                return r.answers[x.qid] || null;
+              })],
             }))}
           />
           <AdPager page={pg} size={PAGE} total={shown.length} noun={RESP} onPage={setPage} />
@@ -409,7 +451,18 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
       >
         {detail ? (
           <ul className="ad-lines">
-            {agg.questions.map((q) => <AdLine key={q.qid} icon={<ListChecks />} k={q.text} v={detail.answers[q.qid] || "لم تُجَب"} tone={detail.answers[q.qid] ? undefined : "muted"} read />)}
+            {agg.questions.flatMap((q) => {
+              // **المرفقاتُ سطرٌ لكلّ ملف** باسمه وفعلِ «تنزيل» (رابطٌ موقَّعٌ لساعة: الدلوُ مغلق)
+              const files = detail.files[q.qid];
+              if (q.kind === "files" && files?.length) {
+                return files.map((f, k) => (
+                  <AdLine key={`${q.qid}-${k}`} icon={<Paperclip />} k={k ? undefined : q.text} v={isolate(f.name)} disabled={!f.url}
+                    onClick={f.url ? () => window.open(f.url!, "_blank", "noopener") : undefined}
+                    act={{ icon: <DownloadSimple />, text: "تنزيل", label: `تنزيل ${f.name}` }} />
+                ));
+              }
+              return [<AdLine key={q.qid} icon={<ListChecks />} k={q.text} v={detail.answers[q.qid] || "لم تُجَب"} tone={detail.answers[q.qid] ? undefined : "muted"} read />];
+            })}
           </ul>
         ) : null}
       </Modal>

@@ -22,13 +22,15 @@ import { PortalHome } from "./_portal/PortalHome";
  */
 export const metadata = { title: "بوّابة أدِيب" };
 
-export default async function PortalHomePage() {
+export default async function PortalHomePage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  const sp = await searchParams;
   const denied = await denyUnless("/dashboard");
   if (denied) return denied;
   const me = (await getCurrentAdmin())!;
 
   if (me.caps.includes("view_own_membership")) {
-    const { membership, error } = await getMyMembership();
+    // `?welcome=demo` على جهاز التطوير وحده: سطرُ «انضمامك» رابطٌ إلى تهنئةٍ وهميّة، ليُرى قبل أن يقع إهداء (٢٠٢٦-١٢-١٣)
+    const { membership, error } = await getMyMembership({ welcomePreview: sp.welcome === "demo", journeyPreview: sp.welcome === "journey-new" ? "new" : sp.welcome === "journey" });
     // على الهويّة الجديدة (٢٠٢٦-١١-١٤، «أنا موافق»): قالبُ «حسابي» — بطاقتُك في الجانب وأقسامُك سطور. وبلا عضويّةٍ مقروءة لوحُ الغرفة
     // وتنبيهُها، لا صفحةٌ فارغةٌ تحت عنوانها (كانت القديمةُ ترسم الرأسَ وحده حين لا خطأَ ولا عضويّة)
     if (membership && !error) return <MembershipRoom membership={membership} />;

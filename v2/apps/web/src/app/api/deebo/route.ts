@@ -24,7 +24,11 @@ import { createSentenceGuard, allowedNumbers } from "@/lib/deebo/guard";
 import { liveProvider, readableError, type ChatMessage } from "@/lib/deebo/providers";
 import { checkGate, clientIp, deeboService, visitorHash } from "@/lib/deebo/limits";
 import { loadDeeboViewer, viewerBriefing } from "@/lib/deebo/viewer";
+import { loadMyAccountBriefing } from "@/lib/deebo/myAccount";
 import { loadDeeboMind } from "@/lib/deebo/knowledgeSource";
+import { loadLiveKnowledge } from "@/lib/deebo/live";
+import { createCardMarkerExtractor } from "@/lib/deebo/cardMarkers";
+import { resolveCards } from "@/lib/deebo/cardSource";
 
 /** أطولُ سؤالٍ يُقبل. ما زاد إفراطٌ أو عبث، وكلاهما يُكلّف رموزًا بلا فائدة. */
 const MAX_QUESTION = 600;
@@ -161,13 +165,20 @@ export async function POST(req: Request) {
   const load = await loadDeeboMind(supabase);
   if (!load.ok) return fail(503, load.message);
 
+  // معرفةٌ حيّةٌ لا تُخزَّن (lib/deebo/live.ts: الهيكلة، الفعاليّات القادمة…) تُلحَق بمعرفته
+  // الثابتة هنا، وتعثُّرُها لا يُسقط الطلب — فقط يخلو الجوابُ من هذا الباب.
+  const liveFacts = await loadLiveKnowledge();
+  const knowledge = liveFacts.length
+    ? { ...load.mind.knowledge, facts: [...load.mind.knowledge.facts, ...liveFacts] }
+    : load.mind.knowledge;
+
   // صفةُ صاحب الجلسة (إن كان له حساب) — بإذن المالك ٢٠٢٦-٠٨-٢٠: الاسمُ الأوّل والصفة لا أكثر.
+  // وبياناتُه الخاصّة (حجوزاتُه، تطوّعُه، عضويّتُه) تُلحَق بجانبه — بمعرّف الجلسة نفسِه
+  // (lib/deebo/myAccount.ts، اتّفاقُ الجواب ١١-٢٤)، لا بمصدرٍ ثانٍ ولا بعميلٍ آخر.
   const viewer = userId ? await loadDeeboViewer(userId) : null;
-  const system = buildSystemPrompt(
-    load.mind.persona,
-    load.mind.knowledge,
-    viewer ? viewerBriefing(viewer) : null,
-  );
+  const myAccountBrief = userId ? await loadMyAccountBriefing(userId) : null;
+  const viewerBrief = [viewer ? viewerBriefing(viewer) : null, myAccountBrief].filter(Boolean).join("\n\n") || null;
+  const system = buildSystemPrompt(load.mind.persona, knowledge, viewerBrief);
 
   // ما يُسمح لديبو أن يذكره من أعداد: ما في معرفته، وما كتبه الزائر بنفسه.
   const guard = createSentenceGuard(allowedNumbers(system, question));
@@ -198,14 +209,18 @@ export async function POST(req: Request) {
         }
         controller.enqueue(line({ type: "meta", conversationId: convId }));
 
+        // علاماتُ البطاقات (`[[card:event-12]]`) تُستخرج من النثر **قبل** الحارس، فلا يرى
+        // الحارسُ قوسين لا معنى لهما ولا يصل القارئَ حرفٌ من صياغة العلامة (`cardMarkers.ts`).
+        const cardMarkers = createCardMarkerExtractor();
         let usage = { inputTokens: 0, outputTokens: 0, cachedTokens: 0 };
         for await (const ev of provider.stream(system, [
           ...history,
           { role: "user", content: question },
         ])) {
           if (ev.type === "text") {
+            const cleaned = cardMarkers.push(ev.text);
             // الحارسُ يبتلع القطع ولا يُخرج إلّا جملةً مكتملةً مفحوصة.
-            const safe = guard.push(ev.text);
+            const safe = cleaned ? guard.push(cleaned) : "";
             if (safe) {
               answer += safe;
               controller.enqueue(line({ type: "text", text: safe }));
@@ -215,11 +230,21 @@ export async function POST(req: Request) {
           }
         }
 
+        const tailCleaned = cardMarkers.end();
+        if (tailCleaned) guard.push(tailCleaned);
         const rest = guard.end();
         if (rest) {
           answer += rest;
           controller.enqueue(line({ type: "text", text: rest }));
         }
+
+        // البطاقاتُ بعد النصّ تمامًا (اتّفاقُ الجواب)، وثلاثٌ على الأكثر، وكلُّ حقلٍ فيها
+        // من القاعدة لا من النموذج (`resolveCards`): معرّفٌ لا يُحلّ يُسقَط بصمت.
+        if (cardMarkers.cardIds.length) {
+          const cards = await resolveCards(cardMarkers.cardIds);
+          for (const card of cards) controller.enqueue(line({ type: "card", card }));
+        }
+
         controller.enqueue(line({ type: "done" }));
 
         // السجلُّ بعد إغلاق البثّ: الزائر لا ينتظر كتابتَنا.

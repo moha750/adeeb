@@ -492,10 +492,15 @@ export async function endVolunteering(userId: string, reason: string): Promise<R
   return callRpc("end_volunteering", { p_user: userId, p_reason: reason }, ["/dashboard/volunteering/volunteers"]);
 }
 
-export async function grantMembership(userId: string, committeeId: number): Promise<Result> {
-  return callRpc(
-    "grant_membership_to_volunteer",
-    { p_user: userId, p_committee_id: committeeId },
-    ["/dashboard/volunteering/volunteers", "/dashboard/members/active", STRUCTURE_PATH],
-  );
+/** الإهداءُ يردّ رمزَ صفحة «مبروك قبولك» (`welcome`) لنافذة «تواصل / نسخ الرابط» (٢٠٢٦-١٢-١٣) */
+export async function grantMembership(userId: string, committeeId: number): Promise<Result & { welcome?: { token: string } }> {
+  const session = await createClient();
+  const { data: { user } } = await session.auth.getUser();
+  if (!user) return { ok: false, message: "انتهت جلستك. سجّل دخولك من جديد." };
+  const { data, error } = await session.rpc("grant_membership_to_volunteer", { p_user: userId, p_committee_id: committeeId });
+  if (error) return { ok: false, message: `تعذّر التنفيذ: ${error.message}` };
+  const res = (data ?? {}) as { ok?: boolean; message?: string; welcome?: { token?: string } };
+  if (res.ok) for (const p of ["/dashboard/volunteering/volunteers", "/dashboard/members/active", STRUCTURE_PATH]) revalidatePath(p);
+  const token = typeof res.welcome?.token === "string" ? res.welcome.token : null;
+  return { ok: res.ok === true, message: res.message ?? "تمّ.", ...(token ? { welcome: { token } } : {}) };
 }

@@ -1,5 +1,6 @@
 // مفردات نموذج إكمال السجلّ — مخطّط التحقّق (Zod) المطابق لقيود القاعدة حرفيًّا:
-// member_details (الدرجة · القاعدة الأكاديميّة الثنائيّة · معرّف التواصل) + profiles (الجوّال · الجنس).
+// member_details (الدرجة · القاعدة الأكاديميّة الثنائيّة · معرّف التواصل) + profiles (الاسم · الجوّال · الجنس).
+// والاسمُ حقلُه `full_name` لأنّه يُكتب في `profiles.full_name`، مكانِه الوحيد (اسمٌ واحد، ٢٠٢٦-١٢-٠٦).
 // يعتمد المصدر الواحد lib/membershipFields. يستورده النموذج العميليّ والفعل الخادميّ معًا.
 //
 // **لا كلمة مرور هنا ولا توكن**: الشاشة خلف جلسةٍ قائمة — من بلغها فقد أثبت هويّته بالدخول،
@@ -23,7 +24,7 @@ export const completeSchema = z
   .object({
     gender: z.string().refine((v) => GENDER_VALUES.includes(v), "اختر الجنس"),
     phone: z.string().trim().regex(PHONE_RE, PHONE_HINT),
-    full_name_triple: z.string().trim().min(5, "اكتب اسمك الثلاثيّ كاملًا")
+    full_name: z.string().trim().min(5, "اكتب اسمك الثلاثيّ كاملًا")
       .refine((v) => !arabicNameError(v), ARABIC_NAME_HINT),
     national_id: z.string().trim().regex(NATIONAL_ID_RE, NATIONAL_ID_HINT),
     birth_date: z.string().min(1, "تاريخ الميلاد مطلوب"),
@@ -67,7 +68,7 @@ export type CompleteInput = z.infer<typeof completeSchema>;
 export const emptyComplete: CompleteInput = {
   gender: "",
   phone: "",
-  full_name_triple: "",
+  full_name: "",
   national_id: "",
   birth_date: "",
   academic_degree: "",

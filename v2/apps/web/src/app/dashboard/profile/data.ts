@@ -9,10 +9,9 @@ import { fmtDateOnly } from "@/lib/dates";
 import type { SocialKey } from "@/lib/membershipFields";
 
 export type MyProfile = {
-  /** الاسم المعروض (`profiles.full_name`) — تملكه الإدارة، ويُعرَض هنا ولا يُحرَّر. */
+  /** الاسمُ الكامل (`profiles.full_name`، مكانُه الوحيد منذ ٢٠٢٦-١٢-٠٦) — تملكه الإدارة، ويُعرَض هنا ولا يُحرَّر.
+   *  (كان معه «الاسمُ الثلاثيّ» من `member_details` يُعرض إن خالفه؛ سقطت تلك النسخة فلا خلافَ يُعرض.) */
   name: string;
-  /** الاسم الثلاثيّ كما كُتب عند إكمال البيانات — قد يغيب لمن سبق النظام. */
-  tripleName: string | null;
   email: string;
   avatar: string | null;
   gender: "male" | "female" | null;
@@ -53,7 +52,7 @@ export async function getMyProfile(): Promise<{ profile: MyProfile | null; error
     sb.from("profiles").select("full_name, email, phone, avatar_url, gender, joined_date, public_slug").eq("id", me.id).maybeSingle(),
     sb
       .from("member_details")
-      .select("full_name_triple, national_id, birth_date, academic_degree, college, major, academic_record_number, favorite_color, twitter_account, instagram_account, tiktok_account, linkedin_account")
+      .select("national_id, birth_date, academic_degree, college, major, academic_record_number, favorite_color, twitter_account, instagram_account, tiktok_account, linkedin_account")
       .eq("user_id", me.id)
       .maybeSingle(),
     // حدُّ النشر منصبٌ فعّال، فالعنوانُ وحدَه لا يكفي
@@ -69,7 +68,6 @@ export async function getMyProfile(): Promise<{ profile: MyProfile | null; error
   return {
     profile: {
       name: p.full_name ?? me.fullName ?? "",
-      tripleName: d?.full_name_triple ?? null,
       email: p.email ?? me.email ?? "",
       avatar: p.avatar_url ?? null,
       gender: p.gender === "male" || p.gender === "female" ? p.gender : null,

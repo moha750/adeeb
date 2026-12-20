@@ -11,12 +11,18 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { DeeboCard } from "./cards";
 
 export type Turn = {
   role: "user" | "assistant";
   content: string;
   /** يبثّ الآن، فالشاشة تُظهر مؤشّر الكتابة ولا تعامله جوابًا تامًّا. */
   streaming?: boolean;
+  /**
+   * بطاقاتُ الجواب (١١-٢٤، اتّفاقُ الصفحة والعقل `claude/deebo-answer-contract.md`): يبثّها المِنفذُ بعد النصّ حدثًا لكلّ بطاقة
+   * (`{"type":"card","card":…}`)، فتُضمّ إلى آخر جواب. والمحادثةُ المحفوظةُ تُفتح اليوم بلا بطاقاتها: حفظُها مع الرسالة قرارُ العقل.
+   */
+  cards?: DeeboCard[];
 };
 
 export type DeeboState = {
@@ -288,7 +294,7 @@ export function useDeebo(
               const raw = buffer.slice(0, nl).trim();
               buffer = buffer.slice(nl + 1);
               if (!raw) continue;
-              let ev: { type: string; text?: string; message?: string; conversationId?: string };
+              let ev: { type: string; text?: string; message?: string; conversationId?: string; card?: DeeboCard };
               try {
                 ev = JSON.parse(raw);
               } catch {
@@ -307,6 +313,14 @@ export function useDeebo(
                   if (last?.role === "assistant") {
                     next[next.length - 1] = { ...last, content: last.content + piece };
                   }
+                  return next;
+                });
+              } else if (ev.type === "card" && ev.card) {
+                const card = ev.card;
+                apply((prev) => {
+                  const next = [...prev];
+                  const last = next[next.length - 1];
+                  if (last?.role === "assistant") next[next.length - 1] = { ...last, cards: [...(last.cards ?? []), card] };
                   return next;
                 });
               } else if (ev.type === "error") {

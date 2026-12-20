@@ -52,6 +52,10 @@ export const SECTION_CAP = {
   // تقولها القاعدة بـ`can_manage_tasks_of` (القدرة `manage_tasks` + موقعُه من الوحدة)، فمن
   // بلغ الغرفة بلا سلطةٍ رأى مهامَّه ولم يرَ زرًّا.
   "/dashboard/tasks": "view_own_membership",
+  // **التقارير** (٢٠٢٦-١٢-٠٤، قرار محمد): غرفةُ طلب التقارير وتصميمها وإرسالها والحكم عليها وأرشيفها. **وقفلُها مشتقٌّ من المقعد**
+  // (محمد ٢٠٢٦-١٢-٠٨، مكانَ `manage_tasks` الذي أبقى مشرفي الضمان خارجها): `use_reports` يحسبه `get_user_permissions` من
+  // `report_room_user` — من يكتب تقريرَ وحدة، والرئيسان، وقائدُ الضمان ومشرفوه (لسجلّ التسليم). ومن يطلب ويكتب ويحكم تقوله القاعدة.
+  "/dashboard/reports": "use_reports",
   // **عِرفان** (٢٠٢٦-١٠-١٧) — رسائلُ شكر الأعضاء لقادتهم. للعضو وحده (قرار المالك)، فقفلُه قفلُ أختيه
   // للعلّة نفسها: بريدُ المرء. ومن يكتب ولمن يُكتب تقولهما القاعدة (`send_irfan`، `irfan_recipients`).
   "/dashboard/irfan": "view_own_membership",
@@ -126,8 +130,12 @@ export const SECTION_CAP = {
   "/dashboard/evaluation/rate": "view_own_membership",
   "/dashboard/evaluation/mine": "view_own_membership",
   // **متابعة الرؤية** (٢٠٢٦-١١-٠٣): حالُ أهداف الرؤية السارية ونصُّها وموعدُها، فتُضاء قطعتُها في هلال صفحة `/vision`.
-  // لقائد الضمان والجودة الذي يتابعها وللرئيسين (`manage_vision`، `20261103153757_visions.sql`).
-  "/dashboard/vision": "manage_vision",
+  // بابُها لفريق الرؤية نفسِه (٢٠٢٦-١١-٢٢، سقط «خطُّ المتابعة»): `work_vision` مشتقٌّ لمن له مقعدٌ في فريق الرؤية السارية
+  // وللرئيسين (`manage_vision`: يسمّيان الفريق)، وكلٌّ يرى ويفعل بقدر مقعده (`vision_access`، `20261122110810_vision_workflow.sql`).
+  "/dashboard/vision": "work_vision",
+  // **الرؤى** (٢٠٢٦-١١-٢٣): إعدادُ الرؤية القادمة وأرشيفُ الرؤى، لمن يُعدّها (`draft_vision`: إدارةُ الضمان والجودة والرئيسان).
+  // والغرفةُ تسأل مفتاحَها هي، وما وراءها في القاعدة (`vision_plan_*`).
+  "/dashboard/vision/plans": "draft_vision",
   "/dashboard/website/works": "manage_works",
   "/dashboard/website/achievements": "manage_achievements",
   "/dashboard/website/sponsors": "manage_sponsors",
@@ -150,6 +158,12 @@ export const SECTION_CAP = {
   // باب غرفة التحرير: `write_news`. ورئيس التحرير (`manage_news`) يملكها معه —
   // فالمفتاح واحدٌ للباب، والفارق بين رئيسٍ وكاتب داخل الغرفة لا عندها.
   "/dashboard/news": "write_news",
+  // **رفة** (صورةُ الأسبوع، ٢٠٢٦-١٢-٠٤): المشاركةُ لكلّ صاحب حساب (`use_portal`)، ومن يشارك حكمُه في القاعدة (`rafa_may_submit`)؛
+  // و`/dashboard/rafa/new` (نموذجُ المشاركة) يستعير هذا القفل. **والاختيارُ مربوطٌ بالمقاعد لا بمنحٍ يدويّ** (محمد ٢٠٢٦-١٢-٠٧، مكانَ
+  // `manage_rafa` الذي لم يُطبَّق): `curate_rafa` مفتاحٌ مشتقٌّ يحسبه `get_user_permissions` من `rafa_curator` — قائدُ قسم الإنتاج الإعلامي،
+  // وقائدا لجنتَي التصوير والتسويق ونائباهما، والرئيسان — والقاعدةُ تسأل الدالّةَ نفسَها في كلّ فعل، فالبابُ والفعلُ موضعٌ واحد.
+  "/dashboard/rafa": "use_portal",
+  "/dashboard/rafa/pick": "curate_rafa",
   // **ديبو** — سجلُّ محادثاته. قدرةٌ مستقلّةٌ `manage_deebo` لا `manage_faq`: الغرفةُ ستكبر
   // (قراءةُ السجلّ اليوم، ورعايةُ المعرفة والشخصيّة غدًا)، وعُرفُ اللوحة قدرةٌ لكلّ غرفة.
   // نزلت القدرةُ إلى الإنتاج ٢٠٢٦-٠٨-١٩ لرئيس أدِيب وحدَه، وتوسيعُها من غرفة الصلاحيّات.
@@ -202,6 +216,13 @@ export function canOpen(caps: readonly string[], href: NavHref): boolean {
  * تُربط)، ولا يُعدّ حملُها «مفتاحَ غرفة عمل» في اختيار الإطار.
  */
 export const STANDING_CAPS: readonly string[] = ["use_portal", "view_own_volunteering"];
+
+/**
+ * **المفاتيحُ المشتقّة كلُّها** — مفاتيحُ المكانة، و`curate_rafa` (رفة، من المقعد، ٢٠٢٦-١٢-٠٧)، و`work_vision` (٢٠٢٦-١١-٢٢): يُحسب من مقعد صاحبه في فريق الرؤية السارية (وللرئيسين)،
+ * فلا يُعرَض في لوحة «الصلاحيات» ولا يُربط بدور. لكنّه **مفتاحُ غرفة عمل** لا مكانة: من حمله رأى الشريطَ الجانبيّ وفيه «متابعة الرؤية»
+ * (ولو كان متطوّعًا لا عضوًا)، فلا يدخل `STANDING_CAPS`.
+ */
+export const DERIVED_CAPS: readonly string[] = [...STANDING_CAPS, "work_vision", "curate_rafa", "use_reports"];
 
 /**
  * **أيرى صاحبُ هذه القدرات اللوحةَ بشريطها الجانبيّ؟** — من حمل مفتاحًا واحدًا لغرفة عمل (أيَّ قدرةٍ

@@ -50,6 +50,17 @@ export async function completeMyRecord(raw: CompleteInput): Promise<CompleteResu
     return { ok: false, message: "عضويّتك منتهية. تواصل مع الإدارة." };
   }
 
+  // الاسمُ والجنسُ والجوّالُ في `profiles` (لا عمودَ لها في التفاصيل)، والقيدان `profiles_full_name_arabic_check`
+  // و`profiles_phone_check` يحرسان الصيغة. والاسمُ مكانُه الحسابُ وحده (اسمٌ واحد، ٢٠٢٦-١٢-٠٦): كان يُكتب في
+  // `member_details.full_name_triple` ويُزامَن بمشغّلٍ عند التغيير فقط، فاختلفت النسختان.
+  // **والحسابُ أوّلًا:** صفُّه موجودٌ دائمًا، فإن ردّ شيئًا لم يُكتب السجلّ، وبقي صاحبُه على هذا الباب يصحّحه
+  // (لو كُتب السجلُّ أوّلًا لصُرف عن الباب ولم يعد إليه إن سقط الاسم).
+  const { error: profileError } = await sb
+    .from("profiles")
+    .update({ full_name: normalizeName(v.full_name), gender: v.gender, phone: v.phone })
+    .eq("id", me.id);
+  if (profileError) return { ok: false, message: "تعذّر حفظ الاسم أو الجوّال أو الجنس، تحقّق منها." };
+
   // member_details — الحقول الأكاديميّة تُفرَّغ لغير الجامعيّ، والتواصل مطبَّعٌ لمعرّفٍ مجرّد
   const academic = hasAcademicFields(v.academic_degree);
   const social: Record<string, string | null> = {};
@@ -60,7 +71,6 @@ export async function completeMyRecord(raw: CompleteInput): Promise<CompleteResu
   const { error: mdError } = await sb.from("member_details").upsert(
     {
       user_id: me.id,
-      full_name_triple: normalizeName(v.full_name_triple),
       national_id: v.national_id,
       birth_date: v.birth_date,
       academic_degree: v.academic_degree,
@@ -76,10 +86,6 @@ export async function completeMyRecord(raw: CompleteInput): Promise<CompleteResu
     { onConflict: "user_id" },
   );
   if (mdError) return { ok: false, message: "تعذّر حفظ بياناتك، تحقّق من الحقول." };
-
-  // الجنس والجوّال في `profiles` (لا عمود لهما في التفاصيل) — والقيد `profiles_phone_check` يحرس الصيغة
-  const { error: profileError } = await sb.from("profiles").update({ gender: v.gender, phone: v.phone }).eq("id", me.id);
-  if (profileError) return { ok: false, message: "حُفظ سجلُّك، لكن تعذّر حفظ الجوّال أو الجنس." };
 
   // سجلّ النشاط (أفضل جهد). أسماءُ الأعمدة `action_type`/`target_type`/`target_id` وثلاثتُها
   // NOT NULL و`target_id` **نصٌّ** لا uuid — والخطأ يُبتلع ههنا، فلا يكشفه إلّا فحصُ الجدول.

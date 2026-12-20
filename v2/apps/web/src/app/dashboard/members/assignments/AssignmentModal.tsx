@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, IconButton, Modal, ModalSectionHeading, Select, type SelectOption } from "@adeeb/design-system";
 import { ArrowsLeftRight, Briefcase, CalendarBlank, CalendarCheck, Gavel, IdentificationBadge, ListChecks, NotePencil, UserPlus, UserSwitch } from "@phosphor-icons/react";
 import { ArrowLeft, Plus, Trash } from "@/app/_components/glyphs";
-import { positionLine } from "@/lib/positionLabel";
+import { positionLine, positionParts } from "@/lib/positionLabel";
 import { clubDayKey } from "@/lib/dates";
 import { Avatar } from "../../_components/Avatar";
 import type { Holder, Position, RawCommittee, RawDept } from "../structure/model";
@@ -12,6 +12,7 @@ import { COUNCIL_AR } from "./positionLabels";
 import { loadLiveCandidacies } from "@/app/dashboard/elections/actions";
 import type { LiveCandidacy } from "@/app/dashboard/elections/data";
 import { FormChoice } from "@/app/_ad/form";
+import { DestinationField, destinationClause, useRemovalDestination } from "../structure/RemovalDestination";
 
 export type MemberOption = { id: string; name: string; avatar?: string | null; gender?: "male" | "female" | null; held?: string | null; heldRole?: string | null };
 
@@ -63,6 +64,8 @@ const seatKeyOf = (roleName: string, committeeId: number | null, departmentId: n
 function buildSeats(positions: Position[], committees: RawCommittee[], departments: RawDept[]): Seat[] {
   const deptName = new Map(departments.map((d) => [d.id, d.name_ar ?? `قسم #${d.id}`]));
   const comById = new Map(committees.map((c) => [c.id, c]));
+  // رتبةُ مقعد العضويّة من الكتالوج لا محفورة: عضويّةُ الإدارة «مشرف الموارد البشرية» لا «عضو» (2026-11-23)
+  const rankOf = new Map(positions.map((p) => [p.roleName, p.roleAr]));
   const groupOf = (committeeId: number | null, departmentId: number | null, council: Position["council"]) => {
     if (departmentId != null) return deptName.get(departmentId) ?? COUNCIL_AR[council];
     const c = committeeId != null ? comById.get(committeeId) : undefined;
@@ -91,7 +94,7 @@ function buildSeats(positions: Position[], committees: RawCommittee[], departmen
     seen.add(key);
     out.push({
       key, roleName: c.member_role_name, committeeId: c.id, departmentId: null,
-      label: positionLine("عضو", c.committee_name_ar) ?? "عضو", group: groupOf(c.id, null, c.council_id === "administrative" ? "administrative" : "executive"),
+      label: positionLine(rankOf.get(c.member_role_name) ?? "عضو", c.committee_name_ar) ?? "عضو", group: groupOf(c.id, null, c.council_id === "administrative" ? "administrative" : "executive"),
       singleton: false, holders: [], prerequisite: null, requiresMembership: false,
     });
   }
@@ -148,9 +151,12 @@ export function AssignmentModal({
   onClose: () => void;
   onAssign: (v: AssignSubmit) => void;
   /** `onRequest`: جوابُ «أهذه الإزالةُ بطلبه؟» لمن له ترشّحٌ قائم (المادة ١٧) */
-  onRemove: (onRequest?: boolean) => void;
+  onRemove: (onRequest?: boolean, toCommittee?: number | null) => void;
 }) {
   const [pick, setPick] = useState("");
+  // الإزالة: أين يرجع صاحبُ المقعد، ولعضو الإدارة حقلٌ يغيّرها أو يختارها (`RemovalDestination`، محمد ٢٠٢٦-١٢-٠٧)
+  const back = useRemovalDestination(state?.kind === "remove"
+    ? { userId: state.holder.userId, roleName: state.holder.roleName, committeeId: state.holder.committeeId } : null);
   // «وأين ينتقل؟»: لكلّ من يُزاح من مقعده مقعدُه الجديد (معرّفُ العضو ← مفتاحُ المقعد)
   const [dest, setDest] = useState<Record<string, string>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
@@ -280,7 +286,7 @@ export function AssignmentModal({
 
   const canSubmit = isAssign && pick !== "" && ready;
   const submit = () => {
-    if (isRemove) return onRemove(state?.kind === "remove" ? reqOf(state.holder.userId) : undefined);
+    if (isRemove) return state?.kind === "remove" && back.ready ? onRemove(reqOf(state.holder.userId), back.toCommittee) : undefined;
     if (!canSubmit) return;
     onAssign({
       moves: plan.rows.map((r) => ({ userId: r.userId, roleName: r.seat!.roleName, committeeId: r.seat!.committeeId, departmentId: r.seat!.departmentId, onRequest: reqOf(r.userId) })),
@@ -332,15 +338,15 @@ export function AssignmentModal({
       onClose={onClose}
       busy={busy}
       className={tone ? `mdl-tone-${tone}` : undefined}
-      title={p ? `${verb} ${p.roleAr}` : verb}
-      description={p ? `«${p.scope}»` : undefined}
+      title={p ? `${verb} ${positionParts(p.roleAr, p.scope).title}` : verb}
+      description={p && positionParts(p.roleAr, p.scope).scope ? `«${p.scope}»` : undefined}
       // الإسنادُ أعرض: حقلا القرار يتجاوران ويبقى التاريخُ مقروءًا كاملًا. والإزالةُ تأكيدٌ ضيّق
       size={isRemove ? "sm" : "md"}
       footer={
         isRemove ? (
           <>
             <Button variant="ghost-danger" size="md" onClick={onClose} disabled={busy}>إلغاء</Button>
-            <Button variant="danger" size="md" loading={busy} onClick={submit}>إزالة</Button>
+            <Button variant="danger" size="md" loading={busy} disabled={!back.ready} onClick={submit}>إزالة</Button>
           </>
         ) : (
           <>
@@ -357,6 +363,14 @@ export function AssignmentModal({
               <span className="org-sublbl">{isRemove ? "الشاغل" : "الشاغل الحاليّ"}</span>
               <span className="asgm-holder"><Avatar name={holder.name} src={holder.avatar ?? undefined} gender={holder.gender} size="sm" /><span>{holder.name}</span></span>
             </div>
+          ) : null}
+          {/* هذه النافذةُ لم تُبنَ على قالب النافذة بعد، فالوجهةُ هنا حقلُها وجملتُها كما في غرفة الإدارات */}
+          {state?.kind === "remove" ? (
+            back.dest?.options.length
+              ? <DestinationField state={back} female={state.holder.gender === "female"} tone="danger" />
+              : destinationClause(back, state.holder.gender === "female")
+                ? <p className="org-modal-warn">{`${state.holder.gender === "female" ? "ترجع" : "يرجع"}${destinationClause(back, state.holder.gender === "female").replace(/^، و(ترجع|يرجع)/, "")}.`}</p>
+                : null
           ) : null}
 
           {isAssign ? (

@@ -1918,7 +1918,6 @@ export type Database = {
           college: string | null
           created_at: string | null
           favorite_color: string | null
-          full_name_triple: string | null
           id: string
           instagram_account: string | null
           linkedin_account: string | null
@@ -1938,7 +1937,6 @@ export type Database = {
           college?: string | null
           created_at?: string | null
           favorite_color?: string | null
-          full_name_triple?: string | null
           id?: string
           instagram_account?: string | null
           linkedin_account?: string | null
@@ -1958,7 +1956,6 @@ export type Database = {
           college?: string | null
           created_at?: string | null
           favorite_color?: string | null
-          full_name_triple?: string | null
           id?: string
           instagram_account?: string | null
           linkedin_account?: string | null

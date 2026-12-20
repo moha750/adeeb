@@ -126,7 +126,6 @@ export type SurveyDetail = {
   showProgress: boolean;
   startDate: string | null; // ISO كما في القاعدة
   endDate: string | null;
-  welcome: string | null;
   thankYou: string | null;
   closedMessage: string | null;
   questions: SurveyQuestion[];
@@ -139,8 +138,17 @@ export type SurveyQuestion = {
   type: QuestionType;
   order: number;
   required: boolean;
-  choices: Choice[];
+  /** الخيارات، وصورةُ كلٍّ منها في «اختيار صورة» */
+  choices: (Choice & { image?: string })[];
   scale: { min: number; max: number } | null;
+  /** «أخرى» مفتوحة (الخيار الواحد والمتعدّد) */
+  other: boolean;
+  /** «اختيار صورة»: يُختار أكثرُ من صورة */
+  multi: boolean;
+  /** بنودُ «تقييم مجموعة» */
+  items: Choice[];
+  /** أقصى عددٍ من الملفّات في «رفع ملف» */
+  maxFiles: number;
   /** ما قرّره صاحبُ الاستبيان: حقلُ بياناتٍ أم رأي — `null` حين يُترك لافتراض النوع */
   data: boolean | null;
   /** كم إجابة مخزّنة لهذا السؤال — يحكم ما يُسمح به في التحرير (نوعٌ لا يتغيّر، وحذفٌ يُصادَق عليه). */
@@ -185,7 +193,6 @@ export async function getSurveyDetail(id: number): Promise<{ survey: SurveyDetai
     showProgress: !!s.show_progress_bar,
     startDate: s.start_date ?? null,
     endDate: s.end_date ?? null,
-    welcome: s.welcome_message ?? null,
     thankYou: s.thank_you_message ?? null,
     closedMessage: s.closed_message ?? null,
     questions: (qRes.data ?? []).map((q) => {
@@ -199,6 +206,10 @@ export async function getSurveyDetail(id: number): Promise<{ survey: SurveyDetai
         required: !!q.is_required,
         choices: options?.choices ?? [],
         scale: options?.scale ?? null,
+        other: !!options?.other,
+        multi: !!options?.multi,
+        items: options?.items ?? [],
+        maxFiles: options?.max_files ?? 1,
         data: typeof options?.data === "boolean" ? options.data : null,
         answers: answerCount.get(q.id) ?? 0,
       };

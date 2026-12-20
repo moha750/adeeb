@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معاينة: صفحة التهنئة باقتراحك</title>
+<style>body{margin:0;background:#0b1a33;color:#fff;font-family:"Lyon Arabic",sans-serif;padding:10px 16px}
+h1{font-size:20px;text-align:center;margin:2px 0 10px}.row{display:flex;gap:22px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+figure{margin:0}figcaption{font-size:15px;font-weight:700;margin-bottom:6px;text-align:center}
+.box{overflow:hidden;border-radius:8px;background:#fff}.box iframe{border:0;transform-origin:top right}</style></head><body>
+<h1>صفحة التهنئة: السابقة بسطور التهنئة في فراغها</h1>
+<div class="row">
+ <figure><figcaption>الحاسوب</figcaption><div class="box"><iframe data-w="1470" data-h="727" data-s=".6"></iframe></div></figure>
+ <figure><figcaption>اللوحيّ</figcaption><div class="box"><iframe data-w="820" data-h="1180" data-s=".37"></iframe></div></figure>
+</div>
+<div class="row">
+ <figure><figcaption>الجوّال (كما اعتمدتَه)</figcaption><div class="box"><iframe data-w="390" data-h="844" data-s=".55"></iframe></div></figure>
+ <figure><figcaption>الحاسوب الداكن</figcaption><div class="box"><iframe data-w="1470" data-h="727" data-s=".32" data-dark="1"></iframe></div></figure>
+ <figure><figcaption>اللوحيّ الداكن</figcaption><div class="box"><iframe data-w="820" data-h="1180" data-s=".2" data-dark="1"></iframe></div></figure>
+</div>
+<script>
+const T="/welcome/1e4391f2c5994fd182d25a442c959264";
+for(const f of document.querySelectorAll("iframe")){const w=+f.dataset.w,h=+f.dataset.h,s=+f.dataset.s;f.width=w;f.height=h;f.style.transform=`scale(${s})`;
+ const b=f.parentElement;b.style.width=w*s+"px";b.style.height=h*s+"px";f.src=T;
+ f.addEventListener("load",()=>{const d=f.contentDocument;const st=d.createElement("style");st.textContent='.ad-balloons{display:none!important}';d.head.appendChild(st);
+  if(f.dataset.dark){const e=d.documentElement;e.dataset.theme="dark";new MutationObserver(()=>{if(e.dataset.theme!=="dark")e.dataset.theme="dark"}).observe(e,{attributes:true})}});}
+</script></body></html>

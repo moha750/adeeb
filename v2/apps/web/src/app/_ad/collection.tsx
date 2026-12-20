@@ -70,9 +70,21 @@ export type FilterDef<T> = {
    * رغبتَه الأولى ثمّ الثانية ثمّ الثالثة — فالمرشّحُ يجيب «من يريدها؟» بأولاهم بها. والفرزُ من رأس الجدول يعلوه.
    */
   rank?: (item: T, value: string) => number;
+  /**
+   * **ما يمرّ والمرشّحُ بلا قيمة** (غرفةُ التقارير ٢٠٢٦-١٢-٠٧): بدل «الكلّ» يقول الخيارُ الأوّلُ `label` ويُبقي ما يطابق `match` وحده،
+   * فيُخفي الافتراضيُّ ما يُفتح باختيار قيمة — «لم تصل» قائمةُ ما ينتظر فعلًا، والمحكومُ عليه خلف «حكمتِ عليها». بلا قيمةٍ: «الكلّ» كما كان.
+   */
+  unset?: { label: string; match: (item: T) => boolean };
 };
 
 const PAGE_SIZE = 50;
+
+/**
+ * **ما تعرضه الغرفةُ الآن** (مسارُ «التصدير»، ٢٠٢٦-١١-٢٤): الموضعُ، ومعرّفاتُ ما فيه بعد البحث والتصفية بترتيبه المرئيّ (الصفحاتُ كلُّها
+ * لا الظاهرةُ وحدها)، والمحدَّدُ منها. يُعطى لمن يطلبه وحده — فعلُ اللوح دالّةً (`action`) والأفعالُ الجماعيّة (`bulk`) — ولا يتغيّر
+ * شيءٌ في غرفةٍ لا تطلبه. وبلا `idOf` لا معرّفات.
+ */
+export type RoomScope = { position: string; ids: string[]; picked: string[]; filtering: boolean };
 
 /** قيمةُ الترتيب: رقمٌ (يبدأ بالأكبر) أو نصٌّ (يبدأ بالألف) — كما كانت الجداولُ القديمة (`toggleSorting`). */
 export type SortKey = number | string;
@@ -84,10 +96,15 @@ export type TableSpec<T> = { head: string; headSortBy?: (item: T) => SortKey; co
 export function CollectionRoom<T>({
   navPath, title, action, extra, noun: nounAll, items, positions, defaultPosition,
   searchPlaceholder, matchSearch, filters = [], viewKey, initialView, emptyAll, createAction,
-  renderCard, renderRow, table: tableOf, notice, lead, after, idOf, bulk, reorder, group: groupAll, head: recordHead, listOnly: onlyList, pageSize,
+  renderCard, renderRow, table: tableOf, notice, lead, after, idOf, bulk, reorder, group: groupAll, head: recordHead, listOnly: onlyList, pageSize, shots,
 }: {
   /** سجلّاتٌ في الصفحة الواحدة (خمسون): وقائمةُ ما في السجلّ كلُّها صفحةٌ واحدة (`Infinity`) كما كانت — فـ«تحديدُ الكلّ» يحدّد المرحلةَ كلَّها */
   pageSize?: number;
+  /**
+   * **شبكةُ الصور الطوليّة** (`.ad-shots`، اعتمدها محمد ٢٠٢٦-١٢-٠٧ في «مشاركاتك»): الكروتُ أوراقٌ قائمة (`AdCard paper="portrait"`)
+   * أربعةُ أعمدةٍ ثمّ ثلاثةٌ ثمّ اثنان بقدر عرض الغرفة، لا شبكةُ التذاكر. أوّلُ من طلبها في قائمة سجلّات: اختيارُ صورة رفة
+   */
+  shots?: boolean;
   /**
    * **رأسُ صفحة السجلّ مكانَ لوح الغرفة** (قالبُ «التذكرة المفتوحة»، `_ad/record.tsx`، اعتمده محمد ٢٠٢٦-١١-٠٧): الغرفةُ قائمةُ ما في
    * السجلّ (حجوزاتُ الفعاليّة، طلباتُ الفرصة) ورأسُها تذكرتُه مفتوحة. وبلا سجلّاتٍ لا مبدّلَ ولا أدوات: الفراغُ وحده يقول «لا حجوزات بعد».
@@ -98,7 +115,8 @@ export function CollectionRoom<T>({
   /** مسارُ الغرفة في خريطة التنقّل — منه الفتات (بوّابة أدِيب › المجموعة)، والاسمُ نفسُه عنوانُ اللوح. */
   navPath?: string;
   title: string;
-  action?: AdAction;
+  /** فعلُ اللوح، أو دالّةٌ تأخذ ما تعرضه الغرفةُ الآن (`RoomScope`) فتعطيه — «تصدير» ما في الغرفة ببحثه وتصفيته */
+  action?: AdAction | ((scope: RoomScope) => AdAction);
   /** فعلٌ ثانٍ هادئٌ على اللوح (`RoomPlate.extra`) */
   extra?: AdAction;
   /** اسمُ السجلّ بصيغ العدّ الأربع من مصدرها الواحد (`lib/arabicCount`): «خبرٌ واحد، خبران، أخبار، خبرًا». */
@@ -163,8 +181,11 @@ export function CollectionRoom<T>({
   };
   /** معرّفُ السجلّ — للتحديد الجماعيّ */
   idOf?: (item: T) => string;
-  /** الأفعالُ الجماعيّة على المحدَّد؛ بدونها لا تحديدَ في الغرفة. و`position` الموضعُ الحاليّ (فعلُ كلّ مرحلةٍ في صفحة السجلّ) */
-  bulk?: (ids: string[], position: string) => AdOp[];
+  /**
+   * الأفعالُ الجماعيّة على المحدَّد؛ بدونها لا تحديدَ في الغرفة. و`position` الموضعُ الحاليّ (فعلُ كلّ مرحلةٍ في صفحة السجلّ)، و`scope`
+   * ما تعرضه الغرفةُ الآن لمن يحتاجه (نافذةُ التصدير تعرض «ما في الغرفة الآن» بجانب المحدَّدين)
+   */
+  bulk?: (ids: string[], position: string, scope: RoomScope) => AdOp[];
   /**
    * غرفةٌ ترتيبُها يدويّ (يحدّد ترتيبَ قسمها في الموقع): كعبُ كلّ سجلٍّ مقبضٌ يُسحب في القائمة نفسِها، والحفظُ عند الإفلات
    * (`reorder.tsx`). ويتطلّب `idOf`، و`items` بترتيبها المحفوظ
@@ -255,7 +276,7 @@ export function CollectionRoom<T>({
   const filtering = !!q || filters.some((f) => live(f) && applies(f, current.key));
   const matches = useMemo(
     () => (item: T, pos: string) =>
-      (!q || matchSearch(item, q)) && filters.every((f) => !live(f) || !applies(f, pos) || f.match(item, fv[f.key])),
+      (!q || matchSearch(item, q)) && filters.every((f) => !applies(f, pos) || (live(f) ? f.match(item, fv[f.key]) : !f.unset || f.unset.match(item))),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` و`applies` يقرآن fv وfilters نفسَيهما
     [q, fv, filters, matchSearch],
   );
@@ -430,7 +451,7 @@ export function CollectionRoom<T>({
   const elsewhere = filtering && rows.length === 0 ? plates.filter((p) => p.key !== current.key && p.count > 0) : [];
 
   const adFilters: AdFilter[] = filters.filter((f) => applies(f, current.key)).map((f) => ({
-    key: f.key, label: f.label, options: f.options, value: fv[f.key] ?? "",
+    key: f.key, label: f.label, options: f.options, value: fv[f.key] ?? "", allLabel: f.unset?.label,
     onChange: (v) => { setFv((prev) => ({ ...prev, [f.key]: v })); setPage(1); unpick(); },
   }));
 
@@ -440,6 +461,9 @@ export function CollectionRoom<T>({
   // المحدَّدُ ما بقي منه في القائمة: سجلٌّ خرج من الموضع بعد فعلٍ (أُرشف فانتقل) لا يبقى محدَّدًا بلا علامة
   const rowIds = new Set(idOf ? rows.map((i) => idOf(i)) : []);
   const picked = [...sel].filter((id) => rowIds.has(id));
+  // ما تعرضه الغرفةُ الآن — يُبنى لمن يطلبه وحده (فعلُ لوحٍ دالّة، أو أفعالٌ جماعيّة)، وغيرُهما لا يتغيّر فيه شيء
+  const scopeNow = (): RoomScope => ({ position: current.key, ids: idOf ? rows.map((i) => idOf(i)) : [], picked, filtering });
+  const plateAction = typeof action === "function" ? action(scopeNow()) : action;
 
   /** السجلّاتُ الظاهرةُ مقسومةً على مجموعاتها بترتيبها — ورأسُ كلّ مجموعةٍ من سجلّاتها كلِّها لا من صفحتها وحدها */
   const segments = (list: T[]) => {
@@ -545,7 +569,7 @@ export function CollectionRoom<T>({
   } else {
     body = (
       <>
-        {sortArea(<div className="ad-grid">{visible.map((item) => wrap(item, renderCard))}</div>)}
+        {sortArea(<div className={shots ? "ad-grid ad-shots" : "ad-grid"}>{visible.map((item) => wrap(item, renderCard))}</div>)}
         <AdPager page={pg} size={PAGE} total={rows.length} noun={noun} onPage={turn} />
       </>
     );
@@ -555,7 +579,7 @@ export function CollectionRoom<T>({
     <AdPickScope value={selectable ? { selected: sel, toggle } : null}>
     <AdRoom label={title}>
       <div ref={head} className="ad-room-head">
-        {recordHead ?? <RoomPlate title={title} crumb={crumb} action={action} extra={extra} />}
+        {recordHead ?? <RoomPlate title={title} crumb={crumb} action={plateAction} extra={extra} />}
         {lead}
         {plates.length > 1 && !(bare && items.length === 0) && <AdSwitch positions={plates} position={current.key} onPosition={choose} />}
       </div>
@@ -565,7 +589,7 @@ export function CollectionRoom<T>({
           count={picked.length}
           noun={noun}
           // الفعلُ الجماعيّ الذي يعود بنجاحه (`true`) يُسقط التحديدَ في الحال: لا يبقى الشريطُ قائمًا يُرسَل منه الشيءُ نفسُه مرّتين
-          ops={bulkOps(picked, current.key).map((o) => ({ ...o, onClick: async () => { if ((await (o.onClick?.() as unknown)) === true) unpick(); } }))}
+          ops={bulkOps(picked, current.key, scopeNow()).map((o) => ({ ...o, onClick: async () => { if ((await (o.onClick?.() as unknown)) === true) unpick(); } }))}
           // الشريطُ يعود شريطَ أدوات فيختفي الزرّ: التركيزُ إلى البحث لا إلى أوّل الصفحة
           onClear={() => { unpick(); requestAnimationFrame(() => head.current?.parentElement?.querySelector<HTMLInputElement>(".ad-search-input")?.focus()); }}
         />

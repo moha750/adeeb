@@ -9,9 +9,14 @@ import type { EvaluationResult } from "./actions";
 import type { CycleRow, ElectorRow, MyResultRow, TargetRow } from "./data";
 import { RANK, type EvaluatedRole, type Part, type Verdict } from "./vocab";
 
-/** «نائبة لجنة التصوير» بجنس صاحبها (`rankFor`) ووحدته (`positionLine`). */
-export function seatLine(role: EvaluatedRole, unit: string, gender: "male" | "female" | null): string {
-  return positionLine(rankFor(RANK[role], gender), unit) ?? RANK[role];
+/**
+ * «نائبة لجنة التصوير» بجنس صاحبها (`rankFor`) ووحدته (`positionLine`). والمكلَّفُ يُقال منصبُه «تكليفًا» كما في
+ * غرفة الأعضاء وكرت المقعد («تكليفًا منذ…»): «نائبة لجنة التصوير تكليفًا». (محمد ٢٠٢٦-١١-٢٧: إدارةُ التقييم لا تدلّ
+ * على أنّ هذا الشخص مكلَّفٌ بمنصبه.)
+ */
+export function seatLine(role: EvaluatedRole, unit: string, gender: "male" | "female" | null, acting?: boolean | null): string {
+  const line = positionLine(rankFor(RANK[role], gender), unit) ?? RANK[role];
+  return acting ? `${line} تكليفًا` : line;
 }
 
 /** الكسرُ من صفّ القاعدة، أو لا شيء. */
@@ -70,6 +75,8 @@ export type MineProps = {
   /** إجاباتُ السؤال المفتوح لكلّ دورة (بمعرّف المقيَّم فيها)، بلا أسماء وبترتيبٍ عشوائيّ (م١٠/2). */
   comments: Record<number, { keep_text: string | null; change_text: string | null }[]>;
   gender: "male" | "female" | null;
+  /** «أين تقف» لكلّ دورة: من `evaluation_my_stands` بجلسة صاحبها (`getMyStands`) */
+  stands?: Record<number, import("./data").MyStands>;
 };
 
 /** الحكمُ جملةً بجنس صاحبه. */

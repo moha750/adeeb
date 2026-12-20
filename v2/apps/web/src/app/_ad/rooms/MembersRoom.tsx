@@ -12,14 +12,15 @@
  */
 import type { RoomView } from "../view";
 import { MEMBERS_ROOM } from "./members.meta";
+import { memberOps } from "./memberVocab";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { matchesSearch } from "@adeeb/design-system";
 import {
-  Buildings, CalendarCheck, CalendarPlus, CalendarX, Certificate, ChatCenteredText, Envelope, Handshake, Phone, ShieldWarning, User, UserCircle,
-  Compass, Crown, CrownSimple, ShieldCheck, UsersThree, WhatsappLogo,
+  Buildings, CalendarCheck, CalendarPlus, CalendarX, ChatCenteredText, Envelope, Phone, User, UserCircle,
+  BellRinging, BellSlash, Compass, Crown, CrownSimple, ShieldCheck, UsersThree,
 } from "@phosphor-icons/react";
-import { ArrowCounterClockwise, ArrowsClockwise, Eye, PencilSimple, Prohibit } from "@/app/_components/glyphs";
+import { pushLine } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { waHref } from "@/lib/whatsapp";
 import type { ArForms } from "@/lib/arabicCount";
@@ -114,8 +115,14 @@ export function MembersRoom({
     [input, readOnly],
   );
   // نوافذُ العضو من مصدرها الواحد — وتأكيدُ الإعادة بنافذة القالب (`AdConfirm`، بواجهة `ConfirmDialog` نفسِها)
-  const { openView, openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify, dialogs } =
+  const { openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify, dialogs } =
     useMemberDialogs({ moveTargets, warningLimit, confirm: AdConfirm });
+  /**
+   * **الملفُّ الشخصيّ صفحةٌ لا نافذة** (محمد ٢٠٢٦-١٢-٠٤، «أعد بناءه من جديد»): تحت الغرفة نفسِها (`<navPath>/<المعرّف>`)، فيعود زرُّ
+   * العودة إليها ويقول الفتاتُ من أين جاء القارئ. ونافذةُ العرض القديمة (`ProfileBody`) باقيةٌ في مصدرها حتى يُعتمد الجديد.
+   */
+  const router = useRouter();
+  const profileHref = (m: MemberRow) => `${navPath}/${m.id}`;
 
   const [banFor, setBanFor] = useState<MemberRow | null>(null);
   const closeBan = useCallback(() => setBanFor(null), []);
@@ -155,7 +162,7 @@ export function MembersRoom({
     group,
     person: p ? { name: p.name, src: p.avatar, gender: p.gender } : null,
     you: !!p && p.id === viewerId,
-    onOpen: p && people.has(p.id) ? () => openView(people.get(p.id)!) : undefined,
+    onOpen: p && people.has(p.id) ? () => router.push(profileHref(people.get(p.id)!)) : undefined,
     onContact: (() => {
       const phone = p && p.id !== viewerId ? people.get(p.id)?.phone : null;
       return seatContact && phone ? () => window.open(waHref(phone), "_blank", "noopener") : undefined;
@@ -254,6 +261,15 @@ export function MembersRoom({
       options: scope.some((m) => !m.gender) ? [...GENDERS, { value: GENDER_NONE, label: "غير محدّد" }] : GENDERS,
       match: (m, v) => (v === GENDER_NONE ? m.gender == null : m.gender === v),
     },
+    // **الإشعارات** (محمد ٢٠٢٦-١٢-٠٤): ليعرف قسمُ الموارد البشريّة من لا يصله إشعارُ أدِيب فيتواصل معه.
+    // للقائمين وحدهم، وحيث سُئل عنه الكشفُ فقط (غرفُ اللجان لا تحمله، فلا مرشّحَ لا يردّ صفًّا).
+    ...(scope.some((m) => m.push != null) ? [{
+      key: "push",
+      in: onlyActive,
+      label: "الإشعارات",
+      options: [{ value: "on", label: "يصله إشعار" }, { value: "off", label: "لا يصله إشعار" }],
+      match: (m: MemberRow, v: string) => m.push != null && (v === "on") === m.push.length > 0,
+    }] : []),
     // فئةُ سبب الخروج — للسابقين وحدهم، وخياراتُها ما فيهم من فئات بترتيبها الثابت
     ...(withFormer || lockedStatus === "suspended" || hasFormer ? [{
       key: "kind",
@@ -276,7 +292,7 @@ export function MembersRoom({
     const icon = s === 0 ? <Crown /> : s === 1 ? <CrownSimple /> : undefined;
     return (
       <>
-        <AdBadge icon={icon}>{former(m) ? m.lastPosition ?? "بلا موقع" : positionLine(m.role, m.committee) ?? "بلا موقع"}</AdBadge>
+        <AdBadge icon={icon}>{former(m) ? m.lastPosition ?? "بلا موقع" : positionLine(m.role, m.committee, m.gender) ?? "بلا موقع"}</AdBadge>
         {you}
       </>
     );
@@ -300,49 +316,21 @@ export function MembersRoom({
     : [
         ...(m.phone ? [{ icon: <Phone />, text: m.phone, ltr: true }] : []),
         { icon: <Envelope />, text: m.email, ltr: true },
+        // ومن يصله إشعارُ أدِيب: سطرُ حالٍ بلون حاله، أخضرُ لمن يصله وكهرمانيٌّ لمن ينقصه
+        ...(m.push != null
+          ? [m.push.length
+              ? { icon: <BellRinging />, text: pushLine(m.push), tone: "ok" as const }
+              : { icon: <BellSlash />, text: pushLine(m.push), tone: "warn" as const }]
+          : []),
       ];
   /** رقمُ الكرت = خانةُ السطر: «الانضمام» */
   const joined = (m: MemberRow) => ({ icon: <CalendarPlus />, label: "الانضمام", value: m.joined });
 
-  /**
-   * قائمةُ الصفّ القديمة بترتيبها وشروطها (والسلطةُ من القاعدة على كلّ صفّ، لا من صاحب الشاشة):
-   * للقائم — التواصلُ (حيث يُطلب وبجوّال، وكان زرًّا في كرته)، ثمّ تعديلُ البيانات، والنقلُ إلى لجنةٍ أخرى، وإصدارُ إنذار (للنشط)،
-   * وشهادةُ الخبرة، ثمّ منطقةُ الخطر: النقلُ إلى المتطوّعين (الأخفّ) فإنهاءُ العضويّة — وتأكيدُهما نافذةُ السبب نفسُها.
-   * وللسابق — سببُ الإنهاء (كان زرَّ «عرض التفاصيل» في كرته ونقرةَ السبب في جدوله)، ثمّ إعادةُ العضويّة، وشهادةُ الخبرة.
-   */
-  const ops = (m: MemberRow): AdOp[] => {
-    if (former(m)) {
-      return [
-        { key: "reason", label: "افتح سبب الإنهاء", icon: <Eye />, onClick: () => openReason(m) },
-        ...(m.canEnd ? [{ key: "restore", label: "إعادة العضوية", icon: <ArrowCounterClockwise />, onClick: () => openRestore(m) }] : []),
-        ...(m.canCertify ? [{ key: "cert", label: "إصدار شهادة خبرة", icon: <Certificate />, onClick: () => openCertify(m) }] : []),
-      ];
-    }
-    const phone = m.phone;
-    return [
-      ...(contact && phone
-        ? [{ key: "wa", label: "التواصل", icon: <WhatsappLogo />, onClick: () => window.open(waHref(phone), "_blank", "noopener") }]
-        : []),
-      ...(m.canEdit ? [{ key: "edit", label: "تعديل البيانات", icon: <PencilSimple />, onClick: () => openEdit(m) }] : []),
-      ...(m.canMove && moveTargets.length > 0
-        ? [{ key: "move", label: "نقل إلى لجنة أخرى", icon: <ArrowsClockwise />, onClick: () => openMove(m) }]
-        : []),
-      ...(m.canWarn && m.status === "active" ? [{ key: "warn", label: "إصدار إنذار", icon: <ShieldWarning />, onClick: () => openWarning(m) }] : []),
-      ...(m.canCertify ? [{ key: "cert", label: "إصدار شهادة خبرة", icon: <Certificate />, onClick: () => openCertify(m) }] : []),
-      // الحرمانُ قرارٌ على الترشّح لا على العضويّة: في منطقة الخطر قبل الإنهاء، ولا يُحرم الرئيسُ نفسَه
-      ...(canBan && m.status === "active" && m.id !== viewerId
-        ? [{ key: "ban", label: "الحرمان من الترشّح", icon: <Prohibit />, onClick: () => setBanFor(m), danger: true }]
-        : []),
-      ...(m.canEnd
-        ? [
-            { key: "volunteer", label: "نقل إلى المتطوّعين", icon: <Handshake />, onClick: () => openEnd(m, "volunteer"), danger: true },
-            { key: "end", label: "إنهاء العضوية", icon: <Prohibit />, onClick: () => openEnd(m), danger: true },
-          ]
-        : []),
-    ];
-  };
+  /** قائمةُ الصفّ من مصدرها الواحد (`memberOps`) — تقرؤها صفحةُ الملفّ أيضًا */
+  const ops = (m: MemberRow): AdOp[] =>
+    memberOps(m, { open: { openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify }, contact, moveTargets, canBan, viewerId, onBan: setBanFor });
   const acts = (m: MemberRow, inRow?: boolean) => (
-    <AdActs inRow={inRow} primary={{ label: "الملفّ الشخصيّ", icon: <UserCircle />, onClick: () => openView(m) }} ops={ops(m)} />
+    <AdActs inRow={inRow} primary={{ label: "الملفّ الشخصيّ", icon: <UserCircle />, href: profileHref(m) }} ops={ops(m)} />
   );
 
   return (
@@ -383,7 +371,7 @@ export function MembersRoom({
             face={face(m)}
             chips={where(m)}
             title={m.name}
-            onOpen={() => openView(m)}
+            href={profileHref(m)}
             meta={info(m)}
             figures={[joined(m)]}
             foot={acts(m)}
@@ -394,7 +382,7 @@ export function MembersRoom({
             key={m.id}
             face={face(m)}
             title={m.name}
-            onOpen={() => openView(m)}
+            href={profileHref(m)}
             badge={where(m)}
             sub={info(m)}
             cells={[{ label: "الانضمام", value: m.joined }]}

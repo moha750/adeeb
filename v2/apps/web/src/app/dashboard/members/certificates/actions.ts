@@ -35,6 +35,9 @@ export async function issueCertificate(input: {
   userId: string;
   name?: string | null;
   position?: string | null;
+  /** الفترةُ كما ضُبطت في النافذة (YYYY-MM-DD)؛ وبلاها تحسبها القاعدة (محمد ٢٠٢٦-١٢-٢٠) */
+  from?: string | null;
+  to?: string | null;
 }): Promise<CertificateResult> {
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "جلستك غير صالحة." };
@@ -52,6 +55,8 @@ export async function issueCertificate(input: {
     p_user: input.userId,
     p_name: name,
     p_position: input.position?.trim() || null,
+    p_from: input.from || null,
+    p_to: input.to || null,
   });
   if (error) return { ok: false, message: `تعذّر إصدار الشهادة: ${error.message}` };
 

@@ -288,9 +288,12 @@ method and its decision log live in the Claude project doc `identity-method.md`.
   - `ITC Eras` (woff2 since 2026-10-27, 300/500/600/700) — Latin. `--font-latin: "Eras", "Lyon Arabic", sans-serif`,
     ordered so glyphs Eras lacks (Arabic letters, Arabic-Indic digits, `٪`) fall back to Lyon, never
     to a browser font.
-  - Western digits `U+0030-0039` are re-declared **inside the `Lyon Arabic` family** pointing at
-    digit-only Eras subsets (`eras-*-digits.woff2`, ~3 KB each), so numbers render in Eras while
-    surrounding Arabic stays Lyon. Those `@font-face`
+  - Western digits **and the Latin percent sign** (`U+0025,U+0030-0039`, widened 2026-11-27) are
+    re-declared **inside the `Lyon Arabic` family** pointing at digit-only Eras subsets
+    (`eras-*-digits.woff2`, ~3 KB each), so `71%` renders entirely in Eras while surrounding Arabic
+    stays Lyon. The Arabic percent `٪` (`U+066A`) is not in the subset and stays Lyon: write `%` with
+    Latin digits, never mix the two. The pre-change subsets are in
+    `Claude outputs/fonts-digits-backup-2026-11-27`. Those `@font-face`
     rules must stay **after** the Lyon faces. Do not use `unicode-range` on the Lyon faces
     themselves — it breaks Lyon loading.
   - `Twemoji Country Flags` (76 KB subset, `U+1F1E6-1F1FF`) applied only via the `.cflag` class.
@@ -375,6 +378,15 @@ Supabase Storage buckets in use: `images` (news), `library`, `election-files`, `
   detached process that survives the terminal and shuts down with SIGINT first (a SIGKILL is what
   corrupts the cache). Logs: `apps/web/dev-server.log`. The PID file can lie — the script trusts
   the port owner.
+- **The dev server lives on the owner's Mac, never in an agent sandbox.** It is started by the
+  VS Code task «خادم التطوير» (`.vscode/tasks.json`, runs on folder open). A Cowork agent's shell
+  is a Linux VM (`/sessions/…`) with this repo mounted: a server started there is unreachable from
+  the owner's browser and clobbers the log, PID file and `.next/dev` of the real one, so
+  `dev-server.mjs` refuses start/stop/restart there (status/logs still work). **To restart from a
+  sandbox: `touch v2/apps/web/next.config.ts`** — Next restarts itself on the Mac.
+- **Never delete `.next` (or `.next/dev`) while the server runs.** It keeps serving from manifests
+  that are suddenly gone, and every page answers a bare "Internal Server Error" (`ENOENT …
+  build-manifest.json` in the log) until it restarts. If it already happened, the `touch` above fixes it.
 - **Two stylesheets, never one selector in both.** `components.css` loads after `globals.css`, so a
   duplicate silently shadows: your `globals.css` edit does nothing, and *deleting* a declaration
   from `components.css` resurrects a stale one with no diff to show for it. `pnpm check` enforces it.

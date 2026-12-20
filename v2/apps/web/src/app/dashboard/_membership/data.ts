@@ -9,7 +9,7 @@ import { fmtDateOnly, fmtDate } from "@/lib/dates";
 import { arCount } from "@/lib/arabicCount";
 import { MEMBER_STATUS_OF, type MemberStatus } from "@/lib/memberStatus";
 import { roleRank } from "@/lib/roleOrder";
-import { actingLine, positionLine, positionParts } from "@/lib/positionLabel";
+import { actingLine, isFullTitle, personTitle, rankFor } from "@/lib/positionLabel";
 import { membershipDuration } from "@adeeb/core/membership";
 
 /** محطّةٌ في المسيرة: الانضمام، أو تولّي منصب. */
@@ -21,6 +21,10 @@ export type JourneyStop = {
   date: string;         // منسّق للعرض
   at: number;           // للفرز الزمنيّ
   current: boolean;     // منصبٌ قائمٌ الآن
+  /** رابطُ تهنئة السطر: «مبروك قبولك» على الانضمام لمن أُهديت له العضويّة (٢٠٢٦-١٢-١٣)، وتهنئةُ المنصب على كلّ منصبٍ تقلّده (٢٠٢٦-١٢-٢٠) */
+  href?: string;
+  /** من يهنّئ — يُقال تحت سطر الانضمام وحده («تهنئتك من الموارد البشرية»)؛ والمناصبُ تحتها وحدتُها */
+  from?: string;
 };
 
 export type Membership = {
@@ -38,6 +42,8 @@ export type Membership = {
   joined: string;
   duration: string; // «٦ أشهر و١٠ أيام»
   journey: JourneyStop[];
+  /** وسمُ معاينة التطوير إن كانت المسيرةُ وهميّة */
+  preview?: string;
   /** إنذاراتُه السارية — يراها صاحبُها بأسبابها كما كُتبت (قرار المالك). */
   warnings: {
     id: string; ordinal: number; category: string; reason: string; date: string;
@@ -74,7 +80,7 @@ export type Membership = {
  * عضويّة صاحب الجلسة. `null` إن لم تكن هناك جلسة (التخطيط يحوّل للدخول قبل أن نصل هنا)،
  * و`error` إن غاب مفتاح الخدمة أو ردّت القاعدة بخطأ — يُقال ولا يُبتلَع.
  */
-export async function getMyMembership(): Promise<{ membership: Membership | null; error: string | null }> {
+export async function getMyMembership(opts: { welcomePreview?: boolean; journeyPreview?: boolean | "new" } = {}): Promise<{ membership: Membership | null; error: string | null }> {
   const me = await getCurrentAdmin();
   if (!me) return { membership: null, error: null };
 
@@ -88,7 +94,7 @@ export async function getMyMembership(): Promise<{ membership: Membership | null
   const [pRes, urRes, rRes, dRes, cRes, coRes, wRes, wlRes, certRes] = await Promise.all([
     sb.from("profiles").select("full_name, avatar_url, gender, account_status, joined_date").eq("id", me.id).maybeSingle(),
     // التعيينات كلّها لا النشطة وحدها — المسيرة تروي ما مضى كما تروي ما هو قائم
-    sb.from("user_roles").select("role_name, department_id, committee_id, assigned_at, is_active, is_acting, frozen_by").eq("user_id", me.id),
+    sb.from("user_roles").select("id, role_name, department_id, committee_id, assigned_at, is_active, is_acting, frozen_by").eq("user_id", me.id),
     sb.from("roles").select("role_name, role_name_ar, council_type, home_committee_id"),
     sb.from("departments").select("id, name_ar"),
     sb.from("committees").select("id, committee_name_ar"),
@@ -119,7 +125,7 @@ export async function getMyMembership(): Promise<{ membership: Membership | null
   // **شخصٌ لا مقعد**: رتبتُه كما هي، ووحدتُه من خانة إسناده وحدها (20260811)
   const roleAr = new Map((rRes.data ?? []).map((r) => [r.role_name, (r.role_name_ar as string | null) ?? r.role_name]));
 
-  type Assignment = { role_name: string; department_id: number | null; committee_id: number | null; assigned_at: string | null; is_active: boolean | null; is_acting: boolean | null; frozen_by: number | null };
+  type Assignment = { id: number; role_name: string; department_id: number | null; committee_id: number | null; assigned_at: string | null; is_active: boolean | null; is_acting: boolean | null; frozen_by: number | null };
   const assignments = (urRes.data ?? []) as Assignment[];
 
   /**
@@ -164,27 +170,69 @@ export async function getMyMembership(): Promise<{ membership: Membership | null
   const curUnits = current ? [...new Set(current.items.map(unitOf).filter(Boolean) as string[])] : [];
   const currentUnit = curUnits.length === 1 ? curUnits[0] : null;
 
+  // تهنئةُ الإهداء إن كانت: أحدثُها. وبلا جدولها (قبل ترحيلها) يسكت الخطأ ويبقى السطرُ بلا رابط. ومعاينةُ التطوير (`?welcome=demo`)
+  // تريه لمن لم يُهدَ، فيُرى السطرُ رابطًا قبل أن يقع إهداءٌ حقيقيّ
+  const { data: wel } = await sb.from("membership_welcomes").select("token").eq("user_id", me.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const welcomeHref = (wel as { token?: string } | null)?.token ? `/welcome/${(wel as { token: string }).token}`
+    : opts.welcomePreview && process.env.NODE_ENV !== "production" ? "/welcome/demo" : undefined;
+
+  // **تهنئاتُ المناصب** (٢٠٢٦-١٢-٢٠): أحدثُ رمزٍ لكلّ صفّ إسناد (يُعاد تفعيلُ الصفّ فيأخذ تهنئةً جديدة). ومقاعدُ «عضو» لا رمزَ لها
+  // فتبقى بلا «افتح». وبلا جدولها (قبل ترحيلها) يسكت الخطأ وتبقى السطورُ بلا روابط
+  const { data: pcs } = await sb.from("position_congrats").select("user_role_id, token, created_at").eq("user_id", me.id).order("created_at", { ascending: false });
+  const congratsOf = new Map<number, string>();
+  for (const c of (pcs ?? []) as { user_role_id: number | null; token: string }[]) {
+    if (c.user_role_id != null && !congratsOf.has(c.user_role_id)) congratsOf.set(c.user_role_id, c.token);
+  }
+
   const journey: JourneyStop[] = [
     ...(p.joined_date
-      ? [{ key: "join", kind: "join" as const, title: "انضمامك إلى أدِيب", scope: null, date: fmtDateOnly(p.joined_date), at: Date.parse(`${p.joined_date}T00:00:00Z`), current: false }]
+      ? [{ key: "join", kind: "join" as const, title: "انضمامك إلى أدِيب", scope: null, date: fmtDateOnly(p.joined_date), at: Date.parse(`${p.joined_date}T00:00:00Z`), current: false, ...(welcomeHref ? { href: welcomeHref, from: "الموارد البشرية" } : {}) }]
       : []),
     ...groupList.map((g, i) => {
       const units = [...new Set(g.items.map(unitOf).filter(Boolean) as string[])];
-      const title = actingLine(roleAr.get(g.roleName) ?? g.roleName, g.acting) ?? g.roleName;
-      // بلا وحدةٍ يقع المنصب في مجلسه مباشرةً (الإدارة العليا) — فيُقال المجلس لا «غير متوفّر»
-      const rawScope = units.length ? units.join("، ") : councilOf(g.roleName);
-      // المحطّة تضع الرتبةَ في سطرٍ ونطاقَها تحته، فلا تصلهما — فالقطعتان من المصدر
-      // الواحد (`positionParts`) لا نصّان يُركَّبان هنا.
+      const rank = roleAr.get(g.roleName) ?? g.roleName;
+      // الرتبةُ بجنس صاحبها، و«تكليفًا» بعدها (2026-11-23)
+      const title = actingLine(rankFor(rank, p.gender), g.acting) ?? rank;
+      // بلا وحدةٍ يقع المنصب في مجلسه مباشرةً (الإدارة العليا) — فيُقال المجلس لا «غير متوفّر».
+      // والمسمّى التامّ («مشرفة الموارد البشرية»، «عضو تنفيذي») وحدتُه في اسمه، فتحته مجلسُه كالرئيسين.
+      const scope = units.length && !isFullTitle(rank) ? units.join("، ") : councilOf(g.roleName);
+      const congrats = g.items.map((a) => congratsOf.get(a.id)).find(Boolean);
       return {
         key: `role-${i}`,
         kind: "role" as const,
-        ...positionParts(title, rawScope),
+        title,
+        scope,
         date: fmtDate(g.at),
         at: Date.parse(g.at ?? "") || 0,
         current: g.active,
+        ...(congrats ? { href: `/welcome/${congrats}` } : {}),
       };
     }),
   ].sort((a, b) => a.at - b.at);
+
+  // **معاينةُ «مسيرتي» كاملةً** (`?welcome=journey`، التطوير وحده، محمد ٢٠٢٦-١٢-١٣): كلُّ نوعٍ من سطورها بجنس صاحب الحساب، و«افتح» على
+  // الانضمام وعلى كلّ منصبٍ تقلّده ولو نزل إليه (٢٠٢٦-١٢-١٩)، ولا شيءَ على سطور «عضو» في اللجان. تُحذف مع اعتماد التهنئات
+  const demoJourney = opts.journeyPreview && process.env.NODE_ENV !== "production";
+  if (demoJourney) {
+    const fem = p.gender === "female";
+    const who = `?n=${encodeURIComponent(p.full_name ?? "")}&g=${fem ? "f" : "m"}`;
+    const r = (m: string, w: string) => (fem ? w : m);
+    const stop = (key: string, kind: "join" | "role", title: string, scope: string | null, date: string, at: string, current = false, open?: string, from?: string): JourneyStop =>
+      ({ key, kind, title, scope, date, at: Date.parse(at), current, ...(open ? { href: `/welcome/${open}${who}` } : {}), ...(from ? { from } : {}) });
+    journey.splice(0, journey.length,
+      stop("d1", "join", "انضمامك إلى أدِيب", null, "10 سبتمبر 2025", "2025-09-10", false, "demo", "الموارد البشرية"),
+      stop("d2", "role", "عضو", "لجنة التصوير", "10 سبتمبر 2025", "2025-09-10", opts.journeyPreview === "new"),
+      stop("d3", "role", "عضو", "لجنة الإنتاج", "5 ديسمبر 2025", "2025-12-05"),
+      stop("d4", "role", r("نائب", "نائبة"), "لجنة الإنتاج", "2 فبراير 2026", "2026-02-02", false, "demo-deputy"),
+      stop("d5", "role", r("قائد تكليفًا", "قائدة تكليفًا"), "لجنة الإنتاج", "15 أبريل 2026", "2026-04-15", false, "demo-acting"),
+      stop("d6", "role", r("قائد", "قائدة"), "لجنة التأليف", "1 يونيو 2026", "2026-06-01", false, "demo-win"),
+      stop("d7", "role", r("نائب", "نائبة"), "لجنة التأليف", "1 سبتمبر 2026", "2026-09-01", false, "demo-deputy-a"),
+      stop("d8", "role", r("مشرف الموارد البشرية", "مشرفة الموارد البشرية"), "المجلس التنفيذي", "20 سبتمبر 2026", "2026-09-20", false, "demo-sup"),
+      stop("d9", "role", r("منسّق", "منسّقة"), "قسم الإعلام", "1 نوفمبر 2026", "2026-11-01", true, "demo-coord"),
+    );
+  }
+  // ومعاينةُ العضو الجديد (`?welcome=journey-new`): انضمامُه وسطرُ لجنته الحاليّ وحده
+  if (demoJourney && opts.journeyPreview === "new") journey.splice(2);
 
   type WarnRow = {
     id: string; category: string; reason: string; created_at: string; occurred_on: string | null; issued_by: string | null;
@@ -234,10 +282,11 @@ export async function getMyMembership(): Promise<{ membership: Membership | null
       avatar: p.avatar_url ?? null,
       gender: p.gender === "male" || p.gender === "female" ? p.gender : null,
       status: MEMBER_STATUS_OF[p.account_status] ?? "inactive",
-      role: current ? actingLine(positionLine(roleAr.get(current.roleName) ?? current.roleName, currentUnit), current.acting) : null,
+      role: current ? personTitle(roleAr.get(current.roleName) ?? current.roleName, currentUnit, p.gender, current.acting) : null,
       joined: fmtDateOnly(p.joined_date),
       duration: membershipDuration(p.joined_date, Date.now()),
       journey,
+      ...(demoJourney ? { preview: opts.journeyPreview === "new" ? "«مسيرتي» لعضوٍ جديدٍ لم يتقلّد منصبًا: انضمامُه ولجنتُه. المحطّاتُ وهميّة." : "«مسيرتي» بكلّ أنواع سطورها. المحطّاتُ وهميّة، والبطاقةُ بجانبها حسابُك الحقيقيّ." } : {}),
       warnings: activeW.map((w, i) => ({
         id: w.id, ordinal: i + 1, category: w.category, reason: w.reason, date: fmtDate(w.created_at),
         occurred: w.occurred_on ? fmtDateOnly(w.occurred_on) : null, issuer: nameOf(w.issued_by), issuedAt: w.created_at,

@@ -17,6 +17,7 @@ import type { MyProfile } from "@/app/dashboard/profile/data";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { AdEditLine, AdLine, AdSection } from "../account";
 import { AdNote } from "../primitives";
+import { MyNameLine, type MyNameState } from "./MyNameLine";
 
 /**
  * **أقسامُ العضو في «حسابي»** على قالب «الحساب» (٢٠٢٦-١١-٠٥) — سلوكُ `dashboard/_portal/MemberSections.tsx` المعتمد حرفًا: **هويّتُك**
@@ -48,7 +49,8 @@ export const MEMBER_INDEX = [
   { id: "acc-social", label: "حساباتك", icon: <ShareNetwork /> },
 ];
 
-export function MyMemberSections({ profile }: { profile: MyProfile }) {
+/** `name`: **اسمُك في أدِيب** (محمد ٢٠٢٦-١٢-٠٥) تحت اسمك الكامل في «هويّتك»: الشكلُ يختاره صاحبُه، والكاملُ تثبته الموارد البشريّة */
+export function MyMemberSections({ profile, name }: { profile: MyProfile; name?: MyNameState }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -78,8 +80,9 @@ export function MyMemberSections({ profile }: { profile: MyProfile }) {
   return (
     <>
       <AdSection id="acc-id" icon={<IdentificationCard />} title="هويّتك في أدِيب" sub="تثبتها إدارة الموارد البشريّة، ولتصحيح شيءٍ منها راجِعها">
-        <AdLine icon={<User />} k="الاسم المعروض" v={profile.name} />
-        {profile.tripleName && profile.tripleName !== profile.name ? <AdLine icon={<User />} k="الاسم الثلاثيّ" v={profile.tripleName} /> : null}
+        {/* «الاسمُ المعروض» صار «الكامل» (٢٠٢٦-١٢-٠٥): ما يُعرض للناس صار «اسمك في أدِيب» تحته، وهذا اسمُ الأوراق الرسميّة */}
+        <AdLine icon={<User />} k="اسمك في الأوراق الرسمية" v={profile.name} />
+        {name ? <MyNameLine state={name} /> : null}
         {profile.nationalId ? <AdLine icon={<IdentificationCard />} k="رقم الهويّة" v={profile.nationalId} ltr /> : null}
         <AdLine icon={female ? <GenderFemale /> : <GenderMale />} k="الجنس" v={profile.gender ? (female ? "أنثى" : "ذكر") : "لم يُحدَّد"} />
         {profile.joined ? <AdLine icon={<CalendarBlank />} k="عضوٌ منذ" v={profile.joined} /> : null}

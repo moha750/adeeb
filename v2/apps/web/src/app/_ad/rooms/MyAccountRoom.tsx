@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Field, Modal, overBy } from "@adeeb/design-system";
 import {
-  At, Bell, BellRinging, ChartLineUp, Copy, Desktop, DeviceMobile, DeviceTablet, Envelope, GenderFemale, GenderMale, Globe, Hash, IdentificationCard, Key,
-  Link as LinkIcon, LinkBreak, ListBullets, Lock, MapPin, PaperPlaneTilt, Phone, Quotes, ShieldCheck, User, UserCircle,
+  At, Bell, BellRinging, ChartLineUp, Copy, Desktop, DeviceMobile, DeviceTablet, Envelope, Flask, GenderFemale, GenderMale, Globe, Hash, IdentificationCard, Key,
+  Link as LinkIcon, LinkBreak, ListBullets, Lock, MapPin, PaperPlaneTilt, Phone, Quotes, ShieldCheck, Signature, User, UserCircle,
 } from "@phosphor-icons/react";
 import { AppleLogo, CaretDown, CaretUp, DownloadSimple, GoogleLogo, Info, PencilSimple, SignOut, Trash, WarningCircle, X } from "@/app/_components/glyphs";
 import { TurnstileWidget } from "@/app/_components/Turnstile";
@@ -33,6 +33,8 @@ import { counted } from "@/app/dashboard/_portal/time";
 import { AccountRoom, AdCols, AdEditLine, AdIndex, AdLine, AdRoomBand, AdSection, AdToggleLine, useSectionIndex } from "../account";
 import { AdBadge, AdCard, AdConfirm, AdNote } from "../primitives";
 import { MEMBER_INDEX, MyMemberSections } from "./MyMemberSections";
+import { MySignatureSection, SIGN_SECTION_ID, signatureDue, type MySignatureState } from "./MySignatureSection";
+import { MyNameLine, type MyNameState } from "./MyNameLine";
 
 /**
  * غرفةُ «حسابي» على قالب «الحساب» (٢٠٢٦-١١-٠٥) — **قدوةُ الغرف كلِّها** («جدًّا راضٍ ومعجب»، المالك ٢٠٢٦-١٠-١٣، ومن الشاشات الخمس
@@ -54,7 +56,7 @@ const LINKABLE = [
   { key: "apple", Icon: AppleLogo },
 ] as const;
 
-export function MyAccountRoom({ account, avatar, standing, settings, member }: {
+export function MyAccountRoom({ account, avatar, standing, settings, member, signature, name }: {
   account: MyAccount;
   avatar: string | null;
   /** «صديق أدِيب منذ يوليو 2026» */
@@ -62,6 +64,10 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
   settings: MySettings;
   /** **العضو** (قرار المالك ٢٠٢٦-١٠-١٣): «الملف الشخصي» و«الإعدادات» هنا — هويّتُه وبياناتُه وحساباتُه، وبابُ خروجه. */
   member?: { profile: MyProfile; exit: MyExit };
+  /** **توقيعي** (محمد ٢٠٢٦-١٢-٠٥): لمن يوقّع خطاباتِ الإنذار وحده، وغائبٌ عن غيره (`MySignatureSection`) */
+  signature?: MySignatureState;
+  /** **اسمُك في أدِيب** (محمد ٢٠٢٦-١٢-٠٥): كيف يظهر اسمُك للناس — في «هويّتك» للعضو، وتحت اسمك الكامل في «بياناتك» لغيره (`MyNameLine`) */
+  name?: MyNameState;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -202,6 +208,7 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
       ? MEMBER_INDEX.filter((x) => x.id !== "acc-social" || member.profile.hasDetails)
       : [{ id: "acc-data", label: "بياناتك", icon: <IdentificationCard /> }]),
     ...(slugUrl ? [{ id: "acc-page", label: "صفحتك العلنيّة", icon: <Globe /> }] : []),
+    ...(signature ? [{ id: SIGN_SECTION_ID, label: "توقيعي", icon: <Signature />, due: signatureDue(signature) }] : []),
     { id: "acc-login", label: "الدخول والأمان", icon: <ShieldCheck /> },
     { id: "acc-devices", label: "أجهزتك", icon: <DeviceMobile /> },
     { id: "acc-notify", label: "الإشعارات", icon: <Bell /> },
@@ -212,11 +219,11 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
   const pushLine = (() => {
     if (pwa.stage === "loading") return <AdLine icon={<Bell />} k="إشعاراتُ الجوّال" v="نفحص جهازك…" />;
     if (pwa.stage === "ready" || pwa.stage === "on") {
-      return <AdToggleLine icon={<Bell />} label="إشعاراتُ الجوّال" description="مواعيدُك وقبولُك وشهاداتُك على شاشة القفل"
+      return <AdToggleLine icon={<Bell />} label="إشعاراتُ الجوّال" description="يصلك ما يخصّك إشعارًا على هذا الجهاز"
         checked={pwa.stage === "on"} disabled={pwa.busy !== null} onChange={(on) => (on ? pwa.enable() : pwa.disable())} />;
     }
     const say = {
-      "ios-install": { v: "أضِف أَدِيب إلى شاشتك الرئيسيّة أوّلًا", act: "الخطوات" },
+      "ios-install": { v: "أضِف أدِيب إلى جوّالك أوّلًا", act: "الخطوات" },
       "ios-update": { v: "نظامُ جوّالك أقدمُ من الإشعارات", act: "التفاصيل" },
       unsupported: { v: "متصفّحُك لا يحمل الإشعارات", act: "التفاصيل" },
       denied: { v: "محجوبةٌ على هذا الجهاز", act: "كيف أفتحها؟" },
@@ -244,13 +251,15 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
       <AdCols top sticky aside={<>
         {meCard}
         {noPhone && !member ? <AdNote tone="warn" label="رقم جوّالك" title="لم يُضف بعد.">لا حجزَ بدونه.</AdNote> : null}
+        {name?.demo ? <AdNote tone="warn" icon={<Flask />} title="معاينة: اسمك في أدِيب">على جهاز التطوير وحده، والاختيار يتبدّل هنا وما يُحفظ.</AdNote> : null}
         <AdIndex items={INDEX} at={at} label="أقسام حسابك" onPick={pick} />
       </>}>
-        {member ? <MyMemberSections profile={member.profile} /> : (
+        {member ? <MyMemberSections profile={member.profile} name={name} /> : (
           <AdSection id="acc-data" icon={<IdentificationCard />} title="بياناتك">
-            <AdEditLine icon={<User />} k="الاسم الكامل" v={account.fullName} empty="لم تكتبه بعد" onOpen={openData} onSave={saveData("fullName")} error={dataErr}
+            <AdEditLine icon={<User />} k="اسمك في الأوراق الرسمية" v={account.fullName} empty="لم تكتبه بعد" onOpen={openData} onSave={saveData("fullName")} error={dataErr}
               field={<Field label="الاسم الكامل" icon={<User />} innerIcon={<PencilSimple />} placeholder="اسمك كما يُكتب في شهاداتك"
                 value={draft.fullName} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} required />} />
+            {name ? <MyNameLine state={name} /> : null}
             <AdEditLine icon={<Phone />} k="رقم الجوّال" v={account.phone} ltr empty="لم تُضِفه بعد" onOpen={openData} onSave={saveData("phone")} error={dataErr}
               field={<Field label="رقم الجوّال" type="tel" charset="digits" prefix={PHONE_PREFIX} icon={<Phone />} innerIcon={<Hash />} placeholder="05xxxxxxxx"
                 value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} required />} />
@@ -272,6 +281,8 @@ export function MyAccountRoom({ account, avatar, standing, settings, member }: {
                 value={bio} onChange={(e) => setBio(e.target.value)} />} />
           </AdSection>
         ) : null}
+
+        {signature ? <MySignatureSection state={signature} /> : null}
 
         <AdSection id="acc-login" icon={<ShieldCheck />} title="الدخول والأمان">
           <AdLine icon={<Envelope />} k="بريد الدخول" v={settings.email} ltr act={EDIT("تعديل بريد الدخول")} onClick={() => setMailOpen(true)}

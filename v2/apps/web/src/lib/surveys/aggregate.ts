@@ -3,8 +3,11 @@
 // في طبقة اللوحة وحدها (dashboard/surveys/results-data.ts).
 import "server-only";
 import { createAdeebServiceClient } from "@adeeb/core";
-import type { Choice, QuestionType } from "@/app/dashboard/surveys/vocab";
+import type { QuestionType } from "@/app/dashboard/surveys/vocab";
 import { hasChoices, isDataQuestion, type QuestionOptions } from "@/app/dashboard/surveys/vocab";
+
+/** «أخرى» في العدّ: معرّفٌ واحدٌ لكلّ ما كُتب فيها */
+const OTHER_ID = "__other";
 
 function service() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -28,6 +31,12 @@ export type QuestionAgg = {
   | { kind: "boolean"; yes: number; no: number }
   | { kind: "number"; avg: number | null; min: number | null; max: number | null; dist: { value: number; count: number }[]; scale: { min: number; max: number } | null }
   | { kind: "text"; samples: string[] }
+  // الأنواعُ الجديدة (٢٠٢٦-١٢-٠٢): الترتيبُ بمتوسّط الموضع (الأصغرُ أعلى)، والمجموعةُ بمتوسّط كلّ بند، والموافقةُ بمن وافق ومن لم يوافق،
+  // والمرفقاتُ حقلُ بياناتٍ (تُقرأ وتُنزَّل في البيانات وفي المشاركة، ولا تُلخَّص)
+  | { kind: "rank"; items: { label: string; avg: number }[]; size: number }
+  | { kind: "group"; items: { label: string; avg: number | null; count: number }[]; scale: { min: number; max: number } }
+  | { kind: "consent"; yes: number; no: number }
+  | { kind: "files"; count: number }
 );
 
 export type SurveyAggregates = {
@@ -90,7 +99,8 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
     byQuestion.set(a.question_id, list);
   }
 
-  const questions: QuestionAgg[] = (qRes.data ?? []).map((q) => {
+  // فاصلُ الأقسام ليس سؤالًا: لا إجابةَ له ولا قسمَ في النتائج
+  const questions: QuestionAgg[] = (qRes.data ?? []).filter((q) => q.question_type !== "section").map((q) => {
     const rows = byQuestion.get(q.id) ?? [];
     const base = {
       qid: q.id as number,
@@ -100,7 +110,47 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
       answered: rows.length,
       data: isDataQuestion(q.question_type, (q.options ?? null) as QuestionOptions),
     };
-    const options = (q.options ?? null) as { choices?: Choice[]; scale?: { min: number; max: number } } | null;
+    const options = (q.options ?? null) as QuestionOptions;
+
+    if (q.question_type === "ranking") {
+      // متوسّطُ موضع كلّ خيار عند من رتّب (1 الأوّل)، والأصغرُ أوّلًا
+      const sum = new Map<string, number>(), n = new Map<string, number>();
+      for (const a of rows) {
+        if (!Array.isArray(a.answer_json)) continue;
+        (a.answer_json as unknown[]).forEach((id, k) => {
+          if (typeof id !== "string") return;
+          sum.set(id, (sum.get(id) ?? 0) + k + 1);
+          n.set(id, (n.get(id) ?? 0) + 1);
+        });
+      }
+      const live = (options?.choices ?? []).filter((c) => !c.retired);
+      const items = live
+        .map((c) => ({ label: c.label, avg: n.get(c.id) ? Math.round(((sum.get(c.id) ?? 0) / n.get(c.id)!) * 10) / 10 : live.length }))
+        .sort((x, y) => x.avg - y.avg);
+      return { ...base, kind: "rank", items, size: live.length };
+    }
+
+    if (q.question_type === "rating_group") {
+      const scale = options?.scale ?? { min: 1, max: 5 };
+      const items = (options?.items ?? []).filter((i) => !i.retired).map((i) => {
+        const nums = rows
+          .map((a) => (a.answer_json && typeof a.answer_json === "object" && !Array.isArray(a.answer_json) ? (a.answer_json as Record<string, unknown>)[i.id] : undefined))
+          .filter((v): v is number => typeof v === "number");
+        return { label: i.label, count: nums.length, avg: nums.length ? Math.round((nums.reduce((s, x) => s + x, 0) / nums.length) * 10) / 10 : null };
+      });
+      return { ...base, kind: "group", items, scale };
+    }
+
+    if (q.question_type === "consent") {
+      // عدمُ الموافقة غيابُ الإجابة: من شارك ولم يوافق
+      const yes = rows.filter((a) => a.answer_boolean === true).length;
+      return { ...base, kind: "consent", yes, no: Math.max(0, responses.length - yes) };
+    }
+
+    if (q.question_type === "file_upload") {
+      const count = rows.reduce((s, a) => s + (Array.isArray(a.answer_json) ? a.answer_json.length : 0), 0);
+      return { ...base, data: true, kind: "files", count };
+    }
 
     if (hasChoices(q.question_type)) {
       // العدّ بهُويّة الخيار. المقام = الإجاباتُ **المعدودة فعلًا** (لا الصفوف الخام الفارغة/التالفة)،
@@ -109,9 +159,11 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
       let answered = 0;
       for (const a of rows) {
         const v = a.answer_json;
-        if (typeof v === "string") { counts.set(v, (counts.get(v) ?? 0) + 1); answered++; }
+        // «أخرى» بنصوصها المختلفة خيارٌ واحدٌ في العدّ (`__other:`)، ونصوصُها تُقرأ في البيانات
+        const idOf = (c: string) => (c.startsWith("__other:") ? OTHER_ID : c);
+        if (typeof v === "string") { counts.set(idOf(v), (counts.get(idOf(v)) ?? 0) + 1); answered++; }
         else if (Array.isArray(v) && v.length) {
-          for (const c of v) if (typeof c === "string") counts.set(c, (counts.get(c) ?? 0) + 1);
+          for (const c of v) if (typeof c === "string") counts.set(idOf(c), (counts.get(idOf(c)) ?? 0) + 1);
           answered++;
         }
       }
@@ -122,8 +174,9 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
         retired: !!c.retired,
         count: counts.get(c.id) ?? 0,
       }));
+      if (options?.other || counts.has(OTHER_ID)) items.push({ id: OTHER_ID, label: "أخرى", retired: false, count: counts.get(OTHER_ID) ?? 0 });
       // خيارات أُزيلت من النموذج **نهائيًّا** (لا مجرّد متقاعدة) ولها إجابات تاريخيّة — تُعرَض بعدّها لا تُسقَط
-      for (const [cid, cnt] of counts) if (!known.has(cid)) items.push({ id: cid, label: "(خيار محذوف)", retired: false, count: cnt });
+      for (const [cid, cnt] of counts) if (!known.has(cid) && cid !== OTHER_ID) items.push({ id: cid, label: "(خيار محذوف)", retired: false, count: cnt });
       return { ...base, answered, kind: "choice", items };
     }
 

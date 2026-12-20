@@ -22,6 +22,11 @@ type Props = {
   /** أيقونةُ النسبة — تأتي من المستدعي فلا تلزم المكتبةَ حزمةُ أيقونات. */
   byIcon?: ReactNode;
   closeIcon: ReactNode;
+  /**
+   * **فعلٌ على الصورة المعروضة** في طرف القدم (اختيارُ صورة رفة، محمد ٢٠٢٦-١٢-٠٧: «افتح الصورة كبيرةً ومعها اخترها لهذا الأسبوع»):
+   * يُعطى للصورة الحاليّة (`i`) فيتبدّل مع التصفّح. وبلاه القدمُ كما كانت.
+   */
+  action?: (i: number) => ReactNode;
 };
 
 /**
@@ -36,7 +41,7 @@ type Props = {
  * **والسهمان يعملان بلوحة المفاتيح كذلك** — من فتح صورةً من أربعٍ يتوقّع أن ينتقل
  * بينها بالسهمين، و`Dialog` يمسك ESC وحده.
  */
-export function Lightbox({ shots, index, onClose, onIndex, emptyBy = "بلا نسبة", byIcon, closeIcon }: Props) {
+export function Lightbox({ shots, index, onClose, onIndex, emptyBy = "بلا نسبة", byIcon, closeIcon, action }: Props) {
   // نُبقي آخر صورةٍ معروضةً كي تُكمل حركةُ الإغلاق صورتَها بعد أن يصير index=null.
   // حالةٌ تُضبَط في الرسم لا مرجعٌ يُكتَب فيه (سابقةُ WorkLightbox بحرفها).
   const [shown, setShown] = useState<number | null>(index);
@@ -84,6 +89,7 @@ export function Lightbox({ shots, index, onClose, onIndex, emptyBy = "بلا ن�
                 {i + 1}/{shots.length}
               </span>
             ) : null}
+            {action ? action(i) : null}
           </div>
 
           {many ? <CarouselNav onPrev={() => step(-1)} onNext={() => step(1)} className="mb-4" /> : null}

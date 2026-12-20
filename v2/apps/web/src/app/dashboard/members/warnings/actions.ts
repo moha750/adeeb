@@ -4,6 +4,8 @@ import { createAdeebServiceClient } from "@adeeb/core";
 import { revalidatePath } from "next/cache";
 import { getCurrentAdmin } from "@/lib/auth";
 import { FINAL_NO_TEMPLATE_WHY } from "@/lib/warnings/delivery";
+import { emit } from "@/lib/notifications/emit";
+import { signingReadiness, type SigningGap } from "@/lib/signatures/read";
 
 export type WarningResult = {
   ok: boolean;
@@ -25,6 +27,58 @@ function service() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.replace(/[^A-Za-z0-9._-]/g, "");
   if (!url || !key) return null;
   return createAdeebServiceClient(url, key);
+}
+
+/**
+ * **ما يُقال حين ينقص توقيع** (قرار محمد ٢٠٢٦-١٢-٠٥: لا يصدر إنذارٌ وأحدُ موقّعيه بلا توقيعٍ مرفوع). المُصدِرُ يُخاطَب بنفسه،
+ * والقائدُ يُسمّى بمنصبه كما حُفظ (بجنسه و«تكليفًا»). والجملةُ نفسُها في نافذة الإصدار قبل الضغط وفي ردّ الإصدار بعده.
+ */
+function gapMessage(gap: NonNullable<SigningGap>, meFemale: boolean): string {
+  if (gap.seat === "issuer") {
+    return meFemale
+      ? "ما يصدر الإنذار بدون توقيعكِ. ارفعي توقيعكِ من حسابي أوّل."
+      : "ما يصدر الإنذار بدون توقيعك. ارفع توقيعك من حسابي أوّل.";
+  }
+  return gap.female
+    ? `ما يصدر الإنذار قبل ما ترفع ${gap.title} توقيعها، ووصلها تنبيهٌ لترفعه.`
+    : `ما يصدر الإنذار قبل ما يرفع ${gap.title} توقيعه، ووصله تنبيهٌ ليرفعه.`;
+}
+
+/** نصف يوم: لا يُنبَّه القائدُ أكثرَ من مرّةٍ فيه مهما فُتحت النافذة أو تكرّر الردّ. */
+const NUDGE_EVERY_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * **تنبيهُ القائد ليرفع توقيعه** — من الخادم لا من القاعدة: رفضُ الإصدار يطوي المعاملةَ كلَّها، فإشعارٌ يُكتب داخلها يُطوى معها.
+ * ولا يتكرّر: يُسأل سجلُّ الوقائع أوّلًا هل نُبّه هذا القائدُ في نصف اليوم الأخير. ولا يرمي: التنبيهُ إضافةٌ على الردّ لا شرطٌ له.
+ */
+async function nudgeLeader(gap: NonNullable<SigningGap>, by: { name: string; female: boolean }, actor: string) {
+  if (gap.seat !== "hr_leader") return;
+  const sb = service();
+  if (!sb) return;
+  const since = new Date(Date.now() - NUDGE_EVERY_MS).toISOString();
+  const { data, error } = await sb
+    .from("notification_events")
+    .select("id")
+    .eq("kind", "warning.signature_missing")
+    .eq("facts->>userId", gap.userId)
+    .gte("created_at", since)
+    .limit(1);
+  if (error || (data ?? []).length) return;
+  await emit("warning.signature_missing", { userId: gap.userId, by: by.name, byFemale: by.female }, actor);
+}
+
+/**
+ * **أيصدر إنذارٌ مني الآن؟** تسألها نافذةُ الإصدار حين تُفتح، فيُرى السببُ قبل الضغط لا بعده، ويُنبَّه القائدُ إن كان توقيعُه
+ * الناقص. والحكمُ في القاعدة (`warning_signing_readiness`)، وهو نفسُه الذي يرفض به المُطلِقُ الإصدار.
+ */
+export async function warningSigningReadiness(): Promise<{ ok: boolean; message: string }> {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { ok: false, message: "جلستك غير صالحة." };
+  const r = await signingReadiness(admin.id);
+  // تعذّرُ السؤال لا يُغلق الباب: الحكمُ عند الإصدار في القاعدة على كلّ حال
+  if (!r.ok || !r.missing) return { ok: true, message: "" };
+  await nudgeLeader(r.missing, r.issuer, admin.id);
+  return { ok: false, message: gapMessage(r.missing, r.issuer.female) };
 }
 
 /**
@@ -53,7 +107,18 @@ export async function issueWarning(input: {
     p_committee: input.committeeId ?? null,
     p_occurred: input.occurredOn || null,
   });
-  if (error) return { ok: false, message: `تعذّر تسجيل الإنذار: ${error.message}` };
+  if (error) {
+    // **توقيعٌ ناقص** (`ADSIG` من مُطلِق `member_warnings`): يُسأل من الناقص ليُقال بمنصبه ويُنبَّه إن كان القائد
+    if (error.code === "ADSIG") {
+      const r = await signingReadiness(admin.id);
+      if (r.ok && r.missing) {
+        await nudgeLeader(r.missing, r.issuer, admin.id);
+        return { ok: false, message: gapMessage(r.missing, r.issuer.female) };
+      }
+      return { ok: false, message: "ما يصدر الإنذار قبل ما يرفع موقّعوه تواقيعهم من حسابي." };
+    }
+    return { ok: false, message: `تعذّر تسجيل الإنذار: ${error.message}` };
+  }
 
   const r = (data ?? {}) as {
     ok?: boolean; id?: string; message?: string; ordinal?: number;

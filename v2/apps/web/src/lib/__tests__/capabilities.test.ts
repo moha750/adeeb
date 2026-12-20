@@ -203,6 +203,12 @@ describe("الخريطة والقرص", () => {
       "/dashboard/elections/[id]": "حارسٌ يدويّ على قفل القسم نفسِه",
       // وصفحةُ الترشّح أختُها (٢٠٢٦-١١-١٧): البابُ نفسُه، ثمّ يقرّر فيها من يدير الانتخاب
       "/dashboard/elections/[id]/candidates/[cid]": "حارسٌ يدويّ على قفل القسم نفسِه",
+      // الملفُّ الشخصيّ تحت غرفه الأربع (٢٠٢٦-١٢-٠٤): الصفحةُ تمرّر غرفتَها إلى `MemberProfilePage`، وهو يحرس بـ`denyUnless`
+      // على قسم تلك الغرفة نفسِها قبل أن يقرأ شيئًا، ثمّ يقصر النطاقَ على من تبلغه الغرفة
+      "/dashboard/members/[status]/[id]": "يحرسه MemberProfilePage بقسم غرفته",
+      "/dashboard/members/supervised/[id]": "يحرسه MemberProfilePage بقسم غرفته",
+      "/dashboard/department/[id]": "يحرسه MemberProfilePage بقسم غرفته",
+      "/dashboard/committee/[id]": "يحرسه MemberProfilePage بقسم غرفته",
     };
 
     /**

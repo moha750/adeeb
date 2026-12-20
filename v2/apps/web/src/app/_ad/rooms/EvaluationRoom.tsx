@@ -99,12 +99,14 @@ export function EvaluationRoom(props: RoomProps) {
     // (محمد ٢٠٢٦-١١-٢٠: «لماذا في عمود النتيجة gap؟»). والحكمُ شارةُ السطر، فلا كلمةَ مكانَ النسبة
     return [...base, {
       label: "النتيجة", value: f ? `${percentText(f)}%` : "—", ltr: true,
-      of: { now: f ? (f.num / f.den) * 100 : 0, max: 100, word: "", mark: { at: 40, label: "الحدّ" } },
+      of: { now: f ? (f.num / f.den) * 100 : 0, max: 100, word: "", ...(t.acting ? {} : { mark: { at: 40, label: "الحدّ" } }) },
     }];
   };
   const badgeOf = (t: TargetRow) => {
     if (t.excluded) return <AdBadge icon={<CalendarX />}>خارج تقييم هذا الشهر</AdBadge>;
     if (!results || !t.verdict) return null;
+    // المكلَّفُ يُقيَّم للتطوير: لا حكمَ له، فلا شارةَ في القائمة (محمد ٢٠٢٦-١١-٢٧: «ليس لها داعي»)؛ وتكليفُه يُقرأ تحت اسمه في منصبه (`seatLine`)
+    if (t.acting) return null;
     // «ينتظر لجنة» لمن يختارها وحده (الرئيسان وقائد الموارد)؛ وقائدةُ الجودة لا تحكم فيها، فترى الحكمَ وحده (محمد ٢٠٢٦-١١-٢٣)
     return t.awaiting_return && canManage
       ? <AdBadge tone="warn" icon={<UserSwitch />}>ينتظر لجنة</AdBadge>
@@ -112,7 +114,7 @@ export function EvaluationRoom(props: RoomProps) {
   };
   // **المنصبُ تحت الاسم لا عمودًا** (محمد ٢٠٢٦-١١-٢٠: «نورة عبد الله القحطاني، قائدة لجنة كذا… فيفرغ المكانُ لأوراق الأعضاء وأوراق المجلس»)
   const subOf = (t: TargetRow): AdMeta[] => [
-    { icon: <DuotoneZone>{rankIcon(t.role_name)}</DuotoneZone>, text: seatLine(t.role_name, t.unit_name, t.gender) },
+    { icon: <DuotoneZone>{rankIcon(t.role_name)}</DuotoneZone>, text: seatLine(t.role_name, t.unit_name, t.gender, t.acting) },
     ...(t.excluded ? [{ icon: <CalendarX />, text: excludedWhy(t.gender, cycle.due_on), tone: "muted" as const }] : []),
   ];
   const row = (t: TargetRow) => (

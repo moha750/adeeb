@@ -138,16 +138,19 @@ describe("أنواعُ الأسئلة", () => {
   });
 
   // الأنواعُ ذاتُ الخيارات تخزّن `options.choices` وتُجاب بهُويّة الخيار لا نصّه
-  it("hasChoices: الثلاثةُ لا غير", () => {
-    for (const t of ["single_choice", "multiple_choice", "dropdown"]) expect(hasChoices(t), t).toBe(true);
-    for (const t of QUESTION_TYPE_VALUES.filter((v) => !["single_choice", "multiple_choice", "dropdown"].includes(v))) {
+  // (والصورةُ والترتيبُ منها منذ ٢٠٢٦-١٢-٠٢: يُجابان بهُويّة الخيار أيضًا)
+  it("hasChoices: الخمسةُ لا غير", () => {
+    const withChoices = ["single_choice", "multiple_choice", "dropdown", "image_choice", "ranking"];
+    for (const t of withChoices) expect(hasChoices(t), t).toBe(true);
+    for (const t of QUESTION_TYPE_VALUES.filter((v) => !withChoices.includes(v))) {
       expect(hasChoices(t), t).toBe(false);
     }
   });
 
-  it("hasScale: النجومُ والمقياسُ الخطّيّ لا غير", () => {
-    for (const t of ["rating_stars", "linear_scale"]) expect(hasScale(t), t).toBe(true);
-    for (const t of QUESTION_TYPE_VALUES.filter((v) => !["rating_stars", "linear_scale"].includes(v))) {
+  it("hasScale: النجومُ وتقييمُ المجموعة والمقياسُ الخطّيّ لا غير", () => {
+    const withScale = ["rating_stars", "rating_group", "linear_scale"];
+    for (const t of withScale) expect(hasScale(t), t).toBe(true);
+    for (const t of QUESTION_TYPE_VALUES.filter((v) => !withScale.includes(v))) {
       expect(hasScale(t), t).toBe(false);
     }
   });

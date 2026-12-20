@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ARABIC_NAME_HINT, arabicNameError, firstAndLastOf, normalizeName } from "@/lib/personName";
+import {
+  ARABIC_NAME_HINT, FULL_NAME_HINT, arabicNameError, displayNameOf, firstAndLastOf, fullNameError, nameStyleOptions, normalizeName,
+} from "@/lib/personName";
 
 /**
  * حارسُ الاسم — أخطرُ ملفٍّ نقيٍّ في المستودع: يُقرأ في سبعة أبواب، ويُطبع في شهادةٍ
@@ -196,5 +198,122 @@ describe("firstAndLastOf", () => {
   it("المحرفُ الخفيّ يكسر مطابقةَ كلمة الوصل، فالتطبيعُ قبلها عقدٌ لا تحسين", () => {
     expect(firstAndLastOf("عبد‏ الله سالم الحربي")).not.toBe("عبد الله الحربي");
     expect(firstAndLastOf(normalizeName("عبد‏ الله سالم الحربي"))).toBe("عبد الله الحربي");
+  });
+});
+
+/**
+ * **اسمُك في أدِيب** (محمد ٢٠٢٦-١٢-٠٥): ثلاثةُ أشكالٍ يختار منها صاحبُ الحساب، والافتراضيُّ اسمُه واسمُ عائلته.
+ * والأمثلةُ من القرار نفسِه («محمد إسماعيل المطر»)، ومن كلمات الوصل التي تقسم الاسمَ بالأسماء لا بالكلمات.
+ */
+describe("displayNameOf", () => {
+  const full = "محمد إسماعيل المطر";
+
+  it("الأشكالُ الثلاثة للاسم الثلاثيّ كما في القرار", () => {
+    expect(displayNameOf(full, "father")).toBe("محمد إسماعيل");
+    expect(displayNameOf(full, "family")).toBe("محمد المطر");
+    expect(displayNameOf(full, "triple")).toBe("محمد إسماعيل المطر");
+  });
+
+  it("من لم يختر بعد: اسمُه واسمُ عائلته، كـ`firstAndLastOf`", () => {
+    expect(displayNameOf(full, null)).toBe("محمد المطر");
+    expect(displayNameOf(full)).toBe(firstAndLastOf(full));
+  });
+
+  // الرباعيُّ يُختصر في «الثلاثيّ» إلى الأوّل والأب والعائلة: الجدُّ لا يظهر للناس
+  it("الرباعيُّ يُختصر إلى الأوّل والأب والعائلة", () => {
+    const four = "نورة سعد عبد الرحمن القحطاني";
+    expect(displayNameOf(four, "triple")).toBe("نورة سعد القحطاني");
+    expect(displayNameOf(four, "father")).toBe("نورة سعد");
+    expect(displayNameOf(four, "family")).toBe("نورة القحطاني");
+  });
+
+  it("الخماسيُّ كذلك: الأوّلُ والأبُ والعائلة", () => {
+    expect(displayNameOf("علي حسن محمد صالح الشهري", "triple")).toBe("علي حسن الشهري");
+  });
+
+  it("«عبد الله» اسمٌ واحدٌ في كلّ شكل", () => {
+    const n = "عبد الله عبد العزيز الغامدي";
+    expect(displayNameOf(n, "father")).toBe("عبد الله عبد العزيز");
+    expect(displayNameOf(n, "family")).toBe("عبد الله الغامدي");
+    expect(displayNameOf(n, "triple")).toBe("عبد الله عبد العزيز الغامدي");
+  });
+
+  it("«بن» و«آل» تُضمّان إلى ما بعدهما", () => {
+    const n = "خالد بن سالم آل ناصر";
+    expect(displayNameOf(n, "father")).toBe("خالد بن سالم");
+    expect(displayNameOf(n, "family")).toBe("خالد آل ناصر");
+    expect(displayNameOf(n, "triple")).toBe("خالد بن سالم آل ناصر");
+  });
+
+  it("«بنت» و«أبو» كذلك", () => {
+    expect(displayNameOf("فاطمة بنت علي أبو حسين", "father")).toBe("فاطمة بنت علي");
+    expect(displayNameOf("فاطمة بنت علي أبو حسين", "family")).toBe("فاطمة أبو حسين");
+  });
+
+  // ما قلّ عن ثلاثة أسماءٍ أشكالُه واحدة: يُكتب كما هو حتى يُكمله صاحبُه
+  it("الاسمُ الثنائيّ والمفردُ يُكتبان كما هما في كلّ شكل", () => {
+    for (const s of ["father", "family", "triple", null] as const) {
+      expect(displayNameOf("عبد الله الغامدي", s)).toBe("عبد الله الغامدي");
+      expect(displayNameOf("محمد", s)).toBe("محمد");
+    }
+  });
+
+  it("يطبّع قبل أن يقسم: المحرفُ الخفيّ والمسافاتُ لا تكسر «عبد الله»", () => {
+    expect(displayNameOf("  عبد‏  الله   سالم   الحربي ", "family")).toBe("عبد الله الحربي");
+  });
+
+  it("الفارغُ فارغ", () => {
+    expect(displayNameOf("", "triple")).toBe("");
+  });
+});
+
+describe("nameStyleOptions", () => {
+  it("ثلاثةُ خياراتٍ مكتوبةٌ بالاسم الحقيقيّ، بترتيب القرار", () => {
+    expect(nameStyleOptions("محمد إسماعيل المطر")).toEqual([
+      { value: "father", label: "محمد إسماعيل", hint: "اسمك واسم أبيك" },
+      { value: "family", label: "محمد المطر", hint: "اسمك واسم عائلتك" },
+      { value: "triple", label: "محمد إسماعيل المطر", hint: "اسمك الثلاثيّ" },
+    ]);
+  });
+
+  it("الرباعيُّ: «الثلاثيّ» مختصرًا", () => {
+    expect(nameStyleOptions("نورة سعد عبد الرحمن القحطاني").map((o) => o.label)).toEqual(["نورة سعد", "نورة القحطاني", "نورة سعد القحطاني"]);
+  });
+
+  // خياران بلفظٍ واحدٍ لا يُفرَّق بينهما، والباقي منهما الافتراضيّ (هو المختارُ لمن لم يختر)
+  it("الاسمُ الثنائيّ خيارٌ واحد: الافتراضيّ", () => {
+    expect(nameStyleOptions("عبد الله الغامدي")).toEqual([{ value: "family", label: "عبد الله الغامدي", hint: "اسمك واسم عائلتك" }]);
+  });
+
+  it("الفارغُ بلا خيارات", () => {
+    expect(nameStyleOptions("")).toEqual([]);
+  });
+});
+
+describe("fullNameError", () => {
+  it("يقبل الثلاثيّ والرباعيّ", () => {
+    expect(fullNameError("محمد إسماعيل المطر")).toBeNull();
+    expect(fullNameError("نورة سعد عبد الرحمن القحطاني")).toBeNull();
+  });
+
+  // العدُّ بالأسماء: «عبد الله الغامدي» ثلاثُ كلماتٍ واسمان
+  it("يردّ الثنائيّ ولو كُتب ثلاثَ كلمات", () => {
+    expect(fullNameError("عبد الله الغامدي")).toBe(FULL_NAME_HINT);
+    expect(fullNameError("أحمد الغامدي")).toBe(FULL_NAME_HINT);
+    expect(fullNameError("أحمد")).toBe(FULL_NAME_HINT);
+  });
+
+  it("«بن» لا تُحسب اسمًا وحدها", () => {
+    expect(fullNameError("خالد بن سالم")).toBe(FULL_NAME_HINT);
+    expect(fullNameError("خالد بن سالم آل ناصر")).toBeNull();
+  });
+
+  it("الحرفُ غيرُ العربيّ يُقال قبل العدد", () => {
+    expect(fullNameError("Ahmad Ali Saleh")).toBe(ARABIC_NAME_HINT);
+  });
+
+  it("الخلوُّ ليس من شأنه، كـ`arabicNameError`", () => {
+    expect(fullNameError("")).toBeNull();
+    expect(fullNameError(null)).toBeNull();
   });
 });
