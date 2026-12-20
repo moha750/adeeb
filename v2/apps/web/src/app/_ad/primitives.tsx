@@ -375,6 +375,8 @@ export type AdFilter = {
   /** `chip`: اسمُ الخيار مختارًا حين لا يقول نفسَه خارج مجموعته («نعم» ← «أحضرت؟: نعم») */
   options: { value: string; label: string; group?: string; chip?: string; groupIcon?: ReactNode }[];
   onChange: (v: string) => void;
+  /** اسمُ الخيار الأوّل بدل «الكلّ» حين لا يعني الفراغُ كلَّ شيء (`FilterDef.unset` في `collection.tsx`) */
+  allLabel?: string;
 };
 
 export function AdTools({
@@ -599,14 +601,14 @@ export function AdFilterMenu({ f, onOpen, field }: { f: AdFilter; onOpen?: (open
         className="ad-filter-btn"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${f.label}: ${chosen ? chosen.chip ?? chosen.label : "الكلّ"}`}
+        aria-label={`${f.label}: ${chosen ? chosen.chip ?? chosen.label : f.allLabel ?? "الكلّ"}`}
         onClick={() => setOpen(!open)}
         onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); setOpen(true); } }}
       >
         {/* فارغًا باسمه وحده («الجهة ▾»)، ومختارًا باسمه خافتًا ثمّ قيمتِه («الجهة لجنة التأليف ✕») — الشريطُ ملخّصُ ما صُفّي،
             وبعضُ القيم لا تقول مرشّحَها وحدها («للجميع»، «نشط») (محمد ٢٠٢٦-١٠-٣١) */}
         {field ? (
-          <b className="ad-filter-v" title={chosen?.chip ?? chosen?.label}>{chosen ? chosen.chip ?? chosen.label : "الكلّ"}</b>
+          <b className="ad-filter-v" title={chosen?.chip ?? chosen?.label}>{chosen ? chosen.chip ?? chosen.label : f.allLabel ?? "الكلّ"}</b>
         ) : (
           <>
             <span className="ad-filter-l">{f.label}</span>
@@ -630,7 +632,7 @@ export function AdFilterMenu({ f, onOpen, field }: { f: AdFilter; onOpen?: (open
         anchorRef={wrap}
         matchWidth={field}
         label={f.label}
-        options={[{ value: "", label: "الكلّ", apart: true }, ...f.options]}
+        options={[{ value: "", label: f.allLabel ?? "الكلّ", apart: true }, ...f.options]}
         value={f.value ?? ""}
         onChoose={choose}
         onDismiss={(reason) => {
@@ -711,7 +713,7 @@ function AdFilterPanel({ filters }: { filters: AdFilter[] }) {
               <AdFilterMenu f={f} field onOpen={(o) => { inner.current = o; }} />
             ) : (
             <div className="ad-fpanel-opts">
-              <button type="button" className="ad-fopt" aria-pressed={!f.value} onClick={() => f.onChange("")}>الكلّ</button>
+              <button type="button" className="ad-fopt" aria-pressed={!f.value} onClick={() => f.onChange("")}>{f.allLabel ?? "الكلّ"}</button>
               {groupOptions(f.options).map((g, gi) => (
                 <span key={g.group ?? gi} className="ad-fpanel-grp">
                   {g.group && <span className="ad-fpanel-g">{g.group}</span>}

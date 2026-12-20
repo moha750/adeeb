@@ -12,6 +12,7 @@ import { COUNCIL_AR } from "./positionLabels";
 import { loadLiveCandidacies } from "@/app/dashboard/elections/actions";
 import type { LiveCandidacy } from "@/app/dashboard/elections/data";
 import { FormChoice } from "@/app/_ad/form";
+import { DestinationField, destinationClause, useRemovalDestination } from "../structure/RemovalDestination";
 
 export type MemberOption = { id: string; name: string; avatar?: string | null; gender?: "male" | "female" | null; held?: string | null; heldRole?: string | null };
 
@@ -150,9 +151,12 @@ export function AssignmentModal({
   onClose: () => void;
   onAssign: (v: AssignSubmit) => void;
   /** `onRequest`: جوابُ «أهذه الإزالةُ بطلبه؟» لمن له ترشّحٌ قائم (المادة ١٧) */
-  onRemove: (onRequest?: boolean) => void;
+  onRemove: (onRequest?: boolean, toCommittee?: number | null) => void;
 }) {
   const [pick, setPick] = useState("");
+  // الإزالة: أين يرجع صاحبُ المقعد، ولعضو الإدارة حقلٌ يغيّرها أو يختارها (`RemovalDestination`، محمد ٢٠٢٦-١٢-٠٧)
+  const back = useRemovalDestination(state?.kind === "remove"
+    ? { userId: state.holder.userId, roleName: state.holder.roleName, committeeId: state.holder.committeeId } : null);
   // «وأين ينتقل؟»: لكلّ من يُزاح من مقعده مقعدُه الجديد (معرّفُ العضو ← مفتاحُ المقعد)
   const [dest, setDest] = useState<Record<string, string>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
@@ -282,7 +286,7 @@ export function AssignmentModal({
 
   const canSubmit = isAssign && pick !== "" && ready;
   const submit = () => {
-    if (isRemove) return onRemove(state?.kind === "remove" ? reqOf(state.holder.userId) : undefined);
+    if (isRemove) return state?.kind === "remove" && back.ready ? onRemove(reqOf(state.holder.userId), back.toCommittee) : undefined;
     if (!canSubmit) return;
     onAssign({
       moves: plan.rows.map((r) => ({ userId: r.userId, roleName: r.seat!.roleName, committeeId: r.seat!.committeeId, departmentId: r.seat!.departmentId, onRequest: reqOf(r.userId) })),
@@ -342,7 +346,7 @@ export function AssignmentModal({
         isRemove ? (
           <>
             <Button variant="ghost-danger" size="md" onClick={onClose} disabled={busy}>إلغاء</Button>
-            <Button variant="danger" size="md" loading={busy} onClick={submit}>إزالة</Button>
+            <Button variant="danger" size="md" loading={busy} disabled={!back.ready} onClick={submit}>إزالة</Button>
           </>
         ) : (
           <>
@@ -359,6 +363,14 @@ export function AssignmentModal({
               <span className="org-sublbl">{isRemove ? "الشاغل" : "الشاغل الحاليّ"}</span>
               <span className="asgm-holder"><Avatar name={holder.name} src={holder.avatar ?? undefined} gender={holder.gender} size="sm" /><span>{holder.name}</span></span>
             </div>
+          ) : null}
+          {/* هذه النافذةُ لم تُبنَ على قالب النافذة بعد، فالوجهةُ هنا حقلُها وجملتُها كما في غرفة الإدارات */}
+          {state?.kind === "remove" ? (
+            back.dest?.options.length
+              ? <DestinationField state={back} female={state.holder.gender === "female"} tone="danger" />
+              : destinationClause(back, state.holder.gender === "female")
+                ? <p className="org-modal-warn">{`${state.holder.gender === "female" ? "ترجع" : "يرجع"}${destinationClause(back, state.holder.gender === "female").replace(/^، و(ترجع|يرجع)/, "")}.`}</p>
+                : null
           ) : null}
 
           {isAssign ? (

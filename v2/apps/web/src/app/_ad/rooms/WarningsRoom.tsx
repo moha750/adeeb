@@ -18,7 +18,7 @@ import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { Avatar } from "@/app/dashboard/_components/Avatar";
 import { positionLine } from "@/lib/positionLabel";
 import { WARNING_CATEGORIES, categoryLabel, remainingText, toneOf, warningTitle } from "@/lib/warnings/vocab";
-import { downloadWarningLetter, renderWarningLetter } from "@/lib/warnings/letter";
+import { downloadWarningSheet, warningSheet } from "@/lib/warnings/sheet";
 import { warningWhatsappMessage } from "@/lib/warnings/message";
 import { DELIVERY_STATUSES, deliveryLabel, deliveryTone, maySend, sendBlockedWhy } from "@/lib/warnings/delivery";
 import { phoneRejection, toE164, waHref } from "@/lib/whatsapp";
@@ -90,7 +90,8 @@ export function WarningsRoom({ rows, targets, limit, mayIssue, view }: {
 
   const onDownload = async (r: WarningRow) => {
     try {
-      await downloadWarningLetter(letterOf(r));
+      // الورقةُ المعتمدة («التذكرة») بموقّعي الإنذار كما ثُبّتوا يومَ صدر
+      await downloadWarningSheet(letterOf(r), r.id);
       toast.success(`نُزّل خطاب «${r.name}».`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذّر توليد الخطاب.");
@@ -116,7 +117,7 @@ export function WarningsRoom({ rows, targets, limit, mayIssue, view }: {
 
     setSendingId(r.id);
     try {
-      const blob = await renderWarningLetter(letterOf(r));
+      const blob = await warningSheet(letterOf(r), r.id);
       const fd = new FormData();
       fd.append("warningId", r.id);
       fd.append("letter", blob, `${r.id}.png`);

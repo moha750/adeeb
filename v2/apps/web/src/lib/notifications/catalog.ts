@@ -19,13 +19,15 @@
  * (`Kind<unknown>`) بلا `any`، ويبقى كلُّ مدخلٍ مضبوطَ الحقائق عند كتابته وعند إطلاقه.
  */
 import type { IconKey } from "@/app/dashboard/_shell/icons";
-import { fmtDateOnly, fmtStamp } from "@/lib/dates";
+import { dateOnlyParts, fmtDateOnly, fmtStamp } from "@/lib/dates";
 import { positionLine } from "@/lib/positionLabel";
 import type { Fact, MailMood } from "@/lib/email/layout";
 import type { Address, Gender, Level } from "./types";
 import { explainEmailError } from "@/lib/email/errors";
 import { percentText } from "@/lib/evaluation/score";
+import { arCount, type ArForms } from "@/lib/arabicCount";
 import { STALL, REJECT, ENDED, ENDED_SHORT } from "@/app/dashboard/elections/reasons";
+import { rafaWeekName } from "@/app/dashboard/rafa/vocab";
 
 /**
  * أقسامُ الإشعار: اسمُها في المعرض، وأيقونتُها من خريطة اللوحة (`ICONS`) لا مخترَعة.
@@ -44,6 +46,12 @@ export const SECTIONS = {
   elections: { label: "الانتخابات", icon: "vote", unit: "إدارة الموارد البشرية" },
   // الرؤية (٢٠٢٦-١١-٢٤): تكتبها إدارةُ الضمان والجودة وتطلقها، فتوقّع بريدَ التكليف في فريقها
   vision: { label: "الرؤية", icon: "vision", unit: "إدارة الضمان والجودة" },
+  // المهامّ (٢٠٢٦-١٢-٠٤): يُسندها من فوق الشخص في سلّمها (قيادةُ اللجنة، ومنسّقُ القسم، وقادةُ الإدارات، والرئيسان)، ولا بريدَ لها (قرار محمد)
+  tasks: { label: "المهامّ", icon: "tasks", unit: null },
+  // رفة (٢٠٢٦-١٢-٠٦): صورةُ الأسبوع، يختارها من يحمل «إدارة رفة»، ولا بريدَ لها (قرار محمد)
+  rafa: { label: "رفة", icon: "images", unit: null },
+  // العضويّة (٢٠٢٦-١٢-١٣): إهداؤها لمتطوّعٍ يملكه أهلُ «طلبات العضويّة»، وتهنئتُها من إدارة الموارد البشريّة (قرار محمد)
+  membership: { label: "العضويّة", icon: "users", unit: "إدارة الموارد البشرية" },
 } as const satisfies Record<string, { label: string; icon: IconKey; unit: string | null }>;
 
 export type Section = keyof typeof SECTIONS;
@@ -72,7 +80,12 @@ export interface Audience<F> {
    * **ما يزيده البريدُ على نصّ الجرس** (٢٠٢٦-١٠-١٧): جملةٌ تفتح الرسالة، والبياناتُ سطورًا (المنصب،
    * والمدّة)، ومزاجُ ديبو فيها (`lib/email/layout.ts`). وبلاه يصل نصُّ الجرس كما هو بعد التحيّة.
    */
-  mail?(f: F, g: Gender): { lead?: string; facts?: Fact[]; mood?: MailMood };
+  mail?(f: F, g: Gender): { lead?: string; facts?: Fact[]; mood?: MailMood; /** نصُّ زرّ الرسالة، والأصلُ «افتحه في أدِيب» */ cta?: string };
+  /**
+   * **ويصله بريدُها في هذه الواقعة؟** (٢٠٢٦-١٢-١٣) الأصلُ نعم ما دام `email`. فإن قال لا سكت بريدُ هذه الواقعة وحدها: لخبرٍ
+   * يقوله إشعارٌ آخر بجرسه وبريده معًا (إسنادُ مقعد «عضو اللجنة» بإهداء العضويّة، وخبرُه «مبروك قبولك»).
+   */
+  emailIf?(f: F): boolean;
   /**
    * **ويصل الجرسَ؟** (٢٠٢٦-١١-١٧) الأصلُ نعم. فإن قال لا لواقعةٍ بعينها لم يُكتب لها صفٌّ في الصندوق
    * ولا وصلت شاشةَ القفل، ووصل **بريدُها وحده**: لخبرٍ قاله إشعارٌ آخر في الجرس، وبريدُه سجلٌّ رسميّ
@@ -160,6 +173,35 @@ const visionSeat = (f: { seat: "supervisor" | "leader" | "track"; track: string 
   f.seat === "supervisor" ? fm(g, "المشرف العام", "المشرفة العامة")
     : f.seat === "leader" ? fm(g, "قائد الرؤية", "قائدة الرؤية")
       : `${fm(g, "قائد", "قائدة")} مسار ${f.track ?? ""}`.trim();
+
+// ══ المهامّ: أدواتُ النصّ (٢٠٢٦-١٢-٠٤) ═══════════════════════════════════════════════
+/** غرفةُ «مهامّي»: لصاحب الإسناد موضعُه الأوّل، ولمن يؤشّر «مهامّ لجنتي» */
+const TASKS_PATH = "/dashboard/tasks";
+const TASKS_UNIT_PATH = "/dashboard/tasks?pos=unit";
+/** «مفتوحة لي»: المهامُّ المفتوحة التي يتقدّم لها القارئ */
+const TASKS_OPEN_PATH = "/dashboard/tasks?pos=open";
+/** المقعدُ الذي أسند به أو أشّر (`_task_seat` في القاعدة: رتبةٌ ووحدة)، واسمُه وجنسُه */
+type TaskBy = { by: { rank: string | null; unit: string | null; acting?: boolean }; byName: string | null; byFemale: boolean };
+/** «قائد لجنة التصوير» بجنس صاحبه، واسمُه إن لم يُعرف مقعدُه */
+const taskActor = (f: TaskBy) => {
+  const seat = positionLine(f.by.rank, f.by.unit, f.byFemale ? "female" : "male");
+  // والمكلَّفُ «تكليفًا» كما في كلّ رسالة (`personTitle`)
+  return seat ? (f.by.acting ? `${seat} تكليفًا` : seat) : f.byName ?? "قيادة لجنتك";
+};
+/** «الخميس 11 ديسمبر»: موعدُ المهمّة بيومه، من عمود `date` بلا ساعة */
+const taskDue = (iso: string) => {
+  const p = dateOnlyParts(iso);
+  return p ? `${p.weekday} ${p.day} ${p.month}` : fmtDateOnly(iso);
+};
+/** «9 ديسمبر»: موعدُ التقرير المطلوب بلا يومٍ ولا سنة، كما قاله محمد في نصّ «ذكّره» (٢٠٢٦-١٢-٠٧) */
+const reportDue = (iso: string) => {
+  const p = dateOnlyParts(iso);
+  return p ? `${p.day} ${p.month}` : fmtDateOnly(iso);
+};
+/** «تحتاج شخصًا واحدًا · شخصين · 5 أشخاص · 12 شخصًا»: منصوبٌ بعد «تحتاج» (المدير السابع ٢٠٢٦-١٢-٠٤؛ كانت «تحتاج 12 أشخاص») */
+const AR_PERSON_ACC: ArForms = ["شخصًا واحدًا", "شخصين", "أشخاص", "شخصًا"];
+const SAMPLE_TASK = "22222222-2222-2222-2222-222222222222";
+const SAMPLE_ASSIGNMENT = "33333333-3333-3333-3333-333333333333";
 
 export const CATALOG = {
   /**
@@ -314,14 +356,45 @@ export const CATALOG = {
   }),
 
   /**
+   * **مبروك قبولك** (محمد ٢٠٢٦-١٢-١٣) — تُطلَق داخل `grant_membership_to_volunteer` حين يُهدي أهلُ «طلبات العضويّة» العضويّةَ
+   * لمتطوّع. وفيها رمزُ صفحة التهنئة (`/welcome/<رمز>`)، فالنقرُ يفتح البوستَ باسمه والبالونات.
+   * - **المستلم**: من أُهديت له. **الدرجة**: مهمّ (الجرسُ وشاشةُ القفل)، **وبريد**. **الوجهة**: صفحةُ التهنئة.
+   * وإسنادُ مقعده في اللجنة (`position.assigned`) يسكت في هذه الواقعة، فلا يصله الخبرُ مرّتين.
+   */
+  "membership.gifted": defineKind<{ userId: string; committee: string; token: string }>({
+    section: "membership",
+    when: "أُهديت العضويّةُ لمتطوّعٍ نشط",
+    sample: { userId: SAMPLE_USER, committee: "لجنة التصوير", token: "demo" },
+    audiences: [
+      {
+        key: "member",
+        level: "important",
+        email: true,
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: "مبروك قبولك في نادي أدِيب",
+          // القبولُ في أدِيب لا في لجنة (محمد ٢٠٢٦-١٢-١٩): لجنتُه سطرٌ في «مسيرتي» بعده
+          body: `${fm(g, "صرت", "صرتِ")} عضو أدِيب. ${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.`,
+        }),
+        mail: (f, g) => ({
+          mood: "congratulations",
+          lead: `مبروك! ${fm(g, "يسرّنا إبلاغك", "يسرّنا إبلاغكِ")} بقبولك عضو أدِيب، ولك عندنا تهنئة باسمك ${fm(g, "تفتحها", "تفتحينها")} من الزر تحت.`,
+          cta: "افتح تهنئتك",
+        }),
+        href: (f) => `/welcome/${f.token}`,
+      },
+    ],
+  }),
+
+  /**
    * **أُسند إليك منصب** (٢٠٢٦-١٠-١٧) — تُطلَق داخل `assign_position`، فتصل من كلّ بابٍ يُسنِد:
    * شاشةُ الهيكلة، والانتخابات، وقبولُ المتطوّع عضوًا. ولا تُطلَق لمن كان في المقعد أصلًا.
    * - **المستلم**: صاحبُ المنصب. **الدرجة**: مهمّ، **وبريد**. **الوجهة**: حسابي.
    */
-  "position.assigned": defineKind<Seat & { userId: string; from: Seat | null; down?: boolean; viaElection?: boolean }>({
+  "position.assigned": defineKind<Seat & { userId: string; from: Seat | null; down?: boolean; viaElection?: boolean; viaGift?: boolean; congrats?: string | null }>({
     section: "positions",
     when: "أُسند منصبٌ إلى عضو، أو نُقل من منصبٍ إلى آخر",
-    sample: { userId: SAMPLE_USER, rank: "نائب", unit: "لجنة التأليف", from: { rank: "عضو", unit: "لجنة التأليف" } },
+    sample: { userId: SAMPLE_USER, rank: "نائب", unit: "لجنة التأليف", from: { rank: "عضو", unit: "لجنة التأليف" }, congrats: "demo-deputy-a" },
     audiences: [
       {
         key: "holder",
@@ -329,24 +402,33 @@ export const CATALOG = {
         email: true,
         // الإسنادُ من الانتخاب (فوزٌ أو تعيينٌ على مقعدٍ متعثّر): خبرُه في الجرس «فزتَ …، وأُسند إليك
         // المنصب» (`election.winner_declared`)، فلا يتكرّر هنا. ويبقى بريدُه سجلًّا رسميًّا (قرار محمد ٢٠٢٦-١١-١٧).
-        bell: (f) => !f.viaElection,
+        bell: (f) => !f.viaElection && !f.viaGift,
+        // والإسنادُ بإهداء العضويّة خبرُه «مبروك قبولك» (`membership.gifted`) بجرسه وبريده، فلا يتكرّر هنا شيء (محمد ٢٠٢٦-١٢-١٣)
+        emailIf: (f) => !f.viaGift,
         to: (f) => [{ user: f.userId }],
         text: (f, g) => ({
           title: `أُسند ${fm(g, "إليك", "إليكِ")} منصب «${seat(f, g)}»`,
-          body: f.from ? `${fm(g, "ونُقلتَ", "ونُقلتِ")} إليه من «${seat(f.from, g)}».` : undefined,
+          body: [
+            f.from ? `${fm(g, "ونُقلتَ", "ونُقلتِ")} إليه من «${seat(f.from, g)}».` : "",
+            f.congrats ? `${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : "",
+          ].filter(Boolean).join(" ") || undefined,
         }),
-        // والمقعدُ الأدنى ممّا نُقل منه (`down`، ٢٠٢٦-١٠-٢٣) يُبلَّغ بصيغةٍ محايدة لا تهنئة (قرار محمد)
+        // **كلُّ منصبٍ تهنئة، ولو كان أدنى ممّا نُقل منه** (محمد ٢٠٢٦-١٢-١٩، ينقض قرار ٢٠٢٦-١٠-٢٣ بالصيغة المحايدة للنزول): من تقلّد
+        // منصبًا يُهنّأ. والنزولُ القسريّ في النظام (الاستبعادُ بالتقييم، والعزل) يعيد صاحبَه «عضوًا» بـ`position.removed` لا من هنا؛
+        // ومن أُسند إليه مقعدُ «عضو» نزولًا بيد صاحب الصلاحية يبقى إبلاغُه محايدًا، فـ«عضو» مكانٌ في النادي لا منصبٌ يُهنّأ به
         mail: (f, g) => ({
-          mood: f.down ? "announcement" : "congratulations",
-          lead: f.down
+          mood: f.down && f.rank === "عضو" ? "announcement" : "congratulations",
+          lead: f.down && f.rank === "عضو"
             ? `${fm(g, "نُبلغك", "نُبلغكِ")} بتغيّرٍ في ${fm(g, "منصبك", "منصبكِ")} في نادي أدِيب، وهذه تفاصيله:`
             : `${fm(g, "يسرّنا إبلاغك", "يسرّنا إبلاغكِ")} بإسناد منصبٍ ${fm(g, "إليك", "إليكِ")} في نادي أدِيب، وهذه تفاصيله:`,
           facts: [
             { label: "المنصب", value: seat(f, g) },
             ...(f.from ? [{ label: fm(g, "منصبك السابق", "منصبكِ السابق"), value: seat(f.from, g) }] : []),
           ],
+          ...(f.congrats ? { cta: "افتح تهنئتك" } : {}),
         }),
-        href: () => ACCOUNT,
+        // تهنئةُ المنصب (٢٠٢٦-١٢-٢٠): رمزُ بوستها من `_position_congrats`، فالنقرُ يفتحه. وبلا رمزٍ (مقعد «عضو») حسابي
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
     ],
   }),
@@ -420,10 +502,10 @@ export const CATALOG = {
    * التابع. ومعه منصبُ المكلَّف الأصيل إن جُمِّد.
    * - **المستلم**: المكلَّف. **الدرجة**: مهمّ، **وبريد**. **الوجهة**: حسابي.
    */
-  "acting.assigned": defineKind<Seat & { userId: string; until: string | null; owner: string | null; frozen: Seat | null }>({
+  "acting.assigned": defineKind<Seat & { userId: string; until: string | null; owner: string | null; frozen: Seat | null; congrats?: string | null }>({
     section: "positions",
     when: "كُلِّف عضوٌ بمنصبٍ مؤقّتًا",
-    sample: { userId: SAMPLE_USER, rank: "قائد", unit: "لجنة التصوير", until: "2026-11-30", owner: null, frozen: { rank: "عضو", unit: "لجنة التصوير" } },
+    sample: { userId: SAMPLE_USER, rank: "قائد", unit: "لجنة التصوير", until: "2026-11-30", owner: null, frozen: { rank: "عضو", unit: "لجنة التصوير" }, congrats: "demo-acting" },
     audiences: [
       {
         key: "holder",
@@ -437,7 +519,8 @@ export const CATALOG = {
           const frozen = f.frozen
             ? ` ${fm(g, "وجُمِّد منصبك", "وجُمِّد منصبكِ")} «${seat(f.frozen, g)}» حتّى ينتهي التكليف.`
             : "";
-          return { title: `${fm(g, "كُلِّفتَ", "كُلِّفتِ")} بمنصب «${seat(f, g)}»`, body: (term + frozen).trim() || undefined };
+          const open = f.congrats ? ` ${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : "";
+          return { title: `${fm(g, "كُلِّفتَ", "كُلِّفتِ")} بمنصب «${seat(f, g)}»`, body: (term + frozen + open).trim() || undefined };
         },
         mail: (f, g) => ({
           mood: "congratulations",
@@ -449,8 +532,9 @@ export const CATALOG = {
               : f.owner ? [{ label: "ينتهي التكليف", value: `بعودة ${f.owner} إلى المقعد` }] : []),
             ...(f.frozen ? [{ label: fm(g, "منصبك الأصيل", "منصبكِ الأصيل"), value: `${seat(f.frozen, g)}، مجمَّدٌ حتّى ينتهي التكليف` }] : []),
           ],
+          ...(f.congrats ? { cta: "افتح تهنئتك" } : {}),
         }),
-        href: () => ACCOUNT,
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
     ],
   }),
@@ -953,10 +1037,10 @@ export const CATALOG = {
   }),
 
   /** **أُعلن الفائز** — تعلنه المنصّة لحظة الإغلاق (المادة ٢٨). للفائز تهنئةً، ولغيره خبرًا. */
-  "election.winner_declared": defineKind<Ballot & Person & { how: string }>({
+  "election.winner_declared": defineKind<Ballot & Person & { how: string; congrats?: string | null }>({
     section: "elections",
     when: "أعلنت المنصّة فائز مقعد، وأُسند إليه",
-    sample: { ...BALLOT, ...PERSON, how: "top" },
+    sample: { ...BALLOT, ...PERSON, how: "top", congrats: "demo-win" },
     audiences: [
       {
         key: "winner",
@@ -965,9 +1049,10 @@ export const CATALOG = {
         // إشعارٌ جامع (قرار محمد ٢٠٢٦-١١-١٧): الفوزُ والإسنادُ في سطرٍ واحد، و«أُسند إليك منصب» لا يصل الجرس.
         text: (f, g) => ({
           title: `${fm(g, "فزتَ", "فزتِ")} بمقعد ${ballotSeat(f)}، وأُسند ${fm(g, "إليك", "إليكِ")} المنصب`,
-          body: tieNote(f.how).trim() || undefined,
+          body: [tieNote(f.how).trim(), f.congrats ? `${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : ""].filter(Boolean).join(" ") || undefined,
         }),
-        href: () => ACCOUNT,
+        // تهنئةُ الفوز (٢٠٢٦-١٢-٢٠): رمزُ بوستها يحمله سجلُّ الانتخاب، فالنقرُ يفتحه
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
       {
         key: "announce",
@@ -1608,6 +1693,548 @@ export const CATALOG = {
           body: "تُطلَق متى شئتم فتصير رؤيةَ أدِيب، وإن كانت في أدِيب رؤيةٌ سارية فبعد إغلاقها.",
         }),
         href: (f) => `${VISION_PLANS_PATH}/${f.planId}`,
+      },
+    ],
+  }),
+
+  /* ══ المهامّ (محمد ٢٠٢٦-١٢-٠٤) ══
+     كلُّها تُطلَق من القاعدة (`notify_event`): الإسنادُ والتسليمُ والتأشيرُ من دوالّها (`tasks_05_rules`)، والتذكيران من مؤقّتها
+     كلَّ ساعة (`tasks_tick`). **ولا بريدَ في شيءٍ منها** (قرار محمد): الإسنادُ وتذكيرُه «مهمّان» يبلغان الجوّال، وما سواهما «عاديّ» في الجرس.
+     ومن يُبلَغ بتسليمٍ وباعتذارٍ وبفوات موعدٍ هو من يحكم عليه وحده: شاغلُ المقعد الذي أُسند منه اليوم (`_task_markers`؛ قرار محمد
+     ٢٠٢٦-١٢-٠٤، المدير السابع: الحكمُ للمقعد لا للدرجة، ومن فوقه يرى ولا يحكم). والتقدّمُ وتذكيرُ المفتوحة الناقصة لشاغل مقعد صاحبها.
+     **وقراراتُ المجلس الإداريّ (٢٠٢٦-١٢-٠٤):** نشرُ المفتوحة «مهمّ» لمن يحقّ له التقدّم مرّةً واحدة، والاعتذارُ «مهمّ» لمن يحكم، وما يمسّ
+     صاحبَ الإسناد (تغيّرُ الموعد، والإلغاء، ونزعُ الإسناد) «مهمّ» له. */
+
+  /** **أُسندت إليك مهمّة** — يطلقه `assign_task`. يصل صاحبَ الإسناد وحده، «مهمّ» (الجرسُ والجوّال). */
+  "task.assigned": defineKind<TaskBy & { taskId: string; assignmentId: string; userId: string; title: string; dueOn: string | null }>({
+    section: "tasks",
+    when: "أُسندت مهمّة إلى عضو",
+    sample: {
+      taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة", dueOn: "2026-12-10",
+      by: { rank: "قائد", unit: "لجنة التصوير" }, byName: "سارة محمد العلي", byFemale: true,
+    },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `${f.byFemale ? "أسندت" : "أسند"} ${fm(g, "لك", "لكِ")} ${taskActor(f)} مهمّة`,
+          body: f.dueOn ? `«${f.title}»، موعدها ${taskDue(f.dueOn)}.` : `«${f.title}»، بلا موعد محدّد.`,
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **بكرة موعد مهمّتك** — يطلقه المؤقّتُ يومَ يكون الموعدُ غدًا بتوقيت الرياض، لمن لم يسلّم وأُسندت إليه قبل ذلك اليوم.
+   * «مهمّ» يبلغ الجوّال (قرار محمد: «إشعارٌ يصل جوّالك، ثمّ تذكيرٌ قبل الموعد بيوم»)، وأجلُه نهايةُ يوم الموعد: بعده يقول المبدّلُ «متأخّرة».
+   */
+  "task.due_soon": defineKind<{ taskId: string; assignmentId: string; userId: string; title: string; dueOn: string }>({
+    section: "tasks",
+    when: "بقي يوم على موعد مهمّة ولم يسلّمها صاحبها",
+    sample: { taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة", dueOn: "2026-12-10" },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `بكرة موعد «${f.title}»`,
+          body: `${fm(g, "سلّمها", "سلّميها")} قبل نهاية ${taskDue(f.dueOn)}.`,
+        }),
+        href: () => TASKS_PATH,
+        // منتصفُ الليل بالرياض بعد يوم الموعد (+03:00)
+        expires: (f) => new Date(`${f.dueOn}T21:00:00Z`),
+      },
+    ],
+  }),
+
+  /**
+   * **سلّم عضوٌ مهمّته** — يطلقه أوّلُ تسليمٍ في `submit_task` (تعديلُه لا يُشعِر). يصل من يؤشّر عليه، «عاديّ»،
+   * و«بعد الموعد» إن سُلّمت بعد يوم موعدها.
+   */
+  "task.submitted": defineKind<{ taskId: string; assignmentId: string; title: string; name: string; female: boolean; late: boolean; kind?: "files" | "text" | "done"; to: string[] }>({
+    section: "tasks",
+    when: "سلّم عضو مهمّة أُسندت إليه",
+    sample: { taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, title: "كتابة سكربت الحلقة الثالثة", name: "ريم الأحمد", female: true, late: false, to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "markers",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: `${f.name} ${f.female ? "سلّمت" : "سلّم"} «${f.title}»`,
+          body: `${f.late ? "التسليم بعد الموعد، " : ""}${fm(g, "احكم", "احكمي")} عليه من «أسندتُها».`,
+        }),
+        href: () => TASKS_UNIT_PATH,
+      },
+    ],
+  }),
+
+  /** **أُشّر على مهمّتك** — يطلقه `mark_task` حين تتغيّر الحالُ أو الملحوظة (لا الرجوعُ إلى «معلّقة»). يصل صاحبَها، «عاديّ». */
+  "task.marked": defineKind<TaskBy & { taskId: string; assignmentId: string; userId: string; title: string; state: "delivered" | "missed" | "excused"; note: string | null }>({
+    section: "tasks",
+    when: "حُكم على مهمّة عضو",
+    sample: {
+      taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة", state: "delivered",
+      note: "شغل مرتّب، والمشهد الأخير يحتاج اختصارًا", by: { rank: "قائد", unit: "لجنة التصوير" }, byName: "سارة محمد العلي", byFemale: true,
+    },
+    audiences: [
+      {
+        key: "assignee",
+        level: "normal",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => {
+          const word = f.state === "delivered" ? "سُلّمت" : f.state === "missed" ? "لم تُسلَّم" : fm(g, "معذور", "معذورة");
+          return {
+            title: `${f.byFemale ? "حكمت" : "حكم"} ${taskActor(f)} على ${fm(g, "مهمّتك", "مهمّتكِ")}: ${word}`,
+            body: f.note?.trim()
+              ? `«${f.title}»، ${f.byFemale ? "وملحوظتها" : "وملحوظته"}: «${f.note.trim()}»`
+              : `«${f.title}».`,
+          };
+        },
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /** **فُتح تسليمُ مهمّتك من جديد** — يطلقه `mark_task` حين يُرجع من يحكم على الإسناد حالَه إلى «معلّقة». يصل صاحبَها، «مهمّ». */
+  "task.reopened": defineKind<TaskBy & { taskId: string; assignmentId: string; userId: string; title: string }>({
+    section: "tasks",
+    when: "أُلغي الحكم على مهمّة ففُتح تسليمها",
+    sample: {
+      taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة",
+      by: { rank: "قائد", unit: "لجنة التصوير" }, byName: "سارة محمد العلي", byFemale: true,
+    },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `${f.byFemale ? "فتحت" : "فتح"} ${taskActor(f)} ${fm(g, "تسليمك", "تسليمكِ")} من جديد`,
+          body: `«${f.title}»، ${fm(g, "تقدر تسلّمها", "تقدرين تسلّمينها")} الحين.`,
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **فات موعدُ مهمّة** — يطلقه المؤقّتُ مرّةً للمهمّة يومَ يمضي موعدُها كلُّه وفيها إسنادٌ لم يُؤشَّر عليه. **لا يحكم النظامُ وحده بعد
+   * الموعد** (قرار محمد): يصل من يؤشّر على أصحابها ليحكم، «عاديّ».
+   */
+  "task.overdue": defineKind<{ taskId: string; title: string; dueOn: string; to: string[] }>({
+    section: "tasks",
+    when: "فات موعد مهمّة وفيها من لم يُحكم عليه",
+    sample: { taskId: SAMPLE_TASK, title: "كتابة سكربت الحلقة الثالثة", dueOn: "2026-12-10", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "markers",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: `فات موعد «${f.title}»`,
+          body: `بقي فيها من لم يُحكم عليه، ${fm(g, "احكم", "احكمي")} عليهم من المهامّ.`,
+        }),
+        href: () => TASKS_UNIT_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **مهمّةٌ مفتوحة لك** — يطلقه `create_task` حين تُطرح مفتوحة. يصل كلَّ من يحقّ له التقدّم (من يستطيع صاحبُها الإسنادَ إليه)،
+   * «مهمّ» يبلغ الجوّال، مرّةً واحدةً لحظةَ النشر (قرار المجلس الإداريّ).
+   */
+  "task.open_posted": defineKind<TaskBy & { taskId: string; title: string; dueOn: string | null; seats: number; to: string[] }>({
+    section: "tasks",
+    when: "طُرحت مهمّة مفتوحة يتقدّم لها من تحت صاحبها",
+    sample: {
+      taskId: SAMPLE_TASK, title: "تصوير لقطات معرض القهوة", dueOn: "2026-12-10", seats: 3, to: [SAMPLE_USER],
+      by: { rank: "منسّق", unit: "قسم الإنتاج الإعلامي" }, byName: "سارة محمد العلي", byFemale: true,
+    },
+    audiences: [
+      {
+        key: "eligible",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: `مهمّة مفتوحة من ${taskActor(f)}`,
+          body: `«${f.title}»، تحتاج ${arCount(f.seats, AR_PERSON_ACC)}${f.dueOn ? ` وموعدها ${taskDue(f.dueOn)}` : ""}. ${fm(g, "تقدّم", "تقدّمي")} لها إذا ${fm(g, "تقدر", "تقدرين")}.`,
+        }),
+        href: () => TASKS_OPEN_PATH,
+      },
+    ],
+  }),
+
+  /** **تقدّم أحدٌ لمهمّتك المفتوحة** — يطلقه `apply_task`. يصل صاحبَها بكلّ متقدّم، «عاديّ». */
+  "task.applied": defineKind<{ taskId: string; title: string; userId: string; name: string; female: boolean }>({
+    section: "tasks",
+    when: "تقدّم شخص لمهمّة مفتوحة",
+    sample: { taskId: SAMPLE_TASK, title: "تصوير لقطات معرض القهوة", userId: SAMPLE_USER, name: "ريم الأحمد", female: true },
+    audiences: [
+      {
+        key: "owner",
+        level: "normal",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `${f.name} ${f.female ? "تقدّمت" : "تقدّم"} لـ«${f.title}»`,
+          body: `${fm(g, "اختر", "اختاري")} من المتقدّمين من «أسندتُها».`,
+        }),
+        href: () => TASKS_UNIT_PATH,
+      },
+    ],
+  }),
+
+  /** **لم تُختر هذه المرّة** — يطلقه إغلاقُ التقدّم: اكتمل العدد، أو أغلقه صاحبُها، أو أغلق المهمّةَ أو ألغاها. «عاديّ». */
+  "task.not_picked": defineKind<{ taskId: string; title: string; full: boolean; to: string[] }>({
+    section: "tasks",
+    when: "أُغلق التقدّم لمهمّة مفتوحة ولم يُختر المتقدّم",
+    sample: { taskId: SAMPLE_TASK, title: "تصوير لقطات معرض القهوة", full: true, to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "applicant",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: f.full ? `اكتمل العدد في «${f.title}»` : `أُغلق التقدّم لـ«${f.title}»`,
+          body: `شكرًا على ${fm(g, "تقدّمك", "تقدّمكِ")}، ما وقع الاختيار ${fm(g, "عليك", "عليكِ")} هذه المرّة.`,
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /** **بكرة موعد مفتوحتك وما اكتمل العدد** — يطلقه المؤقّتُ مرّةً واحدة لصاحبها ليُسند بنفسه. «مهمّ». */
+  "task.open_unfilled": defineKind<{ taskId: string; title: string; dueOn: string; seats: number; taken: number; userId: string }>({
+    section: "tasks",
+    when: "بقي يوم على موعد مهمّة مفتوحة ولم يكتمل عددها",
+    sample: { taskId: SAMPLE_TASK, title: "تصوير لقطات معرض القهوة", dueOn: "2026-12-10", seats: 3, taken: 1, userId: SAMPLE_USER },
+    audiences: [
+      {
+        key: "owner",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `بكرة موعد «${f.title}» وما اكتمل العدد`,
+          body: `اختير ${f.taken} من ${f.seats}، ${fm(g, "أكمل", "أكملي")} العدد بنفسك.`,
+        }),
+        href: () => TASKS_UNIT_PATH,
+        expires: (f) => new Date(`${f.dueOn}T21:00:00Z`),
+      },
+    ],
+  }),
+
+  /** **اعتذر عن مهمّته** — يطلقه `request_task_excuse`. يصل صاحبَ المهمّة إن كان يحكم عليه، وإلّا من يؤشّر عليه. «مهمّ». */
+  "task.excuse_requested": defineKind<{ taskId: string; assignmentId: string; title: string; reason: string; name: string; female: boolean; to: string[] }>({
+    section: "tasks",
+    when: "اعتذر صاحب إسناد عن مهمّته قبل موعدها",
+    sample: { taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, title: "كتابة سكربت الحلقة الثالثة", reason: "عندي اختبار نهائي يوم التسليم", name: "ريم الأحمد", female: true, to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "judge",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: `${f.name} ${f.female ? "تعتذر" : "يعتذر"} عن «${f.title}»`,
+          body: `السبب: «${f.reason}». ${fm(g, "احكم", "احكمي")} بـ«${f.female ? "معذورة" : "معذور"}» أو ${fm(g, "أبقِها", "أبقيها")} ${f.female ? "عليها" : "عليه"}.`,
+        }),
+        href: () => TASKS_UNIT_PATH,
+      },
+    ],
+  }),
+
+  /** **بقيت المهمّة عليك** — يطلقه `decline_task_excuse` حين يردّ من يحكم الاعتذار. «مهمّ». */
+  "task.excuse_declined": defineKind<TaskBy & { taskId: string; assignmentId: string; userId: string; title: string; note: string | null }>({
+    section: "tasks",
+    when: "رُدّ اعتذار صاحب إسناد فبقيت المهمّة عليه",
+    sample: {
+      taskId: SAMPLE_TASK, assignmentId: SAMPLE_ASSIGNMENT, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة", note: "نحتاجك فيها، ونمدّ لك يومًا إن لزم",
+      by: { rank: "قائد", unit: "لجنة التصوير" }, byName: "سارة محمد العلي", byFemale: true,
+    },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `«${f.title}» باقية ${fm(g, "عليك", "عليكِ")}`,
+          body: f.note?.trim()
+            ? `${f.byFemale ? "ردّت" : "ردّ"} ${taskActor(f)} ${fm(g, "اعتذارك", "اعتذاركِ")}: «${f.note.trim()}»`
+            : `${f.byFemale ? "ردّت" : "ردّ"} ${taskActor(f)} ${fm(g, "اعتذارك", "اعتذاركِ")}.`,
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /** **تغيّر موعدُ مهمّتك** — يطلقه `update_task` حين يتبدّل الموعد. يصل أصحابَ الإسنادات المعلّقة، «مهمّ». */
+  "task.due_changed": defineKind<{ taskId: string; title: string; dueOn: string | null; was: string | null; to: string[] }>({
+    section: "tasks",
+    when: "تغيّر موعد مهمّة فيها من لم يُحكم عليه",
+    sample: { taskId: SAMPLE_TASK, title: "كتابة سكربت الحلقة الثالثة", dueOn: "2026-12-12", was: "2026-12-10", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f) => ({
+          title: `تغيّر موعد «${f.title}»`,
+          body: f.dueOn ? `موعدها الجديد ${taskDue(f.dueOn)}.` : "صارت بلا موعد محدّد.",
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **أُغلقت مهمّتك قبل أن تسلّمها** — يطلقه `set_task_status` (محمد ٢٠٢٦-١٢-٠٥، المدير التاسع): الإغلاقُ يمنع التسليمَ المتأخّر،
+   * فيصل أصحابَ الإسنادات المعلّقة التي لم تُسلَّم، «مهمّ» كالإلغاء. ومن سلّم لا يصله.
+   */
+  "task.closed": defineKind<{ taskId: string; title: string; to: string[] }>({
+    section: "tasks",
+    when: "أُغلقت مهمّة فيها من لم يسلّم",
+    sample: { taskId: SAMPLE_TASK, title: "كتابة سكربت الحلقة الثالثة", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f) => ({ title: `أُغلقت «${f.title}»`, body: "ما عاد يُقبل تسليمها." }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /** **أُلغيت مهمّتك** — يطلقه `set_task_status`. يصل أصحابَ الإسنادات المعلّقة، «مهمّ». */
+  "task.cancelled": defineKind<{ taskId: string; title: string; to: string[] }>({
+    section: "tasks",
+    when: "أُلغيت مهمّة فيها من لم يُحكم عليه",
+    sample: { taskId: SAMPLE_TASK, title: "كتابة سكربت الحلقة الثالثة", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({ title: `أُلغيت «${f.title}»`, body: `ما ${fm(g, "عليك", "عليكِ")} فيها شيء الآن.` }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **رجعت مهمّتك بعد إلغائها** — يطلقه `set_task_status` حين تعود ملغاةٌ مفتوحة (المدير السابع ٢٠٢٦-١٢-٠٤، المراجعة المستقلّة: كان
+   * رجوعُها صامتًا ومن بلغه الإلغاءُ على «ما عليك فيها شيء»). يصل أصحابَ الإسنادات المعلّقة، «مهمّ» كالإلغاء. والمفتاحُ `restored`
+   * لا `reopened`: ذاك لإرجاع التأشير إلى «معلّقة».
+   */
+  "task.restored": defineKind<{ taskId: string; title: string; dueOn: string | null; to: string[] }>({
+    section: "tasks",
+    when: "عادت مهمّة ملغاة مفتوحة وفيها من لم يُحكم عليه",
+    sample: { taskId: SAMPLE_TASK, title: "كتابة سكربت الحلقة الثالثة", dueOn: "2026-12-12", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f, g) => ({
+          title: "رجعت المهمّة",
+          body: f.dueOn
+            ? `«${f.title}» رجعت ${fm(g, "عليك", "عليكِ")}، وموعدها ${taskDue(f.dueOn)}.`
+            : `«${f.title}» رجعت ${fm(g, "عليك", "عليكِ")}، بلا موعد محدّد.`,
+        }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /** **نُزعت عنك مهمّة** — يطلقه `unassign_task`. يصل صاحبَ الإسناد، «مهمّ». */
+  "task.unassigned": defineKind<{ taskId: string; userId: string; title: string }>({
+    section: "tasks",
+    when: "نُزع إسناد مهمّة عن صاحبه",
+    sample: { taskId: SAMPLE_TASK, userId: SAMPLE_USER, title: "كتابة سكربت الحلقة الثالثة" },
+    audiences: [
+      {
+        key: "assignee",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({ title: `لم تعد «${f.title}» ${fm(g, "عليك", "عليكِ")}`, body: `نُزع الإسناد، ${fm(g, "فما تحتاج تسلّمها", "فما تحتاجين تسلّمينها")}.` }),
+        href: () => TASKS_PATH,
+      },
+    ],
+  }),
+
+  /**
+   * **إنذارٌ ينتظر توقيعك** (قرار محمد ٢٠٢٦-١٢-٠٥): لا يصدر إنذارٌ وأحدُ موقّعيه بلا توقيعٍ مرفوع، فإن كان الناقصُ توقيعَ قائد إدارة
+   * الموارد البشريّة رُدّ الإصدارُ ونُبّه القائدُ ليرفعه. يطلقه الخادمُ (`app/dashboard/members/warnings/actions.ts`) حين تُفتح نافذةُ
+   * الإصدار أو يُرفض الإصدار، مرّةً في اليوم لكلّ قائد.
+   * - **المستلم**: القائد. **الدرجة**: مهمّ، بلا بريد. **الوجهة**: حسابي، حيث يُرفع التوقيع.
+   */
+  "warning.signature_missing": defineKind<{ userId: string; by: string; byFemale: boolean }>({
+    section: "positions",
+    when: "رُدّ إصدارُ إنذارٍ لأنّ توقيع قائد الموارد البشرية غير مرفوع",
+    sample: { userId: SAMPLE_USER, by: "ساره ادريس احمد", byFemale: true },
+    audiences: [
+      {
+        key: "leader",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: `إنذارٌ ينتظر ${fm(g, "توقيعك", "توقيعكِ")}`,
+          body: `${fm(f.byFemale ? "female" : "male", "حاول", "حاولت")} ${f.by} إصدار إنذار، وما يصدر قبل ما ${fm(g, "ترفع توقيعك", "ترفعين توقيعكِ")} من حسابي.`,
+        }),
+        href: () => ACCOUNT,
+      },
+    ],
+  }),
+
+  /* ══ رفة (قرار محمد ٢٠٢٦-١٢-٠٦) ══
+     المشاركةُ مفتوحةٌ طولَ السنة في مخزونٍ واحد، وكلَّ أسبوعٍ تُختار منه صورةٌ واحدة. كلاهما من القاعدة (`notify_event` في `rafa_01`)،
+     «مهمّان» يبلغان الجوّال، **ولا بريد** (قرار محمد). */
+
+  /**
+   * **تذكيرُ الخميس** — يطلقه `rafa_weekly_call` الخميسَ 8:00 بالرياض (مؤقّت `rafa-call`)، مرّةً لكلّ أسبوع. يصل كلَّ صاحب حساب
+   * (`rafa_may_submit`) إلّا من طلب حذفَ حسابه، والقائمةُ تُحسب في القاعدة وتُحمل في الواقعة (`to`). ويفتح نموذجَ المشاركة.
+   * **ويحلّ محلَّه تذكيرُ الخميس الذي بعده، فلا تتراكم في الجرس** (قرار المدير ٢٠٢٦-١٢-٠٦): أجلُه الخميسُ التالي 8:00 بالرياض من خميس
+   * أسبوعه (`weekOf`) لا من ساعة الواقعة، فلو تأخّر المؤقّتُ أو أُطلق باليد في يومه لا يبقى تذكيران معًا ولو دقيقة.
+   */
+  "rafa.call": defineKind<{ weekOf: string; to: string[] }>({
+    section: "rafa",
+    when: "كل خميس الساعة 8 صباحًا بتوقيت الرياض",
+    sample: { weekOf: "2026-12-10", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "everyone",
+        level: "important",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: () => ({ title: "رفة مفتوحة، شاركنا بلقطتك" }),
+        href: () => "/dashboard/rafa/new",
+        // 05:00 بغرينتش = 8:00 بالرياض، ساعةُ مؤقّت `rafa-call`
+        expires: (f) => new Date(Date.parse(`${f.weekOf}T05:00:00Z`) + 7 * 86_400_000),
+      },
+    ],
+  }),
+
+  /**
+   * **اختيرت صورتُك صورةَ الأسبوع** — يطلقه `rafa_publish` حين يضغط الفريقُ «نُشرت» (محمد ٢٠٢٦-١٢-٠٧)، لا ساعةَ الاختيار: الاختيارُ يتبدّل
+   * حتى النشر، فلا يصل صاحبَها خبرٌ لم يقع. مرّةً لكلّ أسبوع، ويصل صاحبَها وحده.
+   */
+  "rafa.chosen": defineKind<{ userId: string; weekOf: string; submissionId: string }>({
+    section: "rafa",
+    when: "نشر فريق رفة صورة الأسبوع",
+    sample: { userId: SAMPLE_USER, weekOf: "2026-12-10", submissionId: SAMPLE_USER },
+    audiences: [
+      {
+        key: "photographer",
+        level: "important",
+        to: (f) => [{ user: f.userId }],
+        text: (f) => ({ title: "صورتك صورة الأسبوع", body: `اختارها فريق رفة ل${rafaWeekName(f.weekOf)}.` }),
+        href: () => "/dashboard/rafa",
+      },
+    ],
+  }),
+
+  /* ══ التقارير (محمد ٢٠٢٦-١٢-٠٧) ══
+     في قسم المهامّ: التقريرُ المطلوبُ مهمّةٌ عند صاحبه (`reports_01_room`)، ولا قسمَ للتقارير بعد. */
+
+  /**
+   * **«ذكّره»** — يطلقه `remind_report` حين تذكّر الرئيسةُ التنفيذيّة صاحبَ تقريرٍ طلبته ولم يُرسله، مرّةً في اليوم للتقرير الواحد (يُفرض
+   * في القاعدة). «عاديّ» في الجرس (ويصل الجوّالَ كسائر الإشعارات لمن فعّلها)، بلا بريد. و`late` من القاعدة ساعةَ التذكير: «موعده كان».
+   */
+  "report.reminder": defineKind<{ reportId: string; userId: string; title: string; dueOn: string | null; late: boolean; byFemale: boolean; byTitle?: string }>({
+    section: "tasks",
+    when: "ذكّرت الرئيسة التنفيذية صاحب تقرير مطلوب لم يرسله",
+    sample: { reportId: SAMPLE_TASK, userId: SAMPLE_USER, title: "التقرير الشهري لنوفمبر 2026", dueOn: "2026-12-09", late: true, byFemale: true },
+    audiences: [
+      {
+        key: "author",
+        level: "normal",
+        to: (f) => [{ user: f.userId }],
+        text: (f) => ({
+          // `byTitle` مقعدُ المذكِّر بجنسه (`reports_02_vision`: يذكّر شاغلُ المقعد المستلم، ورئيسُ أدِيب لتقرير الإدارة التنفيذيّة)
+          title: `${f.byTitle ?? (f.byFemale ? "الرئيسة التنفيذية" : "الرئيس التنفيذي")} ${f.byFemale ? "تذكّرك" : "يذكّرك"} بتقرير «${f.title}»`,
+          body: f.dueOn ? `موعده ${f.late ? "كان " : ""}${reportDue(f.dueOn)}.` : "بلا موعد محدّد.",
+        }),
+        href: (f) => `/dashboard/reports/${f.reportId}`,
+      },
+    ],
+  }),
+
+  /**
+   * **«مدّد الموعد»** — يطلقه `extend_report` حين تعطي الرئيسةُ التنفيذيّة صاحبَ تقريرٍ طلبته ولم يُرسله موعدًا جديدًا له وحده (محمد
+   * ٢٠٢٦-١٢-٠٧: فعلٌ لا حكم). «عاديّ» في الجرس، بلا بريد. و`dueOn` موعدُه الجديد.
+   */
+  "report.extended": defineKind<{ reportId: string; userId: string; title: string; dueOn: string; byFemale: boolean; byTitle?: string }>({
+    section: "tasks",
+    when: "مدّدت الرئيسة التنفيذية موعد تقرير مطلوب لم يُرسل",
+    sample: { reportId: SAMPLE_TASK, userId: SAMPLE_USER, title: "التقرير الشهري لنوفمبر 2026", dueOn: "2026-12-15", byFemale: true },
+    audiences: [
+      {
+        key: "author",
+        level: "normal",
+        to: (f) => [{ user: f.userId }],
+        text: (f) => ({ title: `مُدّد موعد تقريرك «${f.title}» إلى ${reportDue(f.dueOn)}` }),
+        href: (f) => `/dashboard/reports/${f.reportId}`,
+      },
+    ],
+  }),
+
+  /**
+   * **الشهريُّ فُتح** — يطلقه `open_monthly_reports` يوم ٢٥ (رؤيةُ محمد ٢٠٢٦-١٢-٠٧، البند ٢) لكلّ من يكتب تقريرَ وحدته الآن: القائدُ
+   * ونائبُه، أو المنسّق، أو قائدُ الإدارة. «عاديّ» بلا بريد.
+   */
+  "report.opened": defineKind<{ reportId: string; title: string; dueOn: string; to: string[] }>({
+    section: "tasks",
+    when: "فُتح التقرير الشهري لوحدتك يوم 25",
+    sample: { reportId: SAMPLE_TASK, title: "التقرير الشهري لديسمبر 2026", dueOn: "2026-12-31", to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "writers",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f) => ({ title: `${f.title} مفتوح لك`, body: `موعده ${reportDue(f.dueOn)}.` }),
+        href: (f) => `/dashboard/reports/${f.reportId}`,
+      },
+    ],
+  }),
+
+  /**
+   * **تذكيرا الشهريّ الآليّان** — يطلقهما `remind_monthly_reports`: قبل الموعد بثلاثة أيّام (`daysLeft: 3`) ويومَ الموعد (`0`)، لما لم
+   * يُرسَل ولم يُحكم عليه، إلى من يكتبه الآن. لا غيرهما (البند ٢).
+   */
+  "report.due": defineKind<{ reportId: string; title: string; dueOn: string; daysLeft: number; to: string[] }>({
+    section: "tasks",
+    when: "اقترب موعد التقرير الشهري (قبله بثلاثة أيام ويومه)",
+    sample: { reportId: SAMPLE_TASK, title: "التقرير الشهري لديسمبر 2026", dueOn: "2026-12-31", daysLeft: 3, to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "writers",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f) => f.daysLeft > 0
+          ? { title: `باقي ${arCount(f.daysLeft, ["يوم واحد", "يومان", "أيام", "يومًا"])} على ${f.title}`, body: `موعده ${reportDue(f.dueOn)}.` }
+          : { title: `اليوم موعد ${f.title}`, body: "أرسله قبل نهاية اليوم." },
+        href: (f) => `/dashboard/reports/${f.reportId}`,
+      },
+    ],
+  }),
+
+  /**
+   * **وصلك تقرير** — يطلقه `send_report` لشاغلي المقعد المستلم (البند ١): ما طُلب منهم وما أُرسل إليهم بلا طلب، إلّا «لي وحدي».
+   * «عاديّ» بلا بريد.
+   */
+  "report.received": defineKind<{ reportId: string; title: string; unit: string; requested: boolean; to: string[] }>({
+    section: "tasks",
+    when: "وصلك تقرير من لجنة أو قسم أو إدارة",
+    sample: { reportId: SAMPLE_TASK, title: "التقرير الشهري لنوفمبر 2026", unit: "لجنة الفعاليات", requested: true, to: [SAMPLE_USER] },
+    audiences: [
+      {
+        key: "seat",
+        level: "normal",
+        to: (f) => f.to.map((user) => ({ user })),
+        text: (f) => ({ title: `وصلك «${f.title}»`, body: `من ${f.unit}.` }),
+        href: (f) => `/dashboard/reports/${f.reportId}`,
       },
     ],
   }),

@@ -1,0 +1,30 @@
+{
+  "cli": {
+    "version": ">= 28.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6843795257",
+        "appleTeamId": "72T373ZM34",
+        "ascApiKeyPath": "./credentials/AuthKey_47TAZT59JJ.p8",
+        "ascApiKeyId": "47TAZT59JJ",
+        "ascApiKeyIssuerId": "7ce9c537-6095-408b-a7ae-182c09fb58de"
+      }
+    }
+  }
+}

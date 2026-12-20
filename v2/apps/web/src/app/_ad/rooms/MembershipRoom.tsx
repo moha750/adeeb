@@ -11,18 +11,18 @@
  */
 import { useState, type ReactNode } from "react";
 import {
-  Briefcase, CalendarBlank, CalendarCheck, Certificate as CertIcon, Compass, FilePdf, Fire, Flag, HourglassMedium, Medal, Megaphone, Path, Repeat, ShieldWarning,
-  Signpost, Ticket,
+  Briefcase, CalendarBlank, Certificate as CertIcon, FilePdf, Flag, HourglassMedium, Medal, Path, ShieldWarning, Signpost,
 } from "@phosphor-icons/react";
-import { DownloadSimple, Prohibit, Star } from "@/app/_components/glyphs";
+import { CaretLeft, DownloadSimple, Prohibit, Star } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { categoryLabel, remainingText, toneOf, warningTitle } from "@/lib/warnings/vocab";
 import { downloadCertificatePdf } from "@/lib/certificates/letter";
-import { downloadWarningLetter } from "@/lib/warnings/letter";
+import { downloadWarningSheet } from "@/lib/warnings/sheet";
 import { fmtDateOnly } from "@/lib/dates";
 import type { Membership } from "@/app/dashboard/_membership/data";
-import { AdBadge, AdCard, type AdMeta, type AdTone } from "../primitives";
+import { AdBadge, AdCard, AdNote, type AdMeta, type AdTone } from "../primitives";
 import { AccountRoom, AdCols, AdLine, AdRoomBand, AdSection } from "../account";
+import { BADGE_FEMININE, BADGE_ICON } from "./memberVocab";
 
 /** الحالُ صفةُ العضويّة لا صاحبِها («عضويّةٌ نشطة»)، فلا تُذكَّر على بطاقة امرأة — ونغمتُها نغمةُ شارتها القديمة */
 const STATUS: Record<Membership["status"], { label: string; tone: AdTone }> = {
@@ -36,15 +36,6 @@ const STATUS: Record<Membership["status"], { label: string; tone: AdTone }> = {
  * من الصفحة القديمة، لا قطعةَ لها في الهويّة. فصار يقول العددَ من الحدّ: «إنذاران من 3، بقي إنذارٌ واحد»
  */
 const warningsHad = (n: number) => (n === 1 ? "إنذارٌ واحد" : n === 2 ? "إنذاران" : `${n} إنذارات`);
-
-/** رمزُ الوسام باسمه في القاعدة (`badges.icon`) — وما لم يُعرف وسامٌ عامّ */
-const BADGE_ICON: Record<string, ReactNode> = {
-  CalendarCheck: <CalendarCheck />, Compass: <Compass />, Megaphone: <Megaphone />, Ticket: <Ticket />, Repeat: <Repeat />, Fire: <Fire />,
-};
-/** **الوسامُ بجنس صاحبته** (قاعدةُ المسمّيات بالجنس): أسماءُ الأوسمة في القاعدة مذكّرة، فتُؤنَّث هنا عرضًا — و«سنةٌ في أدِيب» لا جنسَ له */
-const BADGE_FEMININE: Record<string, string> = {
-  unit_leader: "قائدةُ وحدة", election_nominee: "مرشَّحة", attendee_first: "حاضرةٌ أولى", attendee_three: "مواظِبة", attendee_five: "ملازِمة",
-};
 
 export function MembershipRoom({ membership: m }: { membership: Membership }) {
   const toast = useToast();
@@ -70,10 +61,11 @@ export function MembershipRoom({ membership: m }: { membership: Membership }) {
     if (busy) return;
     setBusy(w.id);
     try {
-      await downloadWarningLetter({
+      // الورقةُ المعتمدة بموقّعيها يومَ صدر: صاحبُ الإنذار يرى موقّعيه (`can_view_warnings_of`: لكلٍّ إنذاراتُ نفسه)
+      await downloadWarningSheet({
         name: m.name, gender: m.gender, role: w.roleAr, committee: w.committee, ordinal: w.ordinal, category: w.category, reason: w.reason,
         issuedAt: w.issuedAt, activeCount: m.warnings.length, limit: m.warningLimit,
-      });
+      }, w.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذّر توليد الخطاب.");
     } finally {
@@ -107,8 +99,9 @@ export function MembershipRoom({ membership: m }: { membership: Membership }) {
     <AdSection icon={<Path />} title="مسيرتي في أدِيب" sub="انضمامك وما تلاه من مناصب">
       {m.journey.length ? m.journey.map((s) => (
         <AdLine key={s.key} icon={s.kind === "join" ? <Flag /> : <Star />} k={s.date} v={s.title}
-          sub={s.current ? (s.scope ? `حاليّ، ${s.scope}` : "حاليّ") : s.scope ?? undefined}
-          tone={s.current ? "ok" : undefined} toneAt="sub" />
+          sub={s.kind === "join" && s.from ? `تهنئتك من ${s.from}` : s.current ? (s.scope ? `حاليّ، ${s.scope}` : "حاليّ") : s.scope ?? undefined}
+          tone={s.current ? "ok" : undefined} toneAt="sub"
+          {...(s.href ? { href: s.href, act: { icon: <CaretLeft />, text: "افتح", label: "افتح تهنئتك", ...(s.current ? { tone: "ok" as const } : {}) /* ختمُ المنصب الحاليّ بلون حاله، والباقي كحليّ (محمد ٢٠٢٦-١٢-١٩) */ } } : {})} />
       )) : (
         <AdLine icon={<Signpost />} v="لا محطّات بعد" sub="لم يُسجَّل لك تاريخ انضمامٍ ولا تعيينٌ في منصب." tone="muted" toneAt="sub" />
       )}
@@ -117,6 +110,7 @@ export function MembershipRoom({ membership: m }: { membership: Membership }) {
 
   return (
     <AccountRoom navPath="/dashboard" title="عضويتي">
+      {m.preview ? <AdNote tone="info" label="معاينة" title={m.preview} /> : null}
       <AdCols top sticky aside={card} asideEnd={journey}>
         {/* إنذاراتي — لا تظهر إلّا لمن عليه إنذارٌ سارٍ. والشفافيّةُ قرارُ المالك: يرى السببَ كما كُتب، فلا يبقى يسأل «كم عليّ؟» —
             والعاقبةُ مقولةٌ صراحةً قبل أن تقع. ونغمةُ كلٍّ من قربه من الحدّ (`toneOf`، المصدرُ الواحد): البالغُ الحدَّ بالخطر */}

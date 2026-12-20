@@ -41,7 +41,7 @@ export function useFormCrumb(path: string | undefined, title: string) {
     .map((st) => ({ label: st.label, href: st.kind === "link" ? st.href : undefined }));
 }
 
-export function FormRoom({ path, title, commit, preview, previewLabel, previewTools, children }: {
+export function FormRoom({ path, title, commit, preview, previewLabel, previewTools, previewWide, children }: {
   path?: string;
   title: string;
   commit: FormCommitSpec;
@@ -51,6 +51,8 @@ export function FormRoom({ path, title, commit, preview, previewLabel, previewTo
   previewLabel?: { label: string; icon: ReactNode };
   /** أداةٌ فوق المعاينة خارجَ جسمها الخامد (`inert`) — مبدّلُ «في الموقع / في البوّابة» في نموذج الفعاليّة (٢٠٢٦-١١-١٥) */
   previewTools?: ReactNode;
+  /** «كما ستظهر» في العمودين وحدهما، ويغيب في العمود الواحد حين يكرّر ما في النموذج (رفة، محمد ٢٠٢٦-١٢-٠٥) */
+  previewWide?: boolean;
   children: ReactNode;
 }) {
   const crumb = useFormCrumb(path, title);
@@ -66,7 +68,7 @@ export function FormRoom({ path, title, commit, preview, previewLabel, previewTo
           </div>
         </section>
       </div>
-      <div className="ad-form">
+      <div className="ad-form" data-preview-wide={previewWide || undefined}>
         <div className="ad-form-main">{children}</div>
         <aside className="ad-form-side">
           <div className="ad-form-commit" data-commit-home>
@@ -144,8 +146,11 @@ export function FloatCommit({ commit: raw }: { commit: FormCommitSpec }) {
  * القسم: قسمُ «حسابي» نفسُه، وجسمُه حقولُه. و`act` بابُ القسم كلِّه في طرف رأسه (مبدّلُ «بفترات/مرنة»).
  * و`mark` علامةُ الحقل حين يكون القسمُ حقلًا واحدًا (صورةُ الغلاف): القسمُ إطارُه، فلا بئرَ داخله (محمد: «الكونتينر داخل كونتينر ثاني»).
  */
-export function FormSection({ id, icon, title, sub, act, mark, children }: {
-  id?: string; icon: ReactNode; title: string; sub?: string; act?: ReactNode; mark?: "required" | "optional"; children: ReactNode;
+export function FormSection({ id, icon, title, sub, act, mark, foot, children }: {
+  id?: string; icon: ReactNode; title: string; sub?: string; act?: ReactNode; mark?: "required" | "optional";
+  /** **ذيلُ القسم لأفعاله** (ذيلُ `AdSection` نفسُه، المدير ٢٠٢٦-١٢-٠٧، «حكم التسليم»): ما يُنفَّذ على القسم كلِّه لا يعلق بين حقوله */
+  foot?: ReactNode;
+  children: ReactNode;
 }) {
   // **موضعان يملؤهما الحقلُ حين يكون هو القسم** (حقلُ الرفع، محمد ٢٠٢٦-١١-١٣): أفعالُه في طرف الرأس، ووصفُه تحت القسم لا داخله
   const [head, setHead] = useState<HTMLElement | null>(null);
@@ -163,6 +168,7 @@ export function FormSection({ id, icon, title, sub, act, mark, children }: {
         <div className="ad-fsec-act" data-slot="" ref={setHead} />
       </header>
       <div className="ad-fsec-body">{children}</div>
+      {foot ? <div className="ad-sec-foot">{foot}</div> : null}
     </section>
     <div className="ad-fsec-under" ref={setUnder} />
     </SectionSlots.Provider>
@@ -233,13 +239,20 @@ export function FormWith({ aside, children }: { aside: ReactNode; children: Reac
  * **عنصرٌ متكرّر** (فترةُ الفرصة): لوحٌ مصبوغٌ داخل القسم، والحقولُ عليه بيضاء (الأداةُ خطوةٌ عن أرضها)، ورأسُه رقمُه في مربّعٍ من اللوح
  * واسمُه، و«حذف» في طرفه صندوقَ الخطر.
  */
-export function FormRepeatItem({ n, label, onRemove, children }: { n: number; label: string; onRemove?: () => void; children: ReactNode }) {
+export function FormRepeatItem({ n, label, onRemove, removeLabel = "حذف", grip, nodeRef, moving, children }: {
+  n: number; label: string; onRemove?: () => void; children: ReactNode;
+  /** نصُّ زرّ الحذف حين تكثر أزرارُ الحذف حوله فيُسمّي ما يحذفه («حذف الصف») */
+  removeLabel?: string;
+  /** محرّكُ الترتيب (▲ ⠿ ▼) أوّلَ الرأس حين يُرتَّب العنصر، ومعه عقدتُه المسحوبة (`useSortNode`). غيابُه يُبقي العنصرَ كما كان */
+  grip?: ReactNode; nodeRef?: (el: HTMLDivElement | null) => void; moving?: boolean;
+}) {
   return (
-    <div className="ad-frep" role="group" aria-label={`${label} ${n}`}>
+    <div ref={nodeRef} className="ad-frep" role="group" aria-label={`${label} ${n}`} data-moving={moving || undefined}>
       <div className="ad-frep-head">
+        {grip}
         <span className="ad-frep-n ad-num" aria-hidden>{n}</span>
         <b>{label}</b>
-        {onRemove ? <span className="ad-frep-del"><AdButton variant="danger" size="sm" icon={<Trash />} onClick={onRemove}>حذف</AdButton></span> : null}
+        {onRemove ? <span className="ad-frep-del"><AdButton variant="danger" size="sm" icon={<Trash />} onClick={onRemove}>{removeLabel}</AdButton></span> : null}
       </div>
       <div className="ad-frep-fields">{children}</div>
     </div>
@@ -250,7 +263,7 @@ export function FormRepeatItem({ n, label, onRemove, children }: { n: number; la
  * **حقلُ الصورة** في النماذج: حقلُ الرفع المعتمد (`AdUpload`، ٢٠٢٦-١١-١٣) — منطقةُ إفلاتٍ متقطّعةُ الحدّ وهو فارغ، والصورةُ وحدها
  * وهو ممتلئ. كان قبله لوحًا كحليًّا كبيرًا للفارغ (`plate`) أو صندوقًا مختومًا (`stamp`)، ورُفضا.
  */
-export function AdImageField({ label, icon, required, value, onFile, onClear, busy, shape = "wide", help, error, accept, alt, bare }: {
+export function AdImageField({ label, icon, required, value, onFile, onClear, busy, shape = "wide", help, error, accept, alt, bare, whole }: {
   label: string;
   icon: ReactNode;
   /** الإلزاميُّ بنجمته، وما سواه «(اختياريّ)» كسائر الحقول (`FieldMark`) — العلامةُ ثابتةٌ في الهويّة */
@@ -267,8 +280,10 @@ export function AdImageField({ label, icon, required, value, onFile, onClear, bu
   alt: string;
   /** **الحقلُ هو القسم** (صورةُ الغلاف وصورةُ العمل): التسميةُ وعلامتُها عنوانُ القسم (`FormSection mark`)، والصورةُ جسمُه */
   bare?: boolean;
+  /** الصورةُ كاملةً في إطارها لا مقصوصةً (صورةُ التقرير: الطوليّةُ تُرى كلُّها) */
+  whole?: boolean;
 }) {
   const { dry } = useAdLab();
   return <AdUpload label={label} icon={icon} required={required} value={value} onFile={onFile} onClear={onClear} busy={busy}
-    shape={shape} help={help} error={error} accept={accept} alt={alt} bare={bare} dry={dry} />;
+    shape={shape} help={help} error={error} accept={accept} alt={alt} bare={bare} dry={dry} whole={whole} />;
 }

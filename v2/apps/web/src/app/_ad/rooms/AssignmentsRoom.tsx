@@ -149,10 +149,10 @@ export function AssignmentsRoom({ positions, units, members, canEditUnits, iconN
       ? assignPosition({ userId: m.userId, roleName: m.roleName, committeeId: m.committeeId, departmentId: m.departmentId, replace: modal.replace, onRequest: m.onRequest })
       : applyPositionBatch({ moves: v.moves, effectiveOn: v.effectiveOn, reason: v.reason })), () => setModal(null));
   };
-  const submitRemove = (onRequest?: boolean) => {
+  const submitRemove = (onRequest?: boolean, toCommittee?: number | null) => {
     if (!modal || modal.kind !== "remove") return;
     const h = modal.holder;
-    run(() => removePosition({ userId: h.userId, roleName: h.roleName, committeeId: h.committeeId, onRequest }), () => setModal(null));
+    run(() => removePosition({ userId: h.userId, roleName: h.roleName, committeeId: h.committeeId, onRequest, toCommittee }), () => setModal(null));
   };
   const submitCancelBatch = () => {
     const b = cancelFor;

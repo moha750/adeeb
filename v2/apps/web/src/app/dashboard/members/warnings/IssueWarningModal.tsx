@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Alert, Button, Select, Textarea, Field, type SelectOption, Modal } from "@adeeb/design-system";
 import {
   CalendarBlank, ChatCenteredText, NotePencil, Tag, User, UserCircle, WhatsappLogo } from "@phosphor-icons/react";
@@ -9,11 +9,11 @@ import { Avatar } from "../../_components/Avatar";
 import { AdConfirm } from "@/app/_ad/primitives";
 import { useToast } from "../../_components/ToastProvider";
 import { WARNING_CATEGORIES, ordinalWord, remainingText, warningTitle } from "@/lib/warnings/vocab";
-import { downloadWarningLetter, renderWarningLetter } from "@/lib/warnings/letter";
+import { downloadWarningSheet, warningSheet } from "@/lib/warnings/sheet";
 import { warningWhatsappMessage } from "@/lib/warnings/message";
 import { phoneRejection, toE164, waHref } from "@/lib/whatsapp";
 import { positionLine } from "@/lib/positionLabel";
-import { issueWarning, sendWarningWhatsapp } from "./actions";
+import { issueWarning, sendWarningWhatsapp, warningSigningReadiness } from "./actions";
 import type { WarningTarget } from "./data";
 
 /** ما يُسلَّم بعد التسجيل — منه يُبنى الخطاب والرسالة (الرتبة من القاعدة لا من العدّ هنا). */
@@ -67,6 +67,17 @@ export function IssueWarningModal({
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  /**
+   * **ما يمنع الإصدارَ من التواقيع** (قرار محمد ٢٠٢٦-١٢-٠٥: لا يصدر إنذارٌ وأحدُ موقّعيه بلا توقيعٍ مرفوع): يُسأل حين تُفتح النافذة
+   * فيُرى السببُ قبل الضغط، والقائدُ يُنبَّه من الخادم إن كان توقيعُه الناقص. والحكمُ في القاعدة على كلّ حال (المُطلِق يرفض).
+   */
+  const [blocked, setBlocked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void warningSigningReadiness().then((r) => { if (alive) setBlocked(r.ok ? null : r.message); }).catch(() => {});
+    return () => { alive = false; };
+  }, [open]);
 
   const target = targets.find((t) => t.id === userId) ?? null;
   // رتبةُ هذا الإنذار لو سُجّل الآن — تقديرٌ للعرض، والقاعدة هي التي تقولها يقينًا بعد التسجيل.
@@ -84,7 +95,7 @@ export function IssueWarningModal({
         ? `انضمّ العضو في ${floor}، لا واقعة قبل عضويّته.`
         : undefined;
 
-  const ready = !!target && !!category && reason.trim().length >= 5 && !dateError;
+  const ready = !!target && !!category && reason.trim().length >= 5 && !dateError && !blocked;
 
   const reset = () => {
     setUserId(preselect ?? "");
@@ -147,7 +158,9 @@ export function IssueWarningModal({
   const onDownload = async (i: Issued) => {
     setBusy(true);
     try {
-      await downloadWarningLetter(letterOf(i));
+      if (!i.id) { toast.error("تعذّر معرفة الإنذار، نزّل خطابه من سجلّ الإنذارات."); return; }
+      // الورقةُ المعتمدة بموقّعيها كما ثُبّتوا ساعةَ الإصدار
+      await downloadWarningSheet(letterOf(i), i.id);
       toast.success("نُزّل خطاب الإنذار.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذّر توليد الخطاب.");
@@ -165,7 +178,7 @@ export function IssueWarningModal({
     if (!i.id) { toast.error("تعذّر معرفة الإنذار، أرسله من سجلّ الإنذارات."); return; }
     setSending(true);
     try {
-      const blob = await renderWarningLetter(letterOf(i));
+      const blob = await warningSheet(letterOf(i), i.id);
       const fd = new FormData();
       fd.append("warningId", i.id);
       fd.append("letter", blob, `${i.id}.png`);
@@ -298,6 +311,10 @@ export function IssueWarningModal({
           disabled={!!preselect}
           tone={isFinal ? "danger" : undefined}
         />
+
+        {blocked ? (
+          <Alert tone="danger" title="ما يصدر الإنذار الآن">{blocked}</Alert>
+        ) : null}
 
         {target ? (
           <Alert tone={isFinal ? "danger" : target.activeCount > 0 ? "warning" : "info"} title={`${target.name}: ${remainingText(target.activeCount, limit)}`}>

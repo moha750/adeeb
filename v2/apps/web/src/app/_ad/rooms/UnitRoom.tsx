@@ -167,7 +167,8 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
   const openExpel = (m: Item) => (m.acting ? setEndFor(m) : open({ kind: "expel", member: m, count: m.committees.length }, m.unitId));
 
   // إرسالٌ واحدٌ يخدم الأفعالَ الأربعة كما في القديمة: الانتماءُ إلى `assign/removePosition`، والإشرافُ إلى `assign/revokeSupervision`
-  const submit = () => {
+  // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
+  const submit = (toCommittee?: number | null) => {
     if (!modal) return;
     const { s } = modal;
     const u = target.unit;
@@ -175,7 +176,7 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
       if (r.ok) { toast.success(r.message); setModal(null); router.refresh(); } else toast.error(r.message);
     };
     if (s.kind === "expel") {
-      start(async () => done(await removePosition({ userId: s.member.userId, roleName: u.memberRoleName, committeeId: u.id })));
+      start(async () => done(await removePosition({ userId: s.member.userId, roleName: u.memberRoleName, committeeId: u.id, toCommittee })));
       return;
     }
     if (s.kind === "remove") {

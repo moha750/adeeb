@@ -1484,7 +1484,7 @@ button.ad-grip:hover, [data-dragging] .ad-grip { background: var(--ad-veil-2); c
 /* **صورةٌ تُعاين قبل تنزيلها** (بطاقة التهنئة ١٠٨٠×١٩٢٠): بنسبتها في وسط النافذة، وطولُها ما تتركه الشاشةُ بعد رأس النافذة
    وذيلها (في الجوّال يتراكب زرّاه) فتُرى كاملةً بلا تمرير، ونبضُ الانتظار بمقاسها فلا تقفز النافذةُ حين تصل */
 .ad-shot { display: grid; place-items: center; }
-.ad-shot > :is(img, .ad-skel) {
+.ad-shot > :is(img, canvas, .ad-skel) {
   display: block;
   block-size: clamp(16rem, calc(100dvh - 22rem), 36rem);
   inline-size: auto;
@@ -1494,6 +1494,11 @@ button.ad-grip:hover, [data-dragging] .ad-grip { background: var(--ad-veil-2); c
   box-shadow: var(--ad-rest);
   object-fit: contain;
 }
+/* **والصورةُ تُضبط داخلها** (محرّرُ رفة، محمد ٢٠٢٦-١٢-٠٧، `RafaEditRoom`): القصّةُ لوحُ رسمٍ يُسحب فيه وتُقرَّب بإصبعين، فلا يمرّر الصفحةَ
+   تحت الإصبع، والتركيزُ حلقةُ الهويّة */
+.ad-shot > canvas { cursor: grab; touch-action: none; }
+.ad-shot > canvas:active { cursor: grabbing; }
+.ad-shot > canvas:focus-visible { outline: 3px solid var(--ad-ring); outline-offset: 2px; }
 .ad-skel {
   display: block;
   inline-size: 8rem;
@@ -2409,6 +2414,41 @@ button.ad-line-hit:disabled { cursor: default; opacity: .6; }
    الصورة بكسلين عن عرض التذكرة الذي يُحسب منه ارتفاعُها) */
 .ad-card-wrap[data-paper] .ad-card-stub { background: var(--ad-veil); }
 .ad-card-wrap[data-paper] .ad-card-stub::before, .ad-card-wrap[data-paper] .ad-card-stub::after { content: none; }
+/* ═══ شبكةُ الصور القائمة (`.ad-shots`، رفة ٢٠٢٦-١٢-٠٦) ═══
+   أوراقٌ قائمةٌ (`AdCard paper="portrait"`) في شبكةٍ أكثفَ من التذاكر: كانت «مشاركاتك» على `.ad-grid` عمودين ضخمين (الصورةُ نحو 549×689
+   في عرض 1118). فالأعمدةُ بعرض الغرفة لا بأدنى عرض الورقة: أربعةٌ في العريض، ثمّ ثلاثةٌ، ثمّ اثنان على اللوحيّ الضيّق والجوّال. والصفُّ
+   بارتفاعٍ واحد: الورقةُ تمتدّ بطول صفّها وقاعُها في أسفلها، والصورُ كلُّها بنسبةٍ واحدة. */
+.ad-grid.ad-shots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container ad-room (max-width: 60rem) { .ad-grid.ad-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container ad-room (max-width: 40rem) { .ad-grid.ad-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } }
+
+/* ═══ رفة: غرفةُ المشارك (`_ad/rooms/RafaRoom.tsx`، المدير ٢٠٢٦-١٢-٠٦) ═══
+   **الصورةُ تملأ ورقتها:** رفة لا تقبل إلّا صورًا طوليّة تُنشر قصّة، والورقةُ 4:5 (نسبةُ الورقة القائمة نفسُها في نموذج المشاركة وغرفة
+   الاختيار)، فما زاد من طول الصورة يُقصّ من طرفيها والصورةُ كاملةً في «عرض». كانت `contain` كالشهادة فتركت فراغًا فوقها وتحتها. */
+.ad-rafa .ad-card-wrap[data-paper] .ad-card-stub-media img { object-fit: cover; }
+/* **والأفعالُ ظاهرةٌ بأسمائها** (لا «المزيد»): صفٌّ واحدٌ حين تتّسع الورقة والسحبُ في طرفه؛ وفي الورقة الضيّقة صفّان — «تعديل الوصف» بعرضها
+   ثمّ «عرض» و«سحب» نصفين؛ وفي الأضيق (الجوّال) ثلاثةُ صفوف و«تعديل الوصف» «تعديل»، ولا يُقصّ اسم. */
+.ad-rafa .ad-card-foot { flex-wrap: wrap; }
+.ad-rafa .ad-card-foot > .ad-btn-danger { margin-inline-start: auto; }
+@container ad-paper (max-width: 22rem) {
+  .ad-rafa .ad-card-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .ad-rafa .ad-card-foot > .ad-btn { margin: 0; }
+  .ad-rafa .ad-card-foot > .ad-btn-fill { grid-column: 1 / -1; }
+}
+@container ad-paper (max-width: 12rem) {
+  .ad-rafa .ad-card { --ad-card-pad: var(--space-3); }
+  .ad-rafa .ad-card-foot { grid-template-columns: minmax(0, 1fr); }
+  .ad-rafa-wide { display: none; } /* «تعديل الوصف» ← «تعديل»، و«اختيرت صورة الأسبوع» ← «صورة الأسبوع»: أعرضُ من الورقة على الجوّال */
+  /* والوصفُ (ستّون حرفًا) والتاريخُ يلتفّان ولا يُقصّان بنقاط في ورقةٍ بعرض 125: الإيجازُ في الشكل لا في المعلومة */
+  .ad-rafa .ad-card-title { -webkit-line-clamp: 4; line-clamp: 4; }
+  .ad-rafa .ad-meta-line > span { white-space: normal; }
+}
+/* **صورةُ الأسبوع على اللوحيّ بجانب قسمها لا فوقه:** الجانبُ (`AdCols top`) يصير بعرض الغرفة تحت 56rem، والورقةُ القائمةُ بعرض 700 تطول
+   نحو 870. فبين الجوّال والحاسوب يبقى العمودان (الصورةُ أضيقُ من جانب الحاسوب) وبترتيب الحاسوب؛ وعلى الجوّال تعلو الصورةُ قسمَها. */
+@container ad-room (min-width: 40rem) and (max-width: 56rem) {
+  .ad-rafa .ad-acc-cols[data-aside] { grid-template-columns: minmax(0, 1fr) calc(var(--space-16) * 4); }
+  .ad-rafa .ad-acc-cols[data-top] > .ad-acc-aside { order: 0; }
+}
 /* المعرض: القائمةُ في البداية والمختارةُ بجانبها (`AdCols asideFirst`) */
 .ad-acc-cols[data-aside][data-first] { grid-template-columns: calc(var(--space-16) * 5) minmax(0, 1fr); }
 .ad-acc-cols[data-first] > .ad-acc-aside { order: -1; }
@@ -3223,6 +3263,14 @@ html[lang] .mdl-tone-danger .fld:is(:focus-within, :has(.asel-open)) .fld-lic { 
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-x:hover { background: var(--ad-plate-hair); color: var(--win-ink); }
 @media (pointer: coarse) { .mdl:not(.ad-dlg, .mdl-alert) .mdl-x { inline-size: var(--ad-ctl-touch); block-size: var(--ad-ctl-touch); } }
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-body { padding: var(--space-5) var(--win-pad); background: var(--win-paper); }
+/* سطورُ الاختيار في النافذة تمتدّ بعرضها (المدير ٢٠٢٦-١٢-٠٦، «اسمك في أدِيب»): لا تُحشى داخل حشوة النافذة فتطفو كصندوقٍ وحولها فراغ،
+   بل تلمس حافّتيها وأوّلُها يلي الرأس، ومحتواها على خطّ ما تحتها (حشوتُها حشوةُ النافذة) */
+.mdl:not(.ad-dlg, .mdl-alert) .mdl-body > .ad-sv-opts:first-child { margin-block-start: calc(var(--space-5) * -1); }
+.mdl:not(.ad-dlg, .mdl-alert) .mdl-body > .ad-sv-opts { margin-inline: calc(var(--win-pad) * -1); }
+.mdl:not(.ad-dlg, .mdl-alert) .mdl-body > .ad-sv-opts .ad-line-hit { padding-inline: var(--win-pad); }
+/* ولا فراغَ يفصلها: التنبيهُ فوقها يلاصقها، وآخرُها يلاصق الذيل (محمد ٢٠٢٦-١٢-٠٦) */
+.mdl:not(.ad-dlg, .mdl-alert) .mdl-body:has(> .ad-sv-opts) { row-gap: 0; }
+.mdl:not(.ad-dlg, .mdl-alert) .mdl-body:has(> .ad-sv-opts:last-child) { padding-block-end: 0; }
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-foot { gap: var(--space-2); padding: var(--space-4) var(--win-pad) var(--space-5); border-block-start: 1px solid var(--ad-rule); border-radius: 0; background: var(--win-paper); }
 
 /* الأزرارُ بأزرار الهويّة، والأساسيُّ أوّلًا، والفعلان بعرضٍ واحد */
@@ -3550,6 +3598,10 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 }
 .ad-form-float-bar > .ad-btn { flex: 1 1 0; padding-inline: var(--space-3); }
 .ad-form-float-bar > .ad-btn:first-child { flex-grow: 2; }
+/* أضيقُ الجوّال (المدير ٢٠٢٦-١٢-٠٦، محرّرُ التقارير على 320): الزرّان لا يتّسعان معًا فيدفعان الغرفةَ كلَّها إلى التمرير جانبيًّا، وهي في
+   التدفّق ولو كانت مخفيّة. فيلحقك الأساسيُّ وحده، والثاني باقٍ في مكان الأفعال الأصليّ، ولا يمنع زرٌّ الانكماش */
+.ad-form-float-bar > .ad-btn { min-inline-size: 0; }
+@container ad-room (max-width: 22rem) { .ad-form-float-bar > .ad-btn:not(:first-child) { display: none; } }
 .ash-content:has(.ad-form-float[data-on]) { scroll-padding-block-end: calc(var(--ad-ctl) + var(--space-12)); }
 /* **العمودان حتى اللوحيّ** (محمد ٢٠٢٦-١١-٠٧: «على الآيباد قسمُ كما ستظهر يظهر في الربع، والباقي فارغ»): كان العمودُ الضيّقُ ينزل تحت الصفحة من 56rem
    بعرض التذكرة (384)، فيبقى ما بجانبه فارغًا في اللوحيّ وفي الحاسوب الصغير. فالعمودان يبقيان ما اتّسع العريضُ لحقلٍ كامل (44rem)، وفي الجوّال
@@ -3559,6 +3611,9 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
   .ad-form-side { position: static; }
   .ad-form-preview { order: -1; }
   .ad-form-float { display: block; }
+  /* **«كما ستظهر» في العمودين وحدهما** حين تختاره الغرفة (`previewWide`، محمد ٢٠٢٦-١٢-٠٥، رفة): في العمود الواحد ينزل آخرَ الصفحة مكرّرًا
+     ما في النموذج نفسِه (الصورةُ كبيرةً في حقلها)، فيُطيلها بلا فائدة. والغرفُ الأخرى تُبقيه، لأنّه وحده يُري الكرتَ في قائمته */
+  .ad-form[data-preview-wide] .ad-form-preview { display: none; }
 }
 
 /* ── اختيارُ الباب في رأس القسم (المبدّلُ نفسُه بلا أعداد)، وسطرُ الحال تحت مجموعة حقول ── */
@@ -3630,6 +3685,7 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 .ad-frep-n { display: grid; place-items: center; flex: none; inline-size: var(--space-6); block-size: var(--space-6); border-radius: calc(var(--ad-r-sm) - var(--space-1)); background: var(--ad-pick); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); color: var(--ad-on-pick); font-size: var(--ad-t-badge); font-weight: var(--ad-w-bold); }
 .ad-frep-head b { font-family: var(--font-display); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); color: var(--ad-ink-head); }
 .ad-frep-del { margin-inline-start: auto; }
+.ad-frep-head > .ad-mover { margin-block: calc(var(--space-3) * -1); } /* المحرّكُ العموديّ أطولُ من الرأس فلا يطيله (كسطر البند) */
 .ad-frep-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
 @container ad-frep (min-width: 28rem) { .ad-frep-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container ad-frep (min-width: 40rem) { .ad-frep-fields { grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); } }
@@ -4161,6 +4217,16 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
 .ad-wblk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-inline: calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4) 0; border-block-start: 1px solid var(--ad-rule); } /* شعرتُه من حافّة اللوح إلى حافّته */
 /* فعلان يجتمعان في أوّل الذيل (احفظ المادّة، مادّةٌ بعدها) والحذفُ في آخره — لا ثلاثةٌ موزّعةٌ يقع أحدُها في الوسط */
 .ad-wblk-foot > .ad-wblk-foot-g { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ad-wblk-foot > .ad-wblk-foot-full { flex: 1 1 100%; display: flex; } /* الحذفُ فعلُ الذيل الوحيد: مصمتٌ بعرضه، يقول ما يحذفه (محمد ٢٠٢٦-١٢-٠٨، مصمّمُ التقرير) */
+.ad-wblk-foot-full > .ad-btn { inline-size: 100%; }
+/* مختبرٌ مؤقّت (٢٠٢٦-١٢-٠٨): الغلافُ الآن والمقترحُ جنبًا إلى جنب، مقصوصًا إلى سطر «بإعداد». يُحذف بعد القرار */
+.ad-rlab { display: grid; gap: var(--space-8); padding: var(--space-6); }
+.ad-rlab-case { display: grid; gap: var(--space-3); }
+.ad-rlab-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.ad-rlab-row.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ad-rlab-f { display: grid; gap: var(--space-2); margin: 0; }
+.ad-rlab-c { font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); color: var(--ad-ink-3); }
+.ad-rlab-img { display: block; inline-size: 100%; aspect-ratio: 2551 / 1500; object-fit: cover; object-position: top; border-radius: var(--ad-r-ctl); box-shadow: 0 0 0 1px var(--ad-hair); background: var(--ad-veil); }
 /* رأسُ المفتوحة على خطّ جسمها: حشوتُه حشوةُ الجسم، وبينه وبين أوّل حقلٍ فجوةُ ما بين الحقول */
 .ad-wblks > .ad-wblk-slot > .ad-wblk[data-open] > .ad-wblk-head { padding-inline: var(--space-4); padding-block-end: var(--space-3); }
 /* مفتاحا السؤال في لوحٍ ضيّقٍ عمودٌ واحد: كانا متجاورين فالتفّ وصفُهما ثلاثةَ أسطرٍ وبقيت كلمةٌ وحدها */
@@ -4189,6 +4255,57 @@ html[lang] .fld .fld-wrap .fld-in:disabled { background: none; color: var(--ad-i
    أوسعُ ممّا بين السطر وصورته، فيُقرأ كلُّ سطرٍ مع صورته لا مع صورة جاره */
 .ad-wopt-set { display: grid; gap: var(--space-2); }
 .ad-wopts:has(> .ad-wopt-set > .ad-up) { gap: var(--space-5); }
+/* **سطرُ البند** (قائمةُ التقرير وأعمدةُ جدوله، محمد ٢٠٢٦-١٢-٠٨): سطرُ الخيار نفسُه (`.ad-wopt-f`) ومعه المحرّكُ أوّلَه والعدّادُ تحت
+   البئر في طرف سطره (قاعدةُ العدّاد). المحرّكُ أطولُ من البئر فيمتدّ في الفسحة بين السطور ولا يُطيل السطر */
+.ad-wli { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mv f x" ". u ."; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1); }
+.ad-wli > .ad-mover { grid-area: mv; margin-block: calc(var(--space-3) * -1); }
+.ad-wli > .ad-wopt-f { grid-area: f; }
+.ad-wli > .ad-ibtn { grid-area: x; }
+.ad-wli > .fld-under { grid-area: u; padding-inline: var(--space-1); }
+.ad-wli .fld-count { color: var(--ad-ink-3); }
+.ad-wli .fld-count[data-state="over"], .ad-wli .fld-help { color: var(--ad-bad); }
+.ad-wli .fld-help { padding: 0; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); }
+.ad-wli[data-over] > .ad-wopt-f { border-color: var(--ad-bad); }
+@media (pointer: coarse) { .ad-wli > .ad-ibtn { inline-size: var(--ad-ctl-sm); block-size: var(--ad-ctl-sm); } }
+
+/* ─── لوحُ الإضافة في مصمّم التقرير (٢٠٢٦-١٢-٠٨): ستُّ بطاقات، في كلٍّ رسمُ الكتلة على الورقة مصغّرًا واسمُها تحته.
+   اللوحُ لوحُ التصفية نفسُه (`.ad-fpanel`) بعرض زرّه، والبطاقةُ بئرٌ يُلمس كلُّه، والرسمُ ورقةٌ بيضاء بخطوط الحبر — لا صور،
+   فيتبع الداكنَ وحده. ─── */
+.ad-addk { inline-size: auto; min-inline-size: 0; max-inline-size: calc(100vw - var(--space-8)); container: ad-addk / inline-size; }
+.ad-addk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+@container ad-addk (max-width: 22rem) { .ad-addk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ad-addk-t { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-3); border: 0; border-radius: var(--ad-r-ctl); background: var(--ad-veil); color: var(--ad-ink-head); font: inherit; text-align: center; cursor: pointer; transition: background var(--dur-fast); }
+.ad-addk-t:hover { background: var(--ad-veil-2); }
+.ad-addk-t:focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
+.ad-addk-t > b { font-family: var(--font-display); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); }
+/* الورقة: سطورُها تبدأ من أوّل السطر (اليمين) كما تُكتب */
+.ad-addk-p { aspect-ratio: 4 / 3; display: grid; align-content: center; justify-items: start; gap: var(--space-2); padding: var(--space-3); border-radius: calc(var(--ad-r-ctl) - var(--space-2)); background: var(--ad-sheet); box-shadow: inset 0 0 0 1px var(--ad-hair); }
+.ad-addk-p i { display: block; inline-size: 100%; block-size: var(--space-1); border-radius: var(--space-1); background: var(--ad-hair-2); }
+.ad-addk-p i[data-w="m"] { inline-size: 75%; }
+.ad-addk-p i[data-w="s"] { inline-size: 55%; }
+/* العنوان: مربّعُه وسطرُه الغليظ بحبر العنوان، ثمّ سطرا نصٍّ تحته */
+.ad-addk-h { display: flex; align-items: center; gap: var(--space-1); inline-size: 70%; }
+.ad-addk-h::before { content: ""; flex: none; inline-size: var(--space-2); block-size: var(--space-2); border-radius: calc(var(--space-1) / 2); background: var(--ad-ink-3); }
+.ad-addk-h::after { content: ""; flex: 1; block-size: var(--space-2); border-radius: var(--space-1); background: var(--ad-ink-head); }
+/* القائمة: نقطةٌ أوّلَ كلّ بند */
+.ad-addk-li { display: flex; align-items: center; gap: var(--space-1); inline-size: 100%; }
+.ad-addk-li::before { content: ""; flex: none; inline-size: var(--space-1); block-size: var(--space-1); border-radius: 50%; background: var(--ad-ink-3); }
+/* الجدول: رأسٌ مصبوغٌ ثمّ صفوفٌ بخيطٍ تحت كلٍّ منها */
+.ad-addk-tb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); inline-size: 100%; }
+.ad-addk-tb > i { inline-size: auto; block-size: var(--space-3); border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--ad-hair); }
+.ad-addk-tb > i:nth-child(n + 4):not(:nth-child(3n + 1)) { border-inline-start: 1px solid var(--ad-hair); } /* خيطُ العمود بين الخانات، لا في الرأس */
+.ad-addk-tb > i:nth-child(-n + 3) { background: var(--ad-veil-2); box-shadow: none; }
+.ad-addk-tb > i:first-child { border-start-start-radius: var(--space-1); border-end-start-radius: var(--space-1); }
+.ad-addk-tb > i:nth-child(3) { border-start-end-radius: var(--space-1); border-end-end-radius: var(--space-1); }
+/* الأرقام: بطاقتان، الأبرزُ قطعةٌ من اللوح */
+.ad-addk-fg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); inline-size: 100%; }
+.ad-addk-fg > span { display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--space-2); background: var(--ad-veil-2); }
+.ad-addk-fg > span:first-child { background: var(--ad-plate); }
+.ad-addk-fg > span > i { inline-size: 45%; block-size: var(--space-2); background: var(--ad-ink-3); }
+.ad-addk-fg > span:first-child > i { background: var(--ad-white); }
+/* الصورة: إطارٌ مصبوغٌ في وسطه رمزُها */
+.ad-addk-im { display: grid; place-items: center; inline-size: 100%; aspect-ratio: 16 / 9; border-radius: var(--space-2); background: var(--ad-veil-2); color: var(--ad-ink-3); }
+.ad-addk-im > svg { inline-size: var(--space-6); block-size: var(--space-6); }
 /* «إضافة سؤال» تحت القائمة مصمتًا بعرض القسم */
 .ad-fsec-body > .ad-wblks + .ad-wblks-add { display: block; margin-block-start: var(--space-4); }
 .ad-wblks-add > .ad-btn { inline-size: 100%; }
@@ -5575,6 +5692,9 @@ html:has(.ad-bookroom[open]) { overflow: clip; }
 
 /* قاعُ القسم: فعلُه بعد سطوره (`AdSection foot`) */
 .ad-sec-foot { padding: var(--space-4) var(--space-5); border-block-start: 1px solid var(--ad-rule); }
+/* أفعالُ ذيل قسمٍ في غرفة التقارير: بعرضٍ واحد، الأساسيُّ أوّلًا (المدير ٢٠٢٦-١٢-٠٧) */
+.ad-rpt-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.ad-rpt-acts > .ad-btn { flex: 1 1 0; min-inline-size: max-content; }
 /* صندوقُ الحجز بقطع الهويّة */
 .ad-bk { display: grid; gap: var(--space-3); }
 .ad-bk-lead, .ad-bk-wait { margin: 0; font-size: var(--ad-t-ui); line-height: var(--ad-lh-body); color: var(--ad-ink-3); }
@@ -6002,6 +6122,14 @@ html[lang] .ad-rich ol { list-style: decimal; }
 .ad-confetti { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; z-index: var(--z-toast);
   --cf-1: var(--steel-400); --cf-2: var(--navy-500); --cf-3: var(--success-300); --cf-4: var(--success-500); --cf-5: var(--warning-300); }
 :root[data-theme="dark"] .ad-confetti { --cf-1: var(--steel-300); --cf-2: var(--navy-400); }
+/* **بالوناتُ الفرح** (`AdBalloons`، محمد ٢٠٢٦-١٢-١٠): لوحةُ القصاصات نفسُها، وألوانُها الفولاذيّ والكحليّ وذهبُ القصّة خافتًا */
+.ad-balloons { position: fixed; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; z-index: var(--z-toast);
+  --bl-1: var(--steel-400); --bl-2: var(--navy-500); --bl-3: var(--steel-300); --bl-4: var(--warning-300); }
+:root[data-theme="dark"] .ad-balloons { --bl-1: var(--steel-300); --bl-2: var(--navy-400); }
+/* نافذةُ «أُهديت العضويّة»: البوستُ الذي سيصله صغيرًا في وسطها، وتحته ما يحدث به */
+.ad-gift-post { display: grid; justify-items: center; gap: var(--space-3); }
+.ad-gift-post > img, .ad-gift-post > span { inline-size: min(100%, 10rem); aspect-ratio: 9 / 16; /* مقاسُ القصّة (١٢-١٩) */ border-radius: var(--ad-r-ctl); background: var(--ad-veil); box-shadow: 0 0 0 1px var(--ad-hair); }
+.ad-gift-post > p { margin: 0; text-align: center; font-size: var(--ad-t-meta); color: var(--ad-ink-3); }
 
 /* **حقلُ التاريخ بلغة الهويّة** (محمد ٢٠٢٦-١١-٢٠: «أريد أن يغطّي كلَّ أنواع الحقول بهذا الشكل لتكون هويّةً متكاملة»).
    ما في الحقل جملةٌ تُقرأ («الإثنين، 23 نوفمبر 2026، 11:25 م») فوق الحقل الأصليّ، وكتابةُ المتصفّح تحتها شفّافة؛
@@ -6280,6 +6408,30 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
 .door .door-thread > .ad-alt { margin-block-start: var(--space-5); }
 /* «العودة إلى الموقع» في الوسط: زرُّ الهويّة `inline-flex` فلا تتوسّطه الهوامشُ الآليّة */
 .door .door-out { display: flex; }
+/* **بابُ التهنئة: البوستُ بطلُ الورقة** (محمد ٢٠٢٦-١٢-٢٠، بدل البوست الصغير في عمود الخطوة ١٢-١٣). **في الجوّال** (اعتمده): الرأسُ ثمّ البوستُ
+   بعرض الشاشة ثمّ الزرّان واحدًا تحت الآخر. **وفي اللوحيّ**: كذلك، والبوستُ بطول ما بقي والزرّان صفًّا. **وفي العريض**: عمودان، البوستُ بطول
+   الورقة، وبجانبه العنوانُ في أعلاه والزرّان في أسفله وسطورُ التهنئة بينهما، فلا يطفو شيءٌ في فراغ (رُفض: العمودُ في وسط الارتفاع وفوقه وتحته
+   فراغ، والعنوانُ والزرّان على طرفي البوست وبينهما فراغ، والبوستُ في الوسط بسطرٍ صغير، والصفحةُ لوحًا واحدًا «مسرحًا»). والزرّان بمقاسٍ واحد */
+.door .door-thread:has(> .door-welcome) { max-inline-size: 56rem; }
+.door .door-welcome { display: grid; grid-template-areas: "head" "post" "acts" "note"; justify-items: stretch; row-gap: var(--space-5); }
+.door .door-welcome > .door-head { grid-area: head; margin: 0; }
+.door .door-welcome-post { grid-area: post; justify-self: center; inline-size: min(100%, 22rem); aspect-ratio: 9 / 16; border-radius: var(--ad-r-plate); box-shadow: var(--ad-rest); }
+.door .door-welcome-facts { display: none; grid-area: facts; }
+.door .door-welcome-acts { grid-area: acts; display: grid; gap: var(--space-3); }
+.door .door-welcome-acts > .ad-btn { inline-size: 100%; justify-content: center; }
+.door .door-welcome-note { grid-area: note; }
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .door .door-welcome { justify-items: center; }
+  .door .door-welcome > .door-head { justify-self: stretch; }
+  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) * 6), 44rem); } /* والزرّان في أوّل شاشة */
+  .door .door-welcome-acts { grid-template-columns: 1fr 1fr; inline-size: 100%; }
+}
+@media (min-width: 900px) {
+  .door .door-welcome { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts post" "note post"; column-gap: var(--space-10); row-gap: var(--space-6); align-items: start; }
+  .door .door-welcome > .door-head :is(.door-kicker, .door-sub) { display: none; } /* السطورُ تقولهما */
+  .door .door-welcome-facts { display: block; align-self: center; }
+  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) - var(--space-12)), 48rem); } /* بطول الورقة كلّه بلا تمرير */
+}
 /* المسافةُ بين الطرق تتّسع للّسان ظهر أم لم يظهر، فيبقى إيقاعُ الكتلة واحدًا (رُدّت ٣٢: فكّكت الكتلة) */
 .door .door-ways { row-gap: var(--space-6); padding-block-start: var(--space-4); }
 /* «آخر دخول» **لسانٌ يخرج من حافّة الزرّ العليا** (محمد ٢٠٢٦-١١-٢٣): لونُه لونُ الزرّ وخطُّه خطُّه، ويتبعه في المرور والضغط، فهما جسمٌ واحد.
@@ -7063,3 +7215,231 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 /* ‏7.5rem: عمودان في الجوّال (البئرُ نحو 280) لا عمودٌ طويلٌ من ثلاث عشرة لجنة، وثلاثةٌ في النافذة العريضة */
 .ad-cw[data-disabled] > .ad-cw-opts { opacity: .55; }
 /* ═══ END بئرُ الاختيار ═══ */
+
+/* ══ الوجهُ في تذكرة السجلّ (الملفّ الشخصيّ، محمد ٢٠٢٦-١٢-٠٤) ══
+   السجلُّ الذي هو إنسانٌ يُعرف بوجهه في رأس صفحته، **على حدّ الكعب** يمسّ اللوحَ والورقةَ معًا (اختارها محمد «ب» من موضعين مبنيّين).
+   ورُفض: الوجهُ أسفلَ الكعب مكانَ اليوم، وقاعدةُ كرت الشخص كما هي (`data-face`: غطّى الوجهُ زرَّ العودة)، والوجهُ بجانب الاسم
+   (يصغر في الجوّال)، وطرفُ شريط الجوّال (يحدّ ثلمةَ التذكرة). */
+.ad-rtk[data-face-at="edge"] .ad-card { position: relative; }
+.ad-rtk-face {
+  position: absolute;
+  z-index: var(--ad-z-over);
+  /* تحت زرّ العودة الممتدّ بعرض الكعب لا عليه، فيقف بإزاء الاسم */
+  inset-block-start: var(--space-16);
+  inset-inline-start: calc(var(--ad-stub) - var(--space-8) - var(--space-1));
+  display: flex;
+}
+.ad-rtk-face > .av { box-shadow: 0 0 0 var(--space-1) var(--ad-sheet), var(--ad-rest); }
+.ad-rtk[data-face-at="edge"] .ad-rtk-body { padding-inline-start: calc(var(--space-8) + var(--space-1) + var(--space-6)); }
+/* وما على الكعب (العودةُ والفتات) لا يمرّ تحت الوجه: يقف قبل حدّه بقدر نصف الوجه (كان الفتاتُ يُقتطع حين يضيق الكعب) */
+.ad-rtk[data-face-at="edge"] .ad-rtk-stub { padding-inline-end: calc(var(--space-8) + var(--space-1) + var(--space-2)); }
+/* ويتّسع الكعبُ في العرض المتوسّط بقدر ما أخذ الوجه، فتبقى «العودة إلى أعضاء أدِيب» سطرًا واحدًا */
+@container ad-room (max-width: 56rem) { .ad-rtk[data-face-at="edge"] { --ad-stub: calc(var(--space-16) * 4); } }
+/* والأرقامُ الثلاثةُ صفّان أيضًا حين تضيق الورقة (كانت القاعدةُ للأربعة وحدها، ففاضت الثلاثةُ عن ورقة الملفّ في العرض المتوسّط) */
+@container ad-card (max-width: 36rem) {
+  .ad-rtk .ad-figures:has(> .ad-figure:nth-child(3)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-3); }
+  .ad-rtk .ad-figures:has(> .ad-figure:nth-child(3)) > .ad-figure:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+}
+/* **وزرُّ العودة ينكسر سطرين ولا يُقتطع** حين يضيق الكعب («العودة إلى أعضاء أدِي…»، محمد ٢٠٢٦-١٢-٠٤) */
+.ad-rtk-back > .ad-btn { white-space: normal; text-wrap: balance; padding-block: var(--space-1); }
+@container ad-room (max-width: 40rem) {
+  /* في وسط خطّ القطع، بعيدًا عن ثلمتَيه في طرفَي الشريط (محمد ٢٠٢٦-١٢-٠٤: الصورةُ تحدّ القطعةَ التي في التذكرة) — كوجه كرت الشخص.
+     ولا تُضيَّق الورقةُ لأجله: صفُّ الأرقام الثلاثة يملأ عرضَ الجوّال كلَّه */
+  /* وفي الوسط يكبر (محمد: «حجمُه أصبح صغيرًا فيستحقّ أن يكبر»): رأسُ صفحة الشخص في الجوّال هو وجهُه */
+  .ad-rtk[data-face-at="edge"] .ad-rtk-stub { padding-inline-end: var(--space-5); }
+  .ad-rtk-face { inset-block-start: calc(var(--ad-stub-h) - var(--space-12)); inset-inline: 0; margin-inline: auto; inline-size: max-content; }
+  .ad-rtk-face > .av { inline-size: calc(var(--space-12) * 2); block-size: calc(var(--space-12) * 2); }
+  .ad-rtk[data-face-at="edge"] .ad-rtk-body { padding-inline: var(--space-4); padding-block-start: calc(var(--space-12) + var(--space-3)); }
+  /* **أرقامُ رأس السجلّ عمودان في الجوّال** كما هي صفّان في الحاسوب: ثلاثةٌ في صفٍّ واحدٍ تفيض عن الورقة، وثلاثُ حصصٍ متساوية
+     تقتطع الرقمَ والشريط («الإنذارات يقتصّ من الرقم ومن الشريط»، محمد ٢٠٢٦-١٢-٠٤) */
+  .ad-rtk .ad-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-3); }
+  .ad-rtk .ad-figures > .ad-figure { min-inline-size: 0; }
+  .ad-rtk .ad-figures > .ad-figure:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+}
+
+/* **الفعلُ تحت القيمة الإنجليزيّة على أصغر جوّال** (اعتمده محمد ٢٠٢٦-١٢-٠٤، الملفُّ الشخصيّ من مقارنةٍ على 320): كان رقمُ الجوّال
+   في «التواصل» ينكسر بجانب «نسخ» («050097623» ثمّ «6» وحده)، والبريدُ ثلاثةَ أسطر. فتحت 360 ينزل فعلُ كلّ سطرٍ قيمتُه إنجليزيّة
+   (`AdLine ltr`: جوّال، بريد، رابط، حساب) سطرًا تحت القيمة على حدّ نصّها بعد مربّع الرمز، والقيمةُ بعرض السطر — كقاعدة الرفع
+   («في الجوّال الفعلان تحت الاسم»). ولكلّ سطرٍ كهذا في القسم الشكلُ نفسُه، فلا يختلط زرٌّ بجانب قيمته بزرٍّ تحت قيمته. */
+@media (max-width: 22.4375rem) {
+  .ad-line[data-ltr]:has(.ad-line-act) > .ad-line-hit { flex-wrap: wrap; row-gap: var(--space-2); }
+  .ad-line[data-ltr]:has(.ad-line-act) .ad-line-kv { flex-basis: calc(100% - var(--space-8) - var(--space-3)); }
+  .ad-line[data-ltr] .ad-line-act { margin-inline-start: calc(var(--space-8) + var(--space-3)); }
+}
+
+/* ═══ جديد ٢٠٢٦-١٢-٠٥، ينتظر اعتماد محمد: **نافذةُ «توقيعك»** (`.ad-sig-paper` و`.ad-sig-pad`، «توقيعي» في «حسابي») ═══
+   التوقيعُ يُرى قبل حفظه على ورقةٍ بيضاء **في الوضعين** كورقة الإنذار التي سيقع عليها، لا على ورقة النافذة المصبوغة.
+   - **الصورةُ المنظَّفة** على ورقتها (16:9، يرسمها `usePaper` بيضاءَ في المتصفّح) بعرض النافذة.
+   - **لوحُ الرسم** عريضٌ (3:1) بعرض النافذة، أرضُه الأبيضُ الصريح، ولا يمرّر الصفحةَ تحت الإصبع، ومؤشّرُه تصويب.
+     ولونُ حبره `color` هنا: الرسمُ يقرؤه ويُصدَّر به، فهو كحليٌّ داكنٌ ثابتٌ في الوضعين (حبرُ الوضع الفاتح يصير فاتحًا في الداكن
+     فيختفي على البياض). وقرارُ لون القلم لاحقٌ، ويُغيَّر من هنا وحده. */
+.ad-sig-paper,
+.ad-sig-pad {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--ad-edge);
+  border-radius: var(--ad-r-sm);
+  background: var(--ad-white);
+}
+.ad-sig-paper { aspect-ratio: 16 / 9; object-fit: contain; }
+.ad-sig-pad {
+  aspect-ratio: 3 / 1;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ad-sig-pad[data-off] { cursor: default; }
+/* **لونُ القلم الواحد** (٢٠٢٦-١٢-٠٥، الجولة الثانية): لوحُ الرسم يرسم به، والتوقيعُ المستخرَج من الصورة يُملأ به (`.ad-sig-ink` مسبارٌ
+   خفيٌّ في القسم يُقرأ لونُه)، فيبدو التوقيعان كأنّهما من قلمٍ واحدٍ على الموقع. */
+.ad-sig-pad,
+.ad-sig-ink { color: var(--navy-900); }
+/* **الطريقان جنبًا إلى جنب** (`.ad-sig-ways`، جسمُ «توقيعي»، الجولة الثانية ٢٠٢٦-١٢-٠٥، ينتظر اعتماد محمد):
+   «صوّر توقيعك» (منطقةُ الإفلات) و«ارسم توقيعك» (توأمُها بأصنافها) بعرضين متساويين وارتفاعٍ واحد: الصفُّ يمدّ القطعتين، والمنطقةُ
+   تملأ قطعتَها. وحين يضيق القسمُ عن قطعتين بعرض ٢٥٦ لكلٍّ (نحو ٣٣rem) تنزل الثانيةُ تحت الأولى، بحجم القسم لا بحجم الشاشة. */
+.ad-sig-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 4)), 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.ad-sig-ways > .ad-up { align-content: stretch; }
+/* **الكاميرا وإطارُها** (`.ad-sig-cam`، جديد ٢٠٢٦-١٢-٠٦، ينتظر اعتماد محمد): «صوّر توقيعك» على الجوّال يفتح الكاميرا الخلفيّة في نافذة
+   «توقيعك»، وما في الإطار وحده يُلتقط. من لغة محرّر صورة رفة (`.ad-crop-frame`/`.ad-crop-shade`): خيطٌ أبيضُ يحدّ ما يُقصّ، وما خارجه
+   معتمٌ بظلٍّ ممتدٍّ من الإطار نفسِه فيُرى أين يقع التوقيع، والجملةُ تحت الإطار بيضاءَ على العتمة.
+   - **المسرح** بنسبة الجوّال القائم (4:5)، وعرضيٌّ (4:3) حين تتّسع النافذة، ولا يطول على الجوّال حتى يدفع الأزرارَ خارج الشاشة.
+     أرضُه الكحليُّ الأعمق حتى تصل الصورة، والفيديو يملؤه بالقصّ (والقصُّ نفسُه يُحسب عند الالتقاط).
+   - **الإطار عريضٌ** (5:2) بنسبة التوقيع لا بنسبة الورقة، وبعرض المسرح إلّا هامشًا، وحدُّه أغلظُ من حدّ القصّ (يُرى على ورقةٍ بيضاء
+     في ضوء النهار)، وزاويتُه زاويةُ الهويّة الصغيرة. والعتمةُ أشدُّ من ستار النوافذ: الجملةُ تُقرأ فوق ورقةٍ بيضاء.
+   والمسرحُ في الوضعين واحد: صورةُ الكاميرا لا تتبع الوضع. */
+.ad-sig-cam {
+  --cam-shade: color-mix(in oklab, var(--navy-950) 62%, transparent);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  max-block-size: 52dvh;
+  border-radius: var(--ad-r-sm);
+  background: var(--navy-950);
+}
+@media (min-width: 40rem) { .ad-sig-cam { aspect-ratio: 4 / 3; } }
+.ad-sig-cam-video { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.ad-sig-cam-aim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 88%;
+  justify-content: center;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+.ad-sig-cam-frame {
+  inline-size: 100%;
+  aspect-ratio: 5 / 2;
+  border-radius: var(--ad-r-sm);
+  outline: 3px solid var(--ad-white);
+  box-shadow: 0 0 0 100vmax var(--cam-shade);
+}
+.ad-sig-cam-say {
+  margin: 0;
+  font-size: var(--ad-t-body);
+  font-weight: var(--ad-w-bold);
+  line-height: var(--ad-lh-ui);
+  color: var(--ad-white);
+  text-align: center;
+}
+/* قبل أن تصل الصورة لا إطار: المسرحُ كحليٌّ وجملتُه «نفتح الكاميرا» وحدها */
+.ad-sig-cam:not([data-live]) .ad-sig-cam-frame { visibility: hidden; }
+/* و«أو اختر صورة من جوالك» تحت المسرح سطرُ الطريق الآخر نفسُه (`.ad-alt`)، وفجوةُ النافذة تكفيه فلا هامشَ فوقه */
+.ad-sig-cam + .ad-alt { margin-block-start: 0; }
+
+/* ═══ جديد ٢٠٢٦-١٢-٠٥، ينتظر اعتماد محمد: **محرّرُ صورة رفة** (`.ad-crop`، نافذةُ «تعديل الصورة» في منشور رفة) ═══
+   حلّ محلّ «ضبط الصورة» (`.ad-shot-edit`، سحبٌ وربعُ دورة) الذي رفضه محمد كلَّه في اليوم نفسِه: أراد محرّرَ صورٍ حقيقيًّا.
+   - **السطح** (`.ad-crop-stage`): الصورةُ كاملةً بنسبتها (`--crop-ratio`، يكتبه `RafaEditWindow`) على بئر، ولا يمرّر الصفحةَ تحت الإصبع.
+     طبقتاه: اللوحُ والعتمةُ في غلافٍ يقصّهما على السطح (`.ad-crop-clip`)، والإطارُ ومقابضُه فوقه بلا قصّ فلا ينقطع مقبضٌ على الحافّة.
+   - **الإطار** (`.ad-crop-frame`): بنسبة القصّة، موضعُه ومقاسُه نسبٌ من السطح (`--crop-x/-y/-w/-h`). خيطٌ أبيضُ يحدّه، وما خارجه
+     بلون الستار (`.ad-crop-shade`: ظلٌّ ممتدٌّ من صندوقٍ بمقاس الإطار، مقصوصٌ على السطح).
+   - **المقابض** (`.ad-crop-grip`): نقطةٌ بيضاءُ في كلّ ركن، وهدفُ لمسها 44.
+   - **الميل** (`.ad-crop-tilt`): اسمُه ثمّ الشريطُ بلون العلامة ثمّ الدرجةُ بأرقامٍ لاتينيّة، وتحته أفعالُ الصورة (`.ad-crop-acts`).
+   - **النتيجة** (`.ad-crop-post`): المنشورُ كما سيُنشر — بجانب السطح في الحاسوب بارتفاعه، وتحت الأفعال أصغرَ في الجوّال. */
+.ad-crop {
+  --crop-room: clamp(16rem, calc(100dvh - 24rem), 30rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "stage post" "tools post";
+  align-items: start;
+  gap: var(--space-4) var(--space-5);
+}
+.ad-crop-stage {
+  grid-area: stage;
+  position: relative;
+  justify-self: center;
+  inline-size: min(100%, calc(var(--crop-room) * var(--crop-ratio, 1)));
+  aspect-ratio: var(--crop-ratio, 1);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ad-crop-wait { grid-area: stage; justify-self: center; inline-size: 100%; block-size: var(--crop-room); border-radius: var(--ad-r-sm); }
+.ad-crop-clip { position: absolute; inset: 0; overflow: hidden; border-radius: var(--ad-r-sm); background: var(--ad-well); }
+.ad-crop-photo { display: block; inline-size: 100%; block-size: 100%; }
+.ad-crop-shade,
+.ad-crop-frame {
+  position: absolute;
+  left: calc(var(--crop-x, 0) * 100%);
+  top: calc(var(--crop-y, 0) * 100%);
+  inline-size: calc(var(--crop-w, 1) * 100%);
+  block-size: calc(var(--crop-h, 1) * 100%);
+}
+.ad-crop-shade { box-shadow: 0 0 0 100vmax var(--ad-scrim); pointer-events: none; }
+.ad-crop-frame { outline: 2px solid var(--ad-white); outline-offset: -1px; cursor: move; touch-action: none; }
+.ad-crop-frame:focus-visible { outline: 3px solid var(--ad-ring); outline-offset: 1px; }
+.ad-crop-grip {
+  position: absolute;
+  inline-size: var(--ad-ctl-touch);
+  block-size: var(--ad-ctl-touch);
+  translate: -50% -50%;
+  touch-action: none;
+}
+.ad-crop-grip::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border-radius: var(--ad-r-full);
+  background: var(--ad-white);
+  box-shadow: var(--ad-lift);
+}
+.ad-crop-grip[data-corner="tl"] { left: 0; top: 0; cursor: nwse-resize; }
+.ad-crop-grip[data-corner="tr"] { left: 100%; top: 0; cursor: nesw-resize; }
+.ad-crop-grip[data-corner="bl"] { left: 0; top: 100%; cursor: nesw-resize; }
+.ad-crop-grip[data-corner="br"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.ad-crop-tools { grid-area: tools; display: grid; gap: var(--space-3); }
+.ad-crop-tilt { display: flex; align-items: center; gap: var(--space-3); color: var(--ad-ink-2); }
+.ad-crop-range { flex: 1; min-inline-size: 0; block-size: var(--ad-ctl-touch); accent-color: var(--ad-brand); cursor: pointer; }
+.ad-crop-range:disabled { cursor: default; }
+.ad-crop-deg { min-inline-size: 4ch; font-family: var(--font-latin); font-variant-numeric: tabular-nums; text-align: end; color: var(--ad-ink); }
+.ad-crop-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.ad-crop-post {
+  grid-area: post;
+  display: block;
+  block-size: var(--crop-room);
+  inline-size: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--ad-r-sm);
+  box-shadow: var(--ad-rest);
+}
+@media (max-width: 39.9375rem) {
+  .ad-crop {
+    --crop-room: clamp(14rem, 46dvh, 26rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stage" "tools" "post";
+  }
+  .ad-crop-post { justify-self: center; block-size: 14rem; }
+}

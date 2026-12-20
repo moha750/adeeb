@@ -3,7 +3,7 @@
 /**
  * **معاينتا الأوراق** على الهويّة الجديدة (٢٠٢٦-١١-١٤): «نموذج شهادة الخبرة» و«نموذج الخطاب» (الإنذار). السلوكُ سلوكُ
  * `members/certificates/preview` و`members/warnings/preview` حرفًا: عيّناتٌ **متخيَّلة** تُرسَم في المتصفّح بالرسّام نفسِه الذي يعمل
- * عند الإصدار (`renderCertificate`، `renderWarningLetter`)، فما يُرى هو ما يُنزَّل؛ والخطابُ بمبدّل رتبته (الأوّل والثاني يقولان ما بقي،
+ * عند الإصدار (`renderCertificate`، `renderWarningSheet`)، فما يُرى هو ما يُنزَّل؛ والخطابُ بمبدّل رتبته (الأوّل والثاني يقولان ما بقي،
  * والثالث يُعلن سحب العضويّة) ونصِّ رسالة واتساب تحته.
  *
  * والشكلُ **المعرض** (`AdCols asideFirst`): العيّناتُ سطورٌ في الجانب قبلُ، والمختارةُ ورقتُها في العمود العريض — كانت كروتًا متراصّة
@@ -16,7 +16,7 @@ import { CaretLeft, DownloadSimple, Warning } from "@/app/_components/glyphs";
 import { downloadCertificate, renderCertificate } from "@/lib/certificates/letter";
 import type { Certificate } from "@/lib/certificates/text";
 import { WARNING_CATEGORIES, warningTitle } from "@/lib/warnings/vocab";
-import { renderWarningLetter } from "@/lib/warnings/letter";
+import { renderWarningSheet, type SheetSigner } from "@/lib/warnings/sheet";
 import { warningWhatsappMessage, type WarningLetter } from "@/lib/warnings/message";
 import { AdNote, AdSwitch, type AdPosition } from "../primitives";
 import { AccountRoom, AdCols, AdLine, AdSection } from "../account";
@@ -133,19 +133,49 @@ const REASON: Record<string, string> = {
 };
 const letterOf = (category: string, ordinal: number): WarningLetter => ({ ...SAMPLE, ordinal, activeCount: ordinal, category, reason: REASON[category] ?? "" });
 
-export function WarningPreviewRoom() {
+/**
+ * **من يوقّع** (قرارُ الرئيسين والموارد البشريّة ٢٠٢٦-١٢-٠٥): أصدرته القائدةُ فتوقيعُها وحدها؛ أصدره مشرفٌ أو أحدُ الرئيسين فتوقيعُه
+ * في جهة البداية (اليمين) وتوقيعُ القائدة في الطرف الآخر. والتوقيعاتُ هنا عيّناتٌ توضيحيّة (`/_lab/sig-sample-*.svg`) إلّا توقيعَ
+ * رئيس أدِيب المحفوظ للبيانات، حتى يرفع كلٌّ توقيعَه.
+ */
+const LEADER: SheetSigner = { title: "قائدة إدارة الموارد البشرية تكليفًا", name: "فاطمه صالح العبدالله", signature: "/_lab/sig-sample-1.svg" };
+type By = "lead" | "sup" | "pres" | "ceo" | "vacant" | "shapes";
+const SIGNERS_BY: Record<By, SheetSigner[]> = {
+  lead: [LEADER],
+  sup: [{ title: "مشرفة الموارد البشرية", name: "ساره ادريس احمد", signature: "/_lab/sig-sample-2.svg" }, LEADER],
+  pres: [{ title: "رئيس أدِيب", name: "محمد إسماعيل المطر", signature: "/api/statements/asset/signature-president" }, LEADER],
+  ceo: [{ title: "الرئيسة التنفيذية", name: "بشائر فاروق الحداد", signature: "/api/statements/asset/signature-ceo" }, LEADER],
+  // **مقعدُ القائدة فارغ** (معاينةٌ على جهاز التطوير وحده، المدير العاشر ١٢-٠٥): مال محمد إلى أن يوقّع المُصدِرُ وحده («أ»)، ويُحسم بعد أن يراه
+  vacant: [{ title: "مشرفة الموارد البشرية", name: "ساره ادريس احمد", signature: "/_lab/sig-sample-2.svg" }],
+  // **توقيعان مختلفا الشكل** (معاينةٌ على جهاز التطوير وحده، ٢٠٢٦-١٢-٠٦): صورةُ محمد الحقيقيّة بعد القصّ (عريضةٌ مسطّحة، يرسمها
+  // الخادمُ بالطريق نفسِه في `preview/sig-photo`، ولا تُخدم في الموقع الحيّ) وعيّنةٌ طويلةٌ مضغوطة؛ ليُحكم أنّ مقاسَ الحبر واحد (`SIGN` في `sheet.ts`)
+  shapes: [
+    { title: "رئيس أدِيب", name: "محمد إسماعيل المطر", signature: "/dashboard/members/warnings/preview/sig-photo" },
+    { ...LEADER, signature: "/_lab/sig-sample-tall.svg" },
+  ],
+};
+/** المقعدُ الفارغ موضعٌ في المبدّل على جهاز التطوير وحده، لا يراه أحدٌ في الموقع الحيّ */
+const BY_KEYS: By[] = process.env.NODE_ENV !== "production" ? ["lead", "sup", "pres", "ceo", "vacant", "shapes"] : ["lead", "sup", "pres", "ceo"];
+const BY_NAME: Record<By, string> = { lead: "أصدرته القائدة", sup: "أصدرته مشرفة", pres: "أصدره رئيس أدِيب", ceo: "أصدرته الرئيسة التنفيذية", vacant: "معاينة: ولا قائدة", shapes: "معاينة: توقيعان مختلفان" };
+
+export function WarningPreviewRoom({ by: by0 = "lead" }: { by?: By }) {
+  // **من أصدره** جزءٌ ثابتٌ من النموذج (محمد ٢٠٢٦-١٢-٠٥: «أريد أن أرى ضمن النموذج خطابًا باسم شخصٍ واحد أو باسمين»): أصدرته القائدةُ
+  // فتوقيعُها وحدها، وأصدره غيرُها فاسمان. والورقةُ «التذكرة» وحدها بعد اعتمادها، فلا مبدّلَ توجّهٍ ولا قالبَ قديم.
+  const [by, setBy] = useState<By>(by0);
   const [ordinal, setOrdinal] = useState(1);
   const [pick, setPick] = useState<string>(WARNING_CATEGORIES[0].value);
   const { stage, go } = useStage();
-  const { shots, error } = useShots(WARNING_CATEGORIES.map((c) => c.value), (k) => renderWarningLetter(letterOf(k, ordinal)), ordinal);
+  const { shots, error } = useShots(WARNING_CATEGORIES.map((c) => c.value), (k) => renderWarningSheet(letterOf(k, ordinal), SIGNERS_BY[by]), `${ordinal}-${by}`);
   const cur = WARNING_CATEGORIES.find((c) => c.value === pick) ?? WARNING_CATEGORIES[0];
   const ranks: AdPosition[] = [1, 2, 3].map((n) => ({ key: String(n), label: warningTitle(n) }));
   const what = ordinal >= 3 ? "بالغُ الحدّ: يُعلن سحب العضويّة" : `${warningTitle(ordinal)}: يقول ما بقي`;
   return (
     <AccountRoom navPath="/dashboard/members/warnings" title="نموذج الخطاب"
       head={<AdSwitch label="رتبة الإنذار" positions={ranks} position={String(ordinal)} onPosition={(k) => setOrdinal(Number(k))} />}>
+      <AdSwitch label="من أصدره" positions={BY_KEYS.map((k) => ({ key: k, label: BY_NAME[k] }))} position={by} onPosition={(k) => setBy(k as By)} />
       <AdNote tone="info" title="ما تراه هو ما يُنزَّل">
-        كلّ ورقةٍ هنا مولَّدةٌ بالرسّام نفسه الذي يعمل عند الإصدار، على قالبك، والاسم والسبب عيّنةٌ متخيَّلة. ونصُّ الورقة هو نصّ رسالة واتساب حرفًا بحرف.
+        كلّ ورقةٍ هنا مولَّدةٌ بالرسّام نفسه الذي يعمل عند الإصدار، والاسم والسبب عيّنةٌ متخيَّلة. ونصُّ الورقة هو نصّ رسالة واتساب حرفًا بحرف.
+        والموقّعون بحسب من أصدر الإنذار، والتواقيعُ هنا عيّناتٌ توضيحيّة، وفي الإنذار الحقيقيّ توقيعُ كلٍّ كما رفعه من حسابه.
       </AdNote>
       {error ? <AdNote tone="bad" title="تعذّر عرض النموذج">{error}</AdNote> : null}
       <AdCols asideFirst sticky aside={

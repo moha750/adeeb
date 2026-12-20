@@ -112,6 +112,28 @@ export async function sweepSurveyFiles(surveyId: number, kept: ReadonlySet<strin
 }
 
 /**
+ * **كنسُ مجلّدٍ بعينه في الدلو** — للمهامّ (المدير السابع ٢٠٢٦-١٢-٠٤، المراجعة المستقلّة): ملفٌّ رُفع لتسليمٍ ثمّ لم يُسلَّم يبقى تحت
+ * `tasks/<الإسناد>/` بلا صفّ. القاعدةُ نفسُها التي في `sweepSurveyFiles` (ما لم يُحفظ وقد مضى عليه `maxAgeMs`)، بمجلّدٍ يسمّيه المنادي،
+ * والصفحةُ الأولى وحدها (ألفُ ملفّ تكفي مجلّدَ إسنادٍ واحد، والحدُّ عشرةٌ في التسليم). ولم تُمسّ `sweepSurveyFiles` كي لا يتغيّر
+ * سلوكُ الاستبيانات. ولا يُكنس مجلّدٌ لا ينتهي بـ`/` (فلا يمتدّ `tasks/ab` إلى `tasks/abc…`).
+ */
+export async function sweepBucketFolder(prefix: string, kept: ReadonlySet<string>, maxAgeMs: number): Promise<void> {
+  const c = client();
+  if (!c || !prefix.endsWith("/")) return;
+  const res = await c.fetch(`${ENDPOINT}/${BUCKET}?list-type=2&prefix=${encodeURIComponent(prefix)}&max-keys=1000`);
+  if (!res.ok) return;
+  const xml = await res.text();
+  const before = Date.now() - maxAgeMs;
+  const stale = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)]
+    .map((m) => ({
+      key: decodeXml(/<Key>([^<]+)<\/Key>/.exec(m[1])?.[1] ?? ""),
+      at: Date.parse(/<LastModified>([^<]+)<\/LastModified>/.exec(m[1])?.[1] ?? ""),
+    }))
+    .filter((o) => o.key.startsWith(prefix) && Number.isFinite(o.at) && o.at < before && !kept.has(o.key));
+  await Promise.all(stale.map((o) => c.fetch(url(o.key), { method: "DELETE" })));
+}
+
+/**
  * **ملفّاتُ الاستبيان كلُّها حين يُحذف نهائيًّا** (محمد ٢٠٢٦-١٢-٠٣): كان الحذفُ النهائيُّ يُسقط الصفَّ وحده، فتبقى مرفقاتُ
  * المجيبين في الدلو بلا صاحبٍ ولا من يراها (وفيها ما يخصّهم). يُفرَغ مجلّدُ الاستبيان كلُّه، صفحةً بعد صفحة (ألفُ ملفٍّ
  * في القائمة الواحدة). ويرجع `false` إن تعذّر شيء، ليُقال ذلك لا ليُوقَف الحذف: الصفُّ قد ذهب، والكنسُ يُعاد بيده.
@@ -135,6 +157,17 @@ export async function purgeSurveyFiles(surveyId: number): Promise<boolean> {
       : null;
   } while (token);
   return true;
+}
+
+/**
+ * **حذفُ ملفّاتٍ بأعيانها من الدلو** — للمهامّ (٢٠٢٦-١٢-٠٤): ملفّاتُ تسليمٍ استُبدلت أو رُجع عنها، أو إسنادٌ نُزع. الدلوُ نفسُه دلوُ
+ * المرفقات المغلق، والمهامُّ تحت `tasks/` لا تمسّ `surveys/`. ويرجع `false` إن تعذّر شيء، ليُترك ولا يُوقف ما قبله.
+ */
+export async function deleteBucketFiles(keys: string[]): Promise<boolean> {
+  const c = client();
+  if (!c || !keys.length) return !keys.length;
+  const done = await Promise.all(keys.map((k) => c.fetch(url(k), { method: "DELETE" }).then((r) => r.ok).catch(() => false)));
+  return !done.includes(false);
 }
 
 const decodeXml = (s: string) =>

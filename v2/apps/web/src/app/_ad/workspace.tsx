@@ -40,7 +40,7 @@ function Plate({ title, path }: { title: string; path?: string }) {
  * الغرفة. `look` الاتّجاه (مختبر). في (أ) `side` ما تحت الأفعال في العمود الضيّق (الفهرس، التذكرة). وفي (ب) `stage` التجربةُ الحيّة
  * في العمود العريض، و`stageTitle` اسمُها («كما يراه المشارك»).
  */
-export function WorkRoom({ look, path, title, commit, side, stage, stageTitle, lead, panes, board: boardProp, onBoard, switched, view: viewProp, onView, children }: {
+export function WorkRoom({ look, path, title, commit, side, stage, stageTitle, lead, panes, board: boardProp, onBoard, switched, view: viewProp, onView, editLabel, children }: {
   look: "a" | "b";
   path?: string;
   title: string;
@@ -70,6 +70,8 @@ export function WorkRoom({ look, path, title, commit, side, stage, stageTitle, l
   /** الموضعُ حين تختاره الغرفة («عاينها» في قطعة الصفحة ينقل إلى المعاينة) — وبلاه يختاره المبدّلُ وحده */
   view?: "edit" | "stage";
   onView?: (v: "edit" | "stage") => void;
+  /** اسمُ موضع التحرير في مبدّل الضيّق حين لا ألواح (محرّر التقارير ٢٠٢٦-١٢-٠٧: «التقرير / المعاينة») — وبلاه «التحرير» */
+  editLabel?: string;
   children?: ReactNode;
 }) {
   const [paneIn, setPaneIn] = useState<"edit" | "stage">("edit");
@@ -117,7 +119,7 @@ export function WorkRoom({ look, path, title, commit, side, stage, stageTitle, l
       <div className="ad-wb-panes">
         <AdSwitch label="العرض" position={pane === "stage" ? "stage" : panes ? board : "edit"}
           onPosition={(k) => { if (k === "stage") setPane("stage"); else { setPane("edit"); if (panes) setBoard(k); } }}
-          positions={[...(panes ? panes.map((x) => ({ key: x.key, label: x.label })) : [{ key: "edit", label: "التحرير" }]), { key: "stage", label: "المعاينة" }]} />
+          positions={[...(panes ? panes.map((x) => ({ key: x.key, label: x.label })) : [{ key: "edit", label: editLabel ?? "التحرير" }]), { key: "stage", label: "المعاينة" }]} />
       </div>
       <div ref={wb} className="ad-form ad-work ad-wb" data-look="b" data-pane={pane} data-switch={switched || undefined}>
         <div className="ad-form-main">

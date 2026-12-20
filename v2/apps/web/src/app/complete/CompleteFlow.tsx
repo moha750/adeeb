@@ -25,7 +25,7 @@ export type Prefill = { fullName: string; phone: string; gender: string };
 type Step = "me" | "study" | "done";
 
 /** حقولُ الخطوة الأولى: إليها يُعاد صاحبُها إن ردّ الخادمُ واحدًا منها */
-const ME_KEYS: (keyof CompleteInput)[] = ["full_name_triple", "national_id", "birth_date", "phone", "gender"];
+const ME_KEYS: (keyof CompleteInput)[] = ["full_name", "national_id", "birth_date", "phone", "gender"];
 
 const badBirth = (v: string) => {
   const t = v ? new Date(v).getTime() : NaN;
@@ -45,7 +45,7 @@ const badBirth = (v: string) => {
 export function CompleteFlow({ prefill, today }: { prefill: Prefill; today: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("me");
-  const [v, setV] = useState<CompleteInput>({ ...emptyComplete, full_name_triple: prefill.fullName, phone: prefill.phone, gender: prefill.gender });
+  const [v, setV] = useState<CompleteInput>({ ...emptyComplete, full_name: prefill.fullName, phone: prefill.phone, gender: prefill.gender });
   const [errs, setErrs] = useState<Partial<Record<keyof CompleteInput, string>>>({});
   const [top, setTop] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
@@ -64,9 +64,9 @@ export function CompleteFlow({ prefill, today }: { prefill: Prefill; today: stri
 
   const checkMe = () => {
     const e: typeof errs = {};
-    const nameErr = arabicNameError(v.full_name_triple);
-    if (v.full_name_triple.trim().length < 5) e.full_name_triple = "اكتب اسمك الثلاثيّ كاملًا.";
-    else if (nameErr) e.full_name_triple = `${ARABIC_NAME_HINT}.`;
+    const nameErr = arabicNameError(v.full_name);
+    if (v.full_name.trim().length < 5) e.full_name = "اكتب اسمك الثلاثيّ كاملًا.";
+    else if (nameErr) e.full_name = `${ARABIC_NAME_HINT}.`;
     if (!NATIONAL_ID_RE.test(v.national_id.trim())) e.national_id = `${NATIONAL_ID_HINT}.`;
     if (badBirth(v.birth_date)) e.birth_date = "تاريخ ميلادٍ غير صالح.";
     if (!PHONE_RE.test(v.phone.trim())) e.phone = `${PHONE_HINT}.`;
@@ -135,7 +135,7 @@ export function CompleteFlow({ prefill, today }: { prefill: Prefill; today: stri
             {top ? <Note tone="error" title={top} /> : null}
             <Fields>
               <Field label="الاسم الثلاثيّ" icon={<User />} innerIcon={<IdentificationBadge />} placeholder="الاسم الأوّل واسم الأب واسم العائلة"
-                value={v.full_name_triple} onChange={(e) => set("full_name_triple")(e.target.value)} error={errs.full_name_triple} required {...on} />
+                value={v.full_name} onChange={(e) => set("full_name")(e.target.value)} error={errs.full_name} required {...on} />
               <Field label="رقم الهويّة" charset="digits" maxLength={NATIONAL_ID_LEN} icon={<IdentificationCard />} innerIcon={<Hash />} placeholder="10 أرقام"
                 value={v.national_id} onChange={(e) => set("national_id")(e.target.value)} error={errs.national_id} required {...on} />
               <Field label="تاريخ الميلاد" type="date" placeholder="" icon={<Cake />} innerIcon={<CalendarBlank />} max={today}

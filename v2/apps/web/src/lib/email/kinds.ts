@@ -66,6 +66,8 @@ export type NoteEmail = {
   mood?: MailMood | null;
   lead?: string | null;
   facts?: Fact[] | null;
+  /** نصُّ الزرّ إن خصّه الإشعار («افتح تهنئتك»)، والأصلُ «افتحه في أدِيب» */
+  cta?: string | null;
 };
 
 const AUTH_SAMPLE: AuthData = {
@@ -126,7 +128,7 @@ export const EMAIL_KINDS = {
       title: d.title,
       // التحيّةُ أوّلًا ثمّ جملةُ البريد (أو نصُّ الجرس إن لم تكن): رسالةٌ إلى إنسانٍ لا تنبيهُ آلة.
       paragraphs: [greet(d.name ?? null, d.gender ?? null), (d.lead ?? d.body ?? "").trim()].filter(Boolean),
-      cta: { label: "افتحه في أدِيب", href: d.href ?? "/dashboard" },
+      cta: { label: d.cta ?? "افتحه في أدِيب", href: d.href ?? "/dashboard" },
     }),
   }),
 

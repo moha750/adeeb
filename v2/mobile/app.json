@@ -1,0 +1,92 @@
+{
+  "expo": {
+    "name": "Adeeb",
+    "slug": "adeeb",
+    "version": "1.4.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "club.adeeb.app",
+      "infoPlist": {
+        "ExpoLocalization_forcesRTL": true,
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "أَدِيب"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#274060",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "club.adeeb.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "adeeb",
+    "owner": "adeeb_club",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-localization",
+        {
+          "forcesRTL": true
+        }
+      ],
+      [
+        "./plugins/withArabicLabel",
+        {
+          "label": "أَدِيب"
+        }
+      ],
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 80,
+          "backgroundColor": "#274060",
+          "dark": {
+            "image": "./assets/splash-blank.png",
+            "backgroundColor": "#274060"
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/lyon-arabic-medium.otf",
+            "./assets/fonts/lyon-arabic-bold.otf",
+            "./assets/fonts/lyon-arabic-black.otf"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "forcesRTL": true,
+      "eas": {
+        "projectId": "6b269c9a-89ad-4696-87e9-e9368474a2b8"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6b269c9a-89ad-4696-87e9-e9368474a2b8"
+    }
+  }
+}

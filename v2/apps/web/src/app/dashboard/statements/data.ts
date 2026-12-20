@@ -20,8 +20,8 @@ type Row = {
 const EMPTY: Signer = { title: "", name: "" };
 
 /**
- * غرفةُ البيانات: الموقّعان اليوم (اسمُ كلٍّ الثلاثيّ ومسمّاه بجنسه) والسجلّ. والاسمُ الثلاثيّ من
- * `member_details` إن وُجد وإلّا اسمُ الحساب — قاعدةُ شهادة الخبرة نفسُها.
+ * غرفةُ البيانات: الموقّعان اليوم (اسمُ كلٍّ ومسمّاه بجنسه) والسجلّ. والاسمُ اسمُ الحساب `profiles.full_name`،
+ * مكانُه الوحيد (اسمٌ واحد، ٢٠٢٦-١٢-٠٦؛ كانت نسخةُ `member_details` تُفضَّل عليه فاختلف الموقِّعُ عن حسابه).
  */
 export async function getStatementsRoom(): Promise<{ signers: StatementDoc["names"]; statements: IssuedStatement[]; error: string | null }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -37,13 +37,9 @@ export async function getStatementsRoom(): Promise<{ signers: StatementDoc["name
   if (seats.error || rows.error) return { ...blank, error: (seats.error ?? rows.error)!.message };
 
   const ids = [...new Set([...(seats.data ?? []).map((s) => s.user_id), ...((rows.data ?? []) as Row[]).map((r) => r.issued_by).filter((x): x is string => !!x)])];
-  const [people, details] = await Promise.all([
-    ids.length ? sb.from("profiles").select("id, full_name, gender").in("id", ids) : Promise.resolve({ data: [], error: null }),
-    ids.length ? sb.from("member_details").select("user_id, full_name_triple").in("user_id", ids) : Promise.resolve({ data: [], error: null }),
-  ]);
+  const people = ids.length ? await sb.from("profiles").select("id, full_name, gender").in("id", ids) : { data: [], error: null };
   const person = new Map((people.data ?? []).map((p) => [p.id, p]));
-  const triple = new Map((details.data ?? []).map((d) => [d.user_id, d.full_name_triple]));
-  const nameOf = (id: string) => (triple.get(id) || person.get(id)?.full_name || "").trim();
+  const nameOf = (id: string) => (person.get(id)?.full_name || "").trim();
 
   // الأصيلُ أوّلًا، فإن غاب فالمكلَّفُ بالمقعد
   const holder = (role: string) => {
