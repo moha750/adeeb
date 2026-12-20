@@ -22,7 +22,7 @@ export const LOGIN = `/login?next=${encodeURIComponent("/games/darbak-khadar?tab
 export const WA_NUMBER = "0543837775";
 export const waLink = (text: string) => `https://wa.me/966543837775?text=${encodeURIComponent(text)}`;
 /** بريدُ النادي للدعم والرعاية، أكّده المالك (٢٠٢٦-٠٩-٢٥). */
-export const SUPPORT_EMAIL = "adeab.kfu@gmail.com";
+export const SUPPORT_EMAIL = "adeeb.kfu@gmail.com";
 
 const fmt = new Intl.NumberFormat("en-US");
 export const n = (x: number) => fmt.format(x);

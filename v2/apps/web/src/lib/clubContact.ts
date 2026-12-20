@@ -11,7 +11,8 @@ export const CLUB_WA_NUMBER = "0543837775";
 export const clubWaLink = (text?: string) =>
   `https://wa.me/966543837775${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
-export const CLUB_EMAIL = "adeab.kfu@gmail.com";
+// بريدُ النادي adeeb بياءين (محمد ٢٠٢٦-١٢-٢٠): كان مكتوبًا «adeab» منذ النسخة الأولى، فذهبت ردودُ «ردَّ على هذا البريد» إلى عنوانٍ ليس لنا
+export const CLUB_EMAIL = "adeeb.kfu@gmail.com";
 
 export const CLUB_HANDLE = "AB_KFU";
 export const CLUB_ACCOUNTS: { label: string; href: string }[] = [
