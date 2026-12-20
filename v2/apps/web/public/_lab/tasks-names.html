@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>معاينة أسماء المبدّل</title>
+<!-- مختبرٌ مؤقّت على جهاز التطوير (٢٠٢٦-١٢-٠٥): يعرض غرفة المهامّ الحقيقيّة في مقاسات الجوّال. لا يُرفع أبدًا، ويُحذف بعد القرار. -->
+<style>
+  body { margin: 0; padding: 24px; background: #eef2f7; color: #18263a; font-family: "Lyon Arabic", system-ui, sans-serif; }
+  body.dark { background: #0f1724; color: #e8eef6; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 26px; }
+  .tag { padding: 6px 14px; border-radius: 999px; background: #274060; color: #fff; font-size: 15px; }
+  .names { font-size: 16px; opacity: .85; }
+  button { font: inherit; padding: 8px 16px; border-radius: 10px; border: 1px solid #9fb0c6; background: #fff; color: #18263a; cursor: pointer; }
+  button[aria-pressed="true"] { background: #274060; color: #fff; border-color: #274060; }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  .row { display: flex; gap: 24px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+  figure { margin: 0; flex: none; }
+  figcaption { font-size: 14px; margin-bottom: 6px; opacity: .8; }
+  iframe { display: block; height: 760px; border: 0; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px #c9d4e3; }
+</style>
+</head>
+<body>
+<header>
+  <h1>أسماءُ مبدّل المهامّ على الجوّال</h1>
+  <span class="tag" id="tag"></span>
+  <span class="names" id="names"></span>
+  <span style="flex:1"></span>
+  <button id="light" aria-pressed="true">فاتح</button>
+  <button id="dark" aria-pressed="false">داكن</button>
+</header>
+<h2>قائدٌ يُسند</h2>
+<div class="row" data-as="leader"></div>
+<h2>عضوٌ لا يُسند</h2>
+<div class="row" data-as="member"></div>
+<script>
+  const v = new URLSearchParams(location.search).get("v") === "new" ? "new" : "now";
+  document.getElementById("tag").textContent = v === "new" ? "البديل" : "الحاليّة";
+  document.getElementById("names").textContent = v === "new"
+    ? "«كُلِّفتُ بها»، «أسندتُها»، «أسندوها»، «مفتوحة»"
+    : "«ما كُلِّفتُ به»، «ما أسندتُه»، «أسندها غيري»، «مفتوحة لي»";
+  document.title = (v === "new" ? "البديل" : "الحاليّة") + ": أسماء المبدّل";
+  const widths = [320, 360, 390];
+  let theme = "light";
+  const frames = [];
+  for (const row of document.querySelectorAll(".row")) {
+    for (const w of widths) {
+      const fig = document.createElement("figure");
+      const cap = document.createElement("figcaption");
+      cap.textContent = "عرض " + w;
+      const f = document.createElement("iframe");
+      f.style.width = w + "px";
+      f.src = `/dashboard/tasks?demo=1&as=${row.dataset.as}&names=${v}`;
+      f.addEventListener("load", () => apply(f));
+      fig.append(cap, f); row.append(fig); frames.push(f);
+    }
+  }
+  function apply(f) { try { f.contentDocument.documentElement.dataset.theme = theme; } catch {} }
+  function set(t) {
+    theme = t;
+    document.body.classList.toggle("dark", t === "dark");
+    document.getElementById("light").setAttribute("aria-pressed", String(t === "light"));
+    document.getElementById("dark").setAttribute("aria-pressed", String(t === "dark"));
+    frames.forEach(apply);
+  }
+  document.getElementById("light").onclick = () => set("light");
+  document.getElementById("dark").onclick = () => set("dark");
+</script>
+</body>
+</html>
