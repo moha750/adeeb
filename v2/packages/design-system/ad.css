@@ -3251,7 +3251,12 @@ html:not([data-theme="dark"]) .mdl:is(.mdl-tone-danger, .mdl-tone-warning, .mdl-
   --fld-accent: var(--neutral-600);
 }
 /* وفي الليل كذلك: كان إرجاعُ الحقول إلى الفولاذيّ يغلب نغمةَ الليل فتعود زرقاء في النافذة الملوّنة */
-html[data-theme="dark"] .mdl:is(.mdl-tone-danger, .mdl-tone-warning, .mdl-tone-success):not(.ad-dlg, .mdl-alert) { --fld-accent: var(--ad-ink-2); }
+html[data-theme="dark"] .mdl:is(.mdl-tone-danger, .mdl-tone-warning, .mdl-tone-success):not(.ad-dlg, .mdl-alert) {
+  --fld-accent: var(--ad-ink-2);
+  /* والحقلُ المفتوحُ ولوحتُه على ورقة النافذة السوداء المحايدة لا على الكحليّ، وحدُّهما رماديّ (محمد ٢٠٢٦-١٢-٢١) */
+  --ad-sheet: var(--ad-dlg-paper);
+  --ad-edge-ctl: var(--neutral-500);
+}
 html[lang] .mdl-tone-danger .fld .fld-lic { color: var(--ad-bad); }
 html[lang] .mdl-tone-danger .fld:is(:focus-within, :has(.asel-open)) .fld-lic { background: var(--ad-dlg-light), var(--ad-bad-solid); color: var(--ad-on-fill); }
 .mdl-tone-danger .ad-switch-seg[aria-pressed="true"] { background: var(--ad-dlg-light), var(--ad-bad-solid); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); }
@@ -4453,6 +4458,53 @@ html:has(.ad-sframe)::-webkit-scrollbar { display: none; }
 :is(body:has(.ash-content), body) .apop.asel-panel[data-side="above"] { margin-block-start: calc(var(--space-1) * 1.5 + 1px); border-end-start-radius: 0; border-end-end-radius: 0; }
 html:has(.asel-panel[data-side="below"]) .fld:has(.asel-open) > .asel { border-end-start-radius: 0; border-end-end-radius: 0; }
 html:has(.asel-panel[data-side="above"]) .fld:has(.asel-open) > .fld-lbl { border-start-start-radius: 0; border-start-end-radius: 0; }
+/* **القائمةُ المنسدلة بلون مكانها: هي قائمةُ الهويّة نفسُها، وكلُّ أزرقَ فيها لونُ الحالة** (محمد ٢٠٢٦-١٢-٢١: «انزع منها الألوان وضع
+   لون الحالة، سواء أحمر أو كهرماني»؛ رُدّ قبلها الرماديُّ المحايد لحدّها وبحثها). اللوحةُ تُنقل إلى body فلا ترث نغمةَ النافذة أو القسم،
+   فتحمل نغمتَه في `data-ctx-tone` (من `AnchoredPopover`)، وتُعاد عليها أدوارُ الكحليّ نفسُها بلون الحالة: الحدُّ (`--ad-edge-ctl`)، والمختارُ
+   (`--ad-tint`)، والمرورُ (`--fld-hl`)، والبحثُ (`--ad-veil`/`--ad-hair`)، والصحُّ، وظلُّ اللوحة وهالةُ المؤشّر (`--shadow-tone`).
+   والحقلُ نفسُه في النافذة المنغّمة كذلك (أدناه): حدُّه مفتوحًا ومرورُه. والأسماءُ بالحبر الداكن لأنّها ما يُقرأ. */
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="bad"] { --tn-50: var(--danger-50); --tn-100: var(--danger-100); --tn-400: var(--danger-400); --tn-600: var(--danger-600); --tn-mark: var(--ad-bad); --shadow-tone: var(--shadow-tone-danger); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="warn"] { --tn-50: var(--warning-50); --tn-100: var(--warning-100); --tn-400: var(--warning-400); --tn-600: var(--warning-600); --tn-mark: var(--ad-warn); --shadow-tone: var(--shadow-tone-warning); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="ok"] { --tn-50: var(--success-50); --tn-100: var(--success-100); --tn-400: var(--success-400); --tn-600: var(--success-600); --tn-mark: var(--ad-ok); --shadow-tone: var(--shadow-tone-success); }
+html:not([data-theme="dark"]) :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] {
+  --ad-edge-ctl: var(--tn-400);
+  --ad-tint: var(--tn-50);
+  --ad-tint-2: var(--tn-100);
+  --ad-veil: color-mix(in oklab, var(--tn-600) 5%, transparent);
+  --ad-veil-2: color-mix(in oklab, var(--tn-600) 10%, transparent);
+  --ad-hair: color-mix(in oklab, var(--tn-600) 13%, transparent);
+  --fld-hl: color-mix(in oklab, var(--tn-600) 5%, var(--ad-sheet));
+  --ad-ink-head: var(--neutral-900);
+  --ad-ink-3: var(--neutral-500);
+}
+/* في الليل: الكحليُّ نفسُه بأدوار الليل، ولوحةُ النافذة سوداءُ كورقتها */
+html[data-theme="dark"] :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] {
+  --ad-edge-ctl: color-mix(in oklab, var(--tn-400) 70%, transparent);
+  --ad-tint: color-mix(in oklab, var(--tn-400) 16%, transparent);
+  --ad-tint-2: color-mix(in oklab, var(--tn-400) 26%, transparent);
+  --ad-veil: color-mix(in oklab, var(--tn-400) 7%, transparent);
+  --ad-veil-2: color-mix(in oklab, var(--tn-400) 13%, transparent);
+  --ad-hair: color-mix(in oklab, var(--tn-400) 22%, transparent);
+}
+html[data-theme="dark"] :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-win] { --ad-sheet: var(--ad-dlg-paper); }
+/* السطرُ بحبر العنوان (كان يأخذ `--shadow-tone` فيحمرّ النصُّ كلُّه)، ومرورُه في الليل بلون الحالة لا بالفولاذيّ، والصحُّ بلونها */
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] .asel-opt { color: var(--ad-ink-head); }
+[data-theme="dark"] :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] .asel-opt.asel-hl:not(.asel-sel) { background: var(--ad-veil-2); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] :is(.asel-ck, .asel-opt.asel-sel .asel-oic) { color: var(--tn-mark); }
+/* والحقلُ في النافذة المنغّمة والقسمِ الخطِر: حدُّه ساكنًا ومفتوحًا ومرورُه بلون الحالة، كما هما بالكحليّ في العاديّة */
+.mdl.mdl-tone-danger:not(.ad-dlg, .mdl-alert) .fld:has(> .asel), .ad-sec[data-tone="bad"] .fld:has(> .asel) { --tn-400: var(--danger-400); --tn-600: var(--danger-600); }
+.mdl.mdl-tone-warning:not(.ad-dlg, .mdl-alert) .fld:has(> .asel) { --tn-400: var(--warning-400); --tn-600: var(--warning-600); }
+.mdl.mdl-tone-success:not(.ad-dlg, .mdl-alert) .fld:has(> .asel) { --tn-400: var(--success-400); --tn-600: var(--success-600); }
+html:not([data-theme="dark"]) .fld:has(> .asel):is(.mdl.mdl-tone-danger *, .mdl.mdl-tone-warning *, .mdl.mdl-tone-success *, .ad-sec[data-tone="bad"] *) {
+  --ad-edge-ctl: var(--tn-400);
+  --ad-hair: color-mix(in oklab, var(--tn-600) 16%, transparent);
+  --ad-field-2: color-mix(in oklab, var(--tn-600) 4%, var(--ad-sheet));
+}
+html[data-theme="dark"] .fld:has(> .asel):is(.mdl.mdl-tone-danger *, .mdl.mdl-tone-warning *, .mdl.mdl-tone-success *) {
+  --ad-edge-ctl: color-mix(in oklab, var(--tn-400) 70%, transparent);
+  --ad-hair: color-mix(in oklab, var(--tn-400) 22%, transparent);
+  --ad-field-2: color-mix(in oklab, var(--tn-400) 10%, transparent);
+}
 
 /* ═══ محرّرُ الخبر على «المنضدة» (٢٠٢٦-١١-١٣) — `_ad/rooms/NewsEditorRoom.tsx` ═══ */
 /* لوحا التحرير («الكتابة» و«الإدارة») مبدّلٌ فوق العمود في العريض، وفي الضيّق مواضعُ في مبدّل الصفحة فيغيب هذا */
