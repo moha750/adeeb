@@ -245,7 +245,8 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
       seats={cur.roster.map((m): AdSeat => {
         const it: Item = { ...m, unitId: cur.unit.id, key: `${cur.unit.id}:${m.userId}` };
         return {
-          title: cur.unit.memberRoleAr,
+          // لا مسمّى على كلّ كرت: المقعدُ واحدٌ للفريق كلّه («مشرف الموارد البشرية»)، يقوله عنوانُ الصفّ وزرُّ اللوح
+          title: "",
           person: { name: m.name, src: m.avatar, gender: m.gender },
           meta: [
             { icon: <Buildings />, text: loadText(m.committees.length), tone: m.committees.length ? undefined : "warn" },
@@ -280,6 +281,8 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
         initialView={view}
         idOf={(r) => r.key}
         notice={team}
+        // **الفريقُ كروتٌ والّلجانُ سطور**: لو كانت اللجانُ كروتًا لصارت الصفحةُ شبكتين متشابهتين كما كانت، فالفرقُ بين «من» و«ماذا» يُرى
+        listOnly={cur.unit.supervises}
         table={cur.unit.supervises ? {
           head: "اللجنة",
           headSortBy: (r) => (r.kind === "seat" ? r.seat.scope : r.name),
