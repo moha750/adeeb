@@ -36,7 +36,7 @@ const AR_COMMITTEE: ArForms = ["لجنةٌ واحدة", "لجنتان", "لجا�
 /** إدارةٌ يبلغها الداخل: هي، ومقاعدُ إشرافها (إن كانت تُشرف)، وأعضاؤها — كما تبنيها الصفحةُ من `dashboard/unit/model.ts`. */
 export type UnitData = { unit: Unit; seats: Seat[]; roster: UnitMember[] };
 /** عضوٌ بإدارته: قد يكون العضوُ في إدارتين، فمعرّفُه الإدارةُ والشخصُ معًا. */
-type Item = UnitMember & { unitId: number; key: string };
+type Item = UnitMember & { unitId: number };
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 
 /** التكليفُ في الإدارة للتنفيذيّة وحدها: لا يُكلَّف أحدٌ عضوًا في الموارد ولا الضمان (جهتا رقابة، قرار محمد). والقاعدةُ تقول الحكم (`NOT_ACTABLE`). */
@@ -137,7 +137,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     return h ? { userId: h.userId, name: h.name, avatar: h.avatar, gender: h.gender } : null;
   };
   // المكلَّفُ لا يُخرَج من الإدارة، بل يُنهى تكليفُه (فيعود أصيلُه المجمَّد إن كان)
-  const openExpel = (m: Item) => (m.acting ? setEndFor(m) : open({ kind: "expel", member: m, count: m.committees.length }, m.unitId));
+  const openExpel = (m: Item) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId);
 
   // إرسالٌ واحدٌ يخدم الأفعالَ الأربعة كما في القديمة: الانتماءُ إلى `assign/removePosition`، والإشرافُ إلى `assign/revokeSupervision`
   // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
@@ -150,10 +150,6 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     };
     if (s.kind === "expel") {
       start(async () => done(await removePosition({ userId: s.member.userId, roleName: u.memberRoleName, committeeId: u.id, toCommittee })));
-      return;
-    }
-    if (s.kind === "remove") {
-      start(async () => done(await revokeSupervision({ userId: s.member.userId, committeeId: s.committee.id, unitId: u.id })));
       return;
     }
     if (!pick) return;
@@ -179,9 +175,9 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
    */
   const acts = (m: Item) =>
     m.acting ? (
-      <AdButton variant="danger" size="sm" icon={<CalendarX />} onClick={() => setEndFor(m)}>إنهاء التكليف</AdButton>
+      <AdButton variant="danger" size="sm" icon={<CalendarX />} aria-label={`إنهاء تكليف ${m.name}`} onClick={() => setEndFor(m)}>إنهاء التكليف</AdButton>
     ) : (
-      <AdButton variant="danger" size="sm" icon={<SignOut />} onClick={() => openExpel(m)}>إخراج</AdButton>
+      <AdButton variant="danger" size="sm" icon={<SignOut />} aria-label={`إخراج ${m.name} من ${cur.unit.name}`} onClick={() => openExpel(m)}>إخراج</AdButton>
     );
 
   /**
@@ -190,10 +186,13 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
    */
   const moveSeat = (p: Seat, to: string | null) => {
     open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id);
-    if (to) setPick(to === NONE ? NONE : to);
+    if (to) setPick(to);
   };
   const seatById = new Map(cur.seats.map((p) => [String(p.committeeId), p]));
   const vacant = cur.seats.filter((p) => !seatHolder(p));
+  const inTeam = new Set(cur.roster.map((m) => m.userId));
+  const outsiders = [...new Map(cur.seats.map(seatHolder).filter((h): h is Person => h !== null && !inTeam.has(h.userId))
+    .map((h) => [h.userId, h])).values()];
   const lineOf = (p: Seat, held: boolean): AdBoardItem => ({
     id: String(p.committeeId),
     title: p.scope,
@@ -210,10 +209,10 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
       sub: vacant.length ? arCount(vacant.length, AR_COMMITTEE) : undefined,
       tone: "warn",
       items: vacant.map((p) => lineOf(p, false)),
-      empty: "كل اللجان لها مشرف.",
+      empty: "كلّ اللجان لها مشرف.",
     },
     ...cur.roster.map((m): AdBoardColumn => {
-      const it: Item = { ...m, unitId: cur.unit.id, key: `${cur.unit.id}:${m.userId}` };
+      const it: Item = { ...m, unitId: cur.unit.id };
       const mine = cur.seats.filter((p) => seatHolder(p)?.userId === m.userId);
       const note = actingNote(it);
       return {
@@ -225,6 +224,20 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
         items: mine.map((p) => lineOf(p, true)),
         empty: m.gender === "female" ? "لم تُسنَد إليها لجنة بعد." : "لم تُسنَد إليه لجنة بعد.",
         act: acts(it),
+      };
+    }),
+    // مشرفٌ ليس في الفريق (إشرافٌ بقي بعد انتهاء منصبه، أو أصيلٌ مجمَّدٌ في تكليف): عمودُه بلا فعلِ إخراج،
+    // ولجانُه تُنقل أو يُسحب إشرافُها كغيرها — فلا تختفي لجنةٌ من اللوحة لأنّ صاحبَها خرج من القائمة
+    ...outsiders.map((h): AdBoardColumn => {
+      const mine = cur.seats.filter((p) => seatHolder(p)?.userId === h.userId);
+      return {
+        id: h.userId,
+        face: { name: h.name, src: h.avatar, gender: h.gender },
+        title: h.name,
+        sub: h.gender === "female" ? "ليست في الفريق" : "ليس في الفريق",
+        subTone: "warn",
+        items: mine.map((p) => lineOf(p, true)),
+        empty: "",
       };
     }),
   ];
@@ -263,7 +276,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
         ) : cur.roster.length ? (
           // التنفيذيّةُ لا لجانَ تحت إشرافها (ذراعُ الرئيس التنفيذيّ لا رقيبٌ على اللجان): فريقُها وحده
           <AdTeam label={`فريق ${cur.unit.name}`} people={cur.roster.map((m) => {
-            const it: Item = { ...m, unitId: cur.unit.id, key: `${cur.unit.id}:${m.userId}` };
+            const it: Item = { ...m, unitId: cur.unit.id };
             return { id: m.userId, face: { name: m.name, src: m.avatar, gender: m.gender }, sub: actingNote(it) ?? undefined, act: acts(it) };
           })} />
         ) : (

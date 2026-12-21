@@ -10,7 +10,8 @@
  * لمن يعرفه لا طريقٌ وحيد (لا يُكتشف على اللمس). فالإفلاتُ لا يكتب شيئًا بنفسه: يفتح النافذةَ نفسَها ووجهتُها مختارة.
  * والقطعةُ من مادّة الهويّة: العمودُ قسمٌ (`.ad-sec`) برأسه وسطوره، والسطرُ سطرُ القسم برمزه وفعله.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
@@ -44,16 +45,19 @@ export type AdBoardColumn = {
 };
 
 function Line({ item, column }: { item: AdBoardItem; column: string }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, data: { from: column } });
+  // لا تُبسط `attributes`: تصف للقارئ الصوتيّ سحبًا بلوحة المفاتيح غيرَ موجود، والطريقُ إليه زرُّ السطر
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: item.id, data: { from: column } });
   return (
-    <li ref={setNodeRef} className="ad-board-line" data-dragging={isDragging || undefined} {...listeners} {...attributes} role="listitem" tabIndex={-1}>
+    <li ref={setNodeRef} className="ad-board-line" data-dragging={isDragging || undefined} {...listeners} role="listitem">
       <span className="ad-line-ic" aria-hidden>{item.icon}</span>
       <span className="ad-board-line-t">{item.title}</span>
       <button
         type="button"
         className="ad-btn ad-btn-soft ad-btn-sm"
-        // الزرُّ لا يبدأ سحبًا: نقرتُه نقرةٌ دائمًا
-        onPointerDown={(e) => e.stopPropagation()}
+        // الزرُّ لا يبدأ سحبًا: نقرتُه نقرةٌ دائمًا (حسّاسا dnd-kit يسمعان mousedown وtouchstart لا pointerdown)
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        aria-label={`${item.act.label} ${item.title}`}
         onClick={item.act.onClick}
       >
         {item.act.icon}{item.act.label}
@@ -90,6 +94,10 @@ function Column({ col, moving }: { col: AdBoardColumn; moving: string | null }) 
   );
 }
 
+const NOOP_SUB = () => () => {};
+// إعلاناتُ dnd-kit الإنجليزيّة صامتة: الإفلاتُ يفتح نافذةً هي التي تتكلّم
+const QUIET = { onDragStart: () => undefined, onDragOver: () => undefined, onDragEnd: () => undefined, onDragCancel: () => undefined };
+
 export function AdBoard({ label, columns, onMove }: {
   label: string;
   columns: AdBoardColumn[];
@@ -104,6 +112,8 @@ export function AdBoard({ label, columns, onMove }: {
   // معرّفٌ ثابتٌ بين الخادم والمتصفّح: بدونه يعدّ dnd-kit عدّادًا عامًّا فيختلف
   // aria-describedby بين الجهتين ويشكو React من عدم التطابق عند الترطيب.
   const dndId = useId();
+  // الشبحُ في جسم الصفحة: `.ad-room` حاويةُ استعلامٍ فتصير حاضنةً للثابت، فيُرسم الشبحُ مُزاحًا بعرض الشريط الجانبيّ
+  const mounted = useSyncExternalStore(NOOP_SUB, () => true, () => false);
   const [moving, setMoving] = useState<string | null>(null);
   const [dragged, setDragged] = useState<AdBoardItem | null>(null);
   const start = (e: DragStartEvent) => {
@@ -117,18 +127,18 @@ export function AdBoard({ label, columns, onMove }: {
     if (e.over && String(e.over.id) !== from) onMove(String(e.active.id), String(e.over.id));
   };
   return (
-    <DndContext id={dndId} sensors={sensors} onDragStart={start} onDragEnd={end} onDragCancel={() => { setMoving(null); setDragged(null); }}>
+    <DndContext id={dndId} sensors={sensors} accessibility={{ announcements: QUIET, screenReaderInstructions: { draggable: "" } }} onDragStart={start} onDragEnd={end} onDragCancel={() => { setMoving(null); setDragged(null); }}>
       <div className="ad-board" role="group" aria-label={label} data-n={Math.min(columns.length, 5)}>
         {columns.map((c) => <Column key={c.id} col={c} moving={moving} />)}
       </div>
-      <DragOverlay dropAnimation={null}>
+      {mounted ? createPortal(<DragOverlay dropAnimation={null}>
         {dragged ? (
           <div className="ad-board-line ad-board-ghost">
             <span className="ad-line-ic" aria-hidden>{dragged.icon}</span>
             <span className="ad-board-line-t">{dragged.title}</span>
           </div>
         ) : null}
-      </DragOverlay>
+      </DragOverlay>, document.body) : null}
     </DndContext>
   );
 }

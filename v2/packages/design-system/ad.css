@@ -7472,7 +7472,7 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .ad-board-col[data-over] { box-shadow: var(--ad-rest), 0 0 0 2px var(--ad-ring); }
 .ad-board-head { align-items: center; }
 .ad-board-head .av { flex: none; }
-.ad-board-head .ad-sec-t p[data-tone="warn"] { color: var(--ad-warn-ink); font-weight: var(--ad-w-bold); }
+.ad-board-head .ad-sec-t p[data-tone="warn"] { color: var(--ad-warn); font-weight: var(--ad-w-bold); }
 .ad-board-col:has(> .ad-board-lines) > .ad-sec-head { border-block-end: 1px solid var(--ad-rule); }
 .ad-board-col[data-stamp="warn"]:has(> .ad-board-lines) > .ad-sec-head { border-block-end-color: var(--ad-warn-edge); }
 .ad-board-lines { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -7483,6 +7483,9 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   padding: var(--space-3) var(--space-4);
   cursor: grab;
   touch-action: manipulation;
+  /* الضغطةُ المطوّلة على اللمس تبدأ السحب، فلا تحديدَ نصٍّ ولا قائمةَ iOS معها */
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: background var(--ad-dur-press) var(--ad-ease-out), opacity var(--ad-dur-press) var(--ad-ease-out);
 }
 .ad-board-line + .ad-board-line { border-block-start: 1px solid var(--ad-rule); }

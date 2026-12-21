@@ -12,14 +12,13 @@ type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 /**
  * حالة المحرّر — **فعلان تنظيميّان واثنان تشغيليّان**، وهذا هو انقسامُ الشاشة نفسه ظاهرًا:
  *   `recruit` ← ضمُّ عضوٍ إلى الإدارة (انتماء)      · `expel`  ← إخراجه منها
- *   `seat`    ← اللجنة معلومة ويُختار المشرف       · `remove` ← سحب إشرافٍ قائم، والتأكيد وحده.
+ *   `seat`    ← اللجنة معلومة ويُختار المشرف       ؛ وسحبُ الإشراف «بلا مشرف» في نافذة المقعد نفسها.
  * وسحبُ آخر لجنةٍ لم يعد يُخرج أحدًا من إدارته — لذلك سقط تحذيرُ «آخر لجنة».
  */
 export type SupState =
   | { kind: "recruit" }
   | { kind: "expel"; member: Person; count: number }
-  | { kind: "seat"; committee: Target; holder: Person | null }
-  | { kind: "remove"; member: Person; committee: Target };
+  | { kind: "seat"; committee: Target; holder: Person | null };
 
 /**
  * **نوافذُ الإدارات على قالب النافذة** (محمد ٢٠٢٦-١٢-٠٧: «هل النافذة مطابقة للهويّة؟ أنا أشكّ»). كان إطارُها من الهويّة وجسمُها قديمًا:
@@ -53,7 +52,7 @@ export function SupervisionModal({
 }) {
   // «بلا مشرف» خيارٌ في نافذة المقعد المشغول: سحبٌ للإشراف (لوحةُ التوزيع، ٢٠٢٦-١٢-٢١)
   const toNone = state?.kind === "seat" && state.holder !== null && pick === NONE;
-  const isDanger = state?.kind === "remove" || state?.kind === "expel" || toNone;
+  const isDanger = state?.kind === "expel" || toNone;
   const isReplace = state?.kind === "seat" && state.holder !== null && !toNone;
   const tone = isDanger ? "danger" : isReplace ? "warning" : undefined;
 
@@ -68,12 +67,12 @@ export function SupervisionModal({
   const title = !state ? ""
     : state.kind === "recruit" ? `تعيين ${unit.memberRoleAr}`
       : state.kind === "expel" ? `إخراج من ${unit.name}`
-        : state.kind === "remove" ? `سحب الإشراف على ${state.committee.name}`
+        : toNone ? `سحب الإشراف على ${state.committee.name}`
           : state.holder ? `نقل ${state.committee.name}` : `إسناد ${state.committee.name}`;
   // سطرُ اللوح: من يُفعل به، أو الوحدةُ حين لا أحد بعد
   const line = !state ? undefined
-    : state.kind === "expel" || state.kind === "remove" ? state.member.name
-      : state.kind === "seat" && state.holder ? `${state.holder.gender === "female" ? "المشرفة الحالية" : "المشرف الحاليّ"} ${state.holder.name}`
+    : state.kind === "expel" ? state.member.name
+      : state.kind === "seat" && state.holder ? `${state.holder.gender === "female" ? "المشرفة الحاليّة" : "المشرف الحاليّ"} ${state.holder.name}`
         : unit.name;
 
   const optionsOf = (list: MemberOption[]): SelectOption[] =>
@@ -88,7 +87,7 @@ export function SupervisionModal({
   const picked = state?.kind === "recruit" ? candidates.find((m) => m.id === pick) ?? null : null;
   const vacates = picked?.heldRole != null && picked.heldRole !== "committee_member" ? picked.held ?? null : null;
 
-  const confirmLabel = state?.kind === "expel" ? "إخراج" : state?.kind === "remove" || toNone ? "سحب الإشراف"
+  const confirmLabel = state?.kind === "expel" ? "إخراج" : toNone ? "سحب الإشراف"
     : state?.kind === "recruit" ? "تعيين" : isReplace ? "نقل" : "إسناد";
   const canSubmit = state?.kind === "expel" ? dest.ready : isDanger ? true : pick !== "";
 
@@ -143,12 +142,6 @@ export function SupervisionModal({
         ) : (
           <Alert tone="info" title={`لا أحد في ${unit.name} بعد`}>{`عيّن «${unit.memberRoleAr}» أوّلًا، فالتوزيع لا يقع إلّا على أهل إدارتك.`}</Alert>
         )
-      ) : null}
-
-      {state?.kind === "remove" ? (
-        <Alert tone="danger" title={`${she ? "تبقى عضوة" : "يبقى عضوًا"} في ${unit.name}`}>
-          {`يُسحب ${she ? "إشرافها" : "إشرافه"} على ${state.committee.name} وحده، فالإشراف تكليف يدور، والانتماء لا يُمسّ إلّا بالإخراج.`}
-        </Alert>
       ) : null}
 
       {state?.kind === "expel" ? (
