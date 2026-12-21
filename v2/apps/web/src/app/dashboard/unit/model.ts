@@ -200,3 +200,10 @@ export function committeesLabel(n: number): string {
   if (n <= 10) return `${n} لجان`;
   return `${n} لجنة`;
 }
+
+/** العددُ بعد «على» مجرورًا: «على لجنةٍ واحدة»، «على لجنتين»، ثمّ «على 3 لجان» كما هي (كان «على لجنتان») */
+export function committeesAfterAla(n: number): string {
+  if (n === 1) return "لجنةٍ واحدة";
+  if (n === 2) return "لجنتين";
+  return committeesLabel(n);
+}

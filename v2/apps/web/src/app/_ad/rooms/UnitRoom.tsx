@@ -23,11 +23,11 @@ import type { Position as Seat } from "@/app/dashboard/members/structure/model";
 import { ActingModal, type ActingValues } from "@/app/dashboard/members/assignments/ActingModal";
 import type { MemberOption } from "@/app/dashboard/members/assignments/AssignmentModal";
 import { SupervisionModal, type SupState } from "@/app/dashboard/unit/SupervisionModal";
-import { NONE, type Target, type Unit, type UnitMember } from "@/app/dashboard/unit/model";
+import { committeesAfterAla, NONE, type Target, type Unit, type UnitMember } from "@/app/dashboard/unit/model";
 import { arCount, type ArForms } from "@/lib/arabicCount";
 import { rankFor } from "@/lib/positionLabel";
 import { AdButton, AdConfirm, AdEmpty, AdNote, AdRoom, AdSwitch, RoomPlate } from "../primitives";
-import { AdCols, AdLine, AdSection } from "../account";
+import { AdCols, AdLine, AdLineVoid, AdSection } from "../account";
 import { Face } from "@/app/structure/TreeMix";
 import { Modal } from "@adeeb/design-system";
 import { roomIconKey, useRoomCrumb } from "../crumb";
@@ -143,7 +143,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     const h = p.holders[0];
     return h ? { userId: h.userId, name: h.name, avatar: h.avatar, gender: h.gender } : null;
   };
-  // المكلَّفُ لا يُخرَج من الإدارة، بل يُنهى تكليفُه (فيعود أصيلُه المجمَّد إن كان)
+  // الإخراجُ للأصيل وحده؛ والمكلَّفُ يُنهى تكليفُه من نافذته (فيعود أصيلُه المجمَّد إن كان)
   const openExpel = (m: Item) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId);
 
   // إرسالٌ واحدٌ يخدم الأفعالَ الأربعة كما في القديمة: الانتماءُ إلى `assign/removePosition`، والإشرافُ إلى `assign/revokeSupervision`
@@ -250,10 +250,10 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
           ) : null}
 
           {people.length ? (
-            <AdSection icon={<UsersThree />} title="الفريق" sub={arCount(cur.roster.length, AR_PERSON)}>
+            <AdSection icon={<UsersThree />} title="الفريق" sub={arCount(people.length, AR_PERSON)}>
               {people.map((w) => (
                 <AdLine key={w.userId} icon={face(w)} v={w.name} sub={whoSub(w)} tone={whoWarn(w) ? "warn" : undefined} toneAt="sub"
-                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "إدارة", label: `إدارة ${w.name}`, end: true }} />
+                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "فتح", label: `فتح ${w.name}`, end: true }} />
               ))}
             </AdSection>
           ) : (
@@ -272,17 +272,19 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
                 <AdLine key={p.key} icon={<Buildings />} v={p.scope} onClick={() => moveSeat(p)}
                   act={{ icon: <ArrowsLeftRight />, text: "نقل", label: `نقل ${p.scope}` }} />
               )) : (
-                <AdLine icon={<Buildings />} v="بلا لجان" tone="muted"  />
+                <AdLineVoid icon={<Buildings />} text="بلا لجان" />
               )}
             </AdSection>
           ) : null}
           {!who.outside ? (
-            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone="bad" title={who.acting ? "التكليف" : "الخروج من الإدارة"}>
+            // إنهاءُ التكليف تحذيرٌ لا خطر (يعود الأصيل)، فقسمُه كهرمانيٌّ كنافذة تأكيده؛ والإخراجُ خطرٌ أحمر
+            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone={who.acting ? undefined : "bad"} stamp={who.acting ? "warn" : undefined}
+              title={who.acting ? "التكليف" : "الخروج من الإدارة"}>
               {who.acting ? (
-                <AdLine icon={<CalendarX />} v="إنهاء التكليف" sub={actingNote(who) ?? undefined} danger
+                <AdLine icon={<CalendarX />} v="إنهاء التكليف" sub={actingNote(who) ?? undefined}
                   onClick={() => { const w = who; setWho(null); setEndFor(w); }} act={{ icon: <CalendarX />, text: "إنهاء", label: `إنهاء تكليف ${who.name}` }} />
               ) : (
-                <AdLine icon={<SignOut />} v={`إخراج ${who.name}`} sub={seatsOf(who.userId).length ? `ويُسحب ${who.gender === "female" ? "إشرافها" : "إشرافه"} على ${arCount(seatsOf(who.userId).length, AR_COMMITTEE)}` : undefined} danger
+                <AdLine icon={<SignOut />} v={`إخراج ${who.name}`} sub={seatsOf(who.userId).length ? `ويُسحب ${who.gender === "female" ? "إشرافها" : "إشرافه"} على ${committeesAfterAla(seatsOf(who.userId).length)}` : undefined} danger
                   onClick={() => { const w = who; setWho(null); openExpel(w); }} act={{ icon: <SignOut />, text: "إخراج", label: `إخراج ${who.name}` }} />
               )}
             </AdSection>

@@ -3250,6 +3250,8 @@ html:not([data-theme="dark"]) .mdl:is(.mdl-tone-danger, .mdl-tone-warning, .mdl-
   --ad-edge-ctl: var(--neutral-500);
   --fld-accent: var(--neutral-600);
 }
+/* وفي الليل كذلك: كان إرجاعُ الحقول إلى الفولاذيّ يغلب نغمةَ الليل فتعود زرقاء في النافذة الملوّنة */
+html[data-theme="dark"] .mdl:is(.mdl-tone-danger, .mdl-tone-warning, .mdl-tone-success):not(.ad-dlg, .mdl-alert) { --fld-accent: var(--ad-ink-2); }
 html[lang] .mdl-tone-danger .fld .fld-lic { color: var(--ad-bad); }
 html[lang] .mdl-tone-danger .fld:is(:focus-within, :has(.asel-open)) .fld-lic { background: var(--ad-dlg-light), var(--ad-bad-solid); color: var(--ad-on-fill); }
 .mdl-tone-danger .ad-switch-seg[aria-pressed="true"] { background: var(--ad-dlg-light), var(--ad-bad-solid); box-shadow: inset 0 0 0 1px var(--ad-pick-hair); }

@@ -5,7 +5,7 @@ import { UserPlus } from "@phosphor-icons/react";
 import { Avatar } from "../_components/Avatar";
 import type { MemberOption } from "../members/assignments/AssignmentModal";
 import { DestinationField, destinationClause, useRemovalDestination } from "../members/structure/RemovalDestination";
-import { NONE, type UnitMember, type Target, type Unit, committeesLabel } from "./model";
+import { NONE, type UnitMember, type Target, type Unit, committeesAfterAla } from "./model";
 
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 
@@ -148,7 +148,7 @@ export function SupervisionModal({
         <>
           <DestinationField state={dest} female={she} tone="danger" />
           <Alert tone="danger" title={`${she ? "تخرج" : "يخرج"} من ${unit.name}`}>
-            {`ويُطوى ${she ? "منصبها" : "منصبه"} فيها${state.count ? `، ويُسحب معه ${she ? "إشرافها" : "إشرافه"} على ${committeesLabel(state.count)}` : ""}${destinationClause(dest, she)}. وقد يُسحب ${she ? "ترشّحها" : "ترشّحه"} الانتخابيّ إن كان قائمًا.`}
+            {`ويُطوى ${she ? "منصبها" : "منصبه"} فيها${state.count ? `، ويُسحب معه ${she ? "إشرافها" : "إشرافه"} على ${committeesAfterAla(state.count)}` : ""}${destinationClause(dest, she)}. وقد يُسحب ${she ? "ترشّحها" : "ترشّحه"} الانتخابيّ إن كان قائمًا.`}
           </Alert>
         </>
       ) : null}
