@@ -90,7 +90,7 @@ export function SupervisionModal({
   const vacates = picked?.heldRole != null && picked.heldRole !== "committee_member" ? picked.held ?? null : null;
 
   const confirmLabel = state?.kind === "expel" ? "إخراج" : state?.kind === "remove" || toNone ? "سحب الإشراف"
-    : state?.kind === "recruit" ? "تعيين" : isReplace ? "استبدال" : "إسناد";
+    : state?.kind === "recruit" ? "تعيين" : isReplace ? "نقل" : "إسناد";
   const canSubmit = state?.kind === "expel" ? dest.ready : isDanger ? true : pick !== "";
 
   return (
