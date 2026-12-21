@@ -56,7 +56,8 @@ const LOG_ROLES = new Set(["club_president", "executive_council_president", "qa_
 async function loadOrg(sb: Sb, me: string) {
   const [roles, committees, departments] = await Promise.all([
     sb.from("user_roles").select("user_id, role_name, committee_id, department_id").eq("is_active", true),
-    sb.from("committees").select("id, committee_name_ar, council_id, leader_role_name, fallback_leader_role_name, is_active"),
+    // `*` لا قائمة: `fallback_leader_role_name` يُقرأ إن كان، فيصحّ الكودُ قبل ترحيل `exec_leader_01_seat` وبعده
+    sb.from("committees").select("*"),
     sb.from("departments").select("id, name_ar, is_active"),
   ]);
   const err = roles.error ?? committees.error ?? departments.error;
