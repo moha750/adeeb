@@ -4463,9 +4463,9 @@ html:has(.asel-panel[data-side="above"]) .fld:has(.asel-open) > .fld-lbl { borde
 /* **القائمةُ بنغمة مكانها** (محمد ٢٠٢٦-١٢-٢١: «صار الحقلُ يتبع لونَ المكان، ولكن عند التمرير أزرقُ خفيف، وعند الفتح كذلك أزرق»):
    اللوحةُ تُنقل إلى body فلا ترث نغمةَ النافذة أو القسم، فتحمل نغمتَه في `data-ctx-tone` (من `AnchoredPopover`). وقاعدةُ النافذة الواحدة نفسُها:
    ما يحمل القرارَ بلون المكان — المختارُ وصحُّه، والمرورُ أخفُّ منه — وما سواه رماديٌّ محايد: حدُّ اللوحة وبحثُها. والنصُّ بحبره الداكن لأنّه ما يُقرأ. */
-:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="bad"] { --ctx-hl: var(--ad-bad-soft); --ctx-mark: var(--ad-bad); }
-:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="warn"] { --ctx-hl: var(--ad-warn-soft); --ctx-mark: var(--ad-warn); }
-:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="ok"] { --ctx-hl: var(--ad-ok-soft); --ctx-mark: var(--ad-ok); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="bad"] { --shadow-tone: var(--shadow-tone-danger); --ctx-hl: var(--ad-bad-soft); --ctx-mark: var(--ad-bad); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="warn"] { --shadow-tone: var(--shadow-tone-warning); --ctx-hl: var(--ad-warn-soft); --ctx-mark: var(--ad-warn); }
+:is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone="ok"] { --shadow-tone: var(--shadow-tone-success); --ctx-hl: var(--ad-ok-soft); --ctx-mark: var(--ad-ok); }
 html:not([data-theme="dark"]) :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] {
   --ad-hair: color-mix(in oklab, var(--neutral-700) 14%, transparent);
   --ad-veil: color-mix(in oklab, var(--neutral-700) 5%, transparent);
@@ -4474,6 +4474,7 @@ html:not([data-theme="dark"]) :is(body:has(.ash-content), body) .apop.asel-panel
   --ad-ink-head: var(--neutral-900);
   --ad-ink-3: var(--neutral-500);
 }
+/* `--shadow-tone` نغمةُ الريشة (المؤشّر يقرؤها من العنصر الذي تحته) وظلُّ اللوحة: كانت الريشةُ تزرقّ فوق الخيارات وحدها (محمد ٢٠٢٦-١٢-٢١) */
 /* السطرُ بحبر العنوان (كان يأخذ `--shadow-tone` فيحمرّ النصُّ كلُّه)، والمرورُ بنغمة المكان، والمختارُ مُنارٌ بها أخفَّ منه (قاعدةُ المرشّح) */
 html[data-theme="dark"] :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-win] { --ad-sheet: var(--ad-dlg-paper); --ad-edge-ctl: var(--neutral-500); }
 :is(body:has(.ash-content), body) .apop.asel-panel[data-ctx-tone] .asel-opt { color: var(--ad-ink-head); }
