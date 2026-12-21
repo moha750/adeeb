@@ -6491,10 +6491,12 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
   .door .door-welcome-acts { grid-template-columns: 1fr 1fr; inline-size: 100%; }
 }
 @media (min-width: 900px) {
-  .door .door-welcome { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts post" "note post"; column-gap: var(--space-10); row-gap: var(--space-6); align-items: start; }
+  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts post" "note post"; column-gap: var(--space-10); row-gap: var(--space-6); align-items: start; }
   .door .door-welcome > .door-head :is(.door-kicker, .door-sub) { display: none; } /* السطورُ تقولهما */
   .door .door-welcome-facts { display: block; align-self: center; }
-  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) - var(--space-12)), 48rem); } /* بطول الورقة كلّه بلا تمرير */
+  /* بطول الورقة كلّه بلا تمرير، **ويُبقي لعمود السطور ١٥٫٥rem على الأقلّ، فيقف كلُّ سطرٍ في سطره** (٢٠٢٦-١٢-٢١): كان البوستُ يأخذ عرضَه من الارتفاع وحده، فضاق العمودُ
+     في اللوحيّ الأفقيّ (١٠٢٤) حتى صارت كلُّ كلمةٍ سطرًا. فعرضُه الأصغرُ من ثلاثة: ما يتركه للعمود، وما يسمح به الارتفاع، وسقفُه */
+  .door .door-welcome-post { inline-size: min(calc(100cqi - var(--space-24) * 2.5 - var(--space-2) - var(--space-10)), calc((100dvh - var(--space-24) - var(--space-12)) * 9 / 16), calc(48rem * 9 / 16)); block-size: auto; align-self: center; } /* وإن قصر عن العمود توسّطه، فلا يبقى تحته فراغ */
 }
 /* المسافةُ بين الطرق تتّسع للّسان ظهر أم لم يظهر، فيبقى إيقاعُ الكتلة واحدًا (رُدّت ٣٢: فكّكت الكتلة) */
 .door .door-ways { row-gap: var(--space-6); padding-block-start: var(--space-4); }
