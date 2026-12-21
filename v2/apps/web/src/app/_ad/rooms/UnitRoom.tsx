@@ -4,8 +4,7 @@
  * غرفةُ «إدارتي» على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠٣) — السلوكُ سلوكُ `dashboard/unit/UnitView.tsx` القديم وكرتِه
  * (`UnitMemberCard.tsx`): **أعضاءُ الإدارة** بكرت الشخص (وجهُه، واسمُه، ومقعدُه شارةً، وحِملُ إشرافه رقمًا)، والضمُّ («تعيين عضو
  * إداريّ») والتكليفُ من اللوح، والإخراجُ (وللمكلَّف إنهاءُ تكليفه بدل إخراجه) من الكرت، **وتوزيعُ الإشراف** قسمًا ثانيًا بعد
- * القائمة كما كان: شبكةُ مقاعد اللجان بكرت المقعد (`PositionCard`) ونافذتِها نفسِها (`SupervisionModal`) — فالقالبُ لا يحمل
- * قائمةً ثانيةً سجلّاتُها لجانٌ لا أشخاص. والإداراتُ التي يبلغها الداخلُ مواضعُ الغرفة (كانت `UnitSwitcher`): القائدُ يبلغ إدارتَه
+ * القائمة: مقاعدُ اللجان سطورًا كسطور «تعيين المناصب» (كانت شبكةَ كرت المقعد القديم حتى ٢٠٢٦-١٢-٢١) ونافذتُها (`SupervisionModal`). والإداراتُ التي يبلغها الداخلُ مواضعُ الغرفة (كانت `UnitSwitcher`): القائدُ يبلغ إدارتَه
  * وحدها فلا مبدّل، والرئيسان يبلغان الإدارات فيختاران. **والحارسُ في القاعدة لا هنا** (`can_assign_role`): هذا إخفاءٌ لِما لا
  * يُستطاع لا حراسة.
  */
@@ -14,22 +13,20 @@ import { UNIT_ROOM } from "./unit.meta";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ModalSectionHeading, matchesSearch } from "@adeeb/design-system";
-import { Buildings, CalendarX, UserCircle, UserPlus, UserSwitch } from "@phosphor-icons/react";
+import { Buildings, CalendarBlank, CalendarX, UserCircle, UserPlus, UserSwitch } from "@phosphor-icons/react";
 import { ArrowsClockwise, SignOut, Trash } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
-import type { MenuGroup } from "@/app/dashboard/_components/DropdownMenu";
 import { ICONS } from "@/app/dashboard/_shell/icons";
 import {
   assignActing, assignPosition, assignSupervision, endActing, loadActingCandidates, removePosition, revokeSupervision, type ActingCandidate,
 } from "@/app/dashboard/members/structure/actions";
 import type { Position as Seat } from "@/app/dashboard/members/structure/model";
 import { ActingModal, type ActingValues } from "@/app/dashboard/members/assignments/ActingModal";
-import { PositionCard } from "@/app/dashboard/members/assignments/PositionCard";
 import type { MemberOption } from "@/app/dashboard/members/assignments/AssignmentModal";
 import { SupervisionModal, type SupState } from "@/app/dashboard/unit/SupervisionModal";
 import type { Target, Unit, UnitMember } from "@/app/dashboard/unit/model";
 import { arCount, type ArForms } from "@/lib/arabicCount";
-import { AdBadge, AdButton, AdCard, AdConfirm, AdEmpty, AdRoom, AdRow, RoomPlate, type AdFigure, type AdMeta } from "../primitives";
+import { AdActs, AdBadge, AdButton, AdCard, AdConfirm, AdEmpty, AdList, AdRoom, AdRow, RoomPlate, type AdFigure, type AdMeta } from "../primitives";
 import { CollectionRoom, type Position } from "../collection";
 import { roomIconKey, useRoomCrumb } from "../crumb";
 import { fmtDayFull } from "../format";
@@ -156,12 +153,6 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
     const h = seatHolder(p);
     if (h) open({ kind: "remove", member: h, committee: seatOf(p) }, u.id);
   };
-  const seatActions = (p: Seat, u: Unit): MenuGroup[] => [{
-    header: "إجراءات", items: [
-      { label: "استبدال المشرف", icon: <ArrowsClockwise />, onSelect: () => openSeat(p, u) },
-      { label: "سحب الإشراف", icon: <Trash />, danger: true, onSelect: () => openSeatRemove(p, u) },
-    ],
-  }];
 
   // المكلَّفُ لا يُخرَج من الإدارة، بل يُنهى تكليفُه (فيعود أصيلُه المجمَّد إن كان)
   const openExpel = (m: Item) => (m.acting ? setEndFor(m) : open({ kind: "expel", member: m, count: m.committees.length }, m.unitId));
@@ -272,11 +263,30 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
         after={cur.unit.supervises ? (
           <section className="asg-sec">
             <ModalSectionHeading icon={<Buildings />} title="توزيع الإشراف على اللجان" />
-            <div className="card-grid">
-              {cur.seats.map((p) => (
-                <PositionCard key={p.key} position={p} hero="scope" actions={() => seatActions(p, cur.unit)} onAssign={() => openSeat(p, cur.unit)} />
-              ))}
-            </div>
+            {/* **سطورُ «تعيين المناصب» نفسُها** (محمد ٢٠٢٦-١٢-٢١): كانت شبكةَ كرت المقعد القديم (`PositionCard`) بقائمة ⋮ تخفي الفعلين،
+                وكرتِ الفارغ ورديًّا بإطارٍ متقطّع يملأ عرضه. فصار كلُّ مقعدٍ سطرًا: وجهُ المشرف أو مكانُه المتقطّع و«فارغ»، واللجنةُ
+                عمودًا، والأفعالُ ظاهرةً («الأزرار كلّها ظاهرة»): «استبدال» و«سحب الإشراف» للمشغول، و«إسناد» للفارغ */}
+            <AdList label="توزيع الإشراف على اللجان" head="المشرف" stub={{ key: "face", label: "", icon: <UserCircle /> }}
+              columns={[{ key: "committee", label: "اللجنة", icon: <Buildings />, text: true }]}>
+              {cur.seats.map((p) => {
+                const h = seatHolder(p);
+                return (
+                  <AdRow
+                    key={p.key}
+                    face={h ? { name: h.name, src: h.avatar, gender: h.gender } : { name: "", vacant: true }}
+                    title={h?.name ?? "فارغ"}
+                    sub={h ? [] : [{ icon: <CalendarBlank />, text: "لم يُسنَد بعد", tone: "muted" }]}
+                    cells={[{ label: "اللجنة", value: p.scope, text: true }]}
+                    acts={h ? (
+                      <AdActs inRow primary={{ label: "استبدال", icon: <ArrowsClockwise />, onClick: () => openSeat(p, cur.unit) }}
+                        ops={[{ key: "rm", label: "سحب الإشراف", icon: <Trash />, danger: true, onClick: () => openSeatRemove(p, cur.unit) }]} />
+                    ) : (
+                      <AdActs inRow primary={{ label: "إسناد", icon: <UserPlus />, onClick: () => openSeat(p, cur.unit) }} ops={[]} />
+                    )}
+                  />
+                );
+              })}
+            </AdList>
           </section>
         ) : undefined}
       />

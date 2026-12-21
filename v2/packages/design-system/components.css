@@ -3952,55 +3952,6 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
 }
 
 /* ============================================================
-   كرت المنصب (.pcard) — منصبٌ قياديّ في تبويب «تعيين المناصب».
-   المنصب هو البطل (اسمٌ + نطاق)، تحته شارةُ المجلس والعضويّة مدموجةً،
-   ثمّ شريطُ شاغلٍ (أفتار + اسم + قائمة ⋯) أو نداءُ «شاغر» متقطّع يفتح الإسناد.
-   يبني على أساس `.acard` (السطح/الحدّ/الظلّ/الزاوية/النغمة — مصدرٌ واحد لا يُعاد حفره)،
-   والنغمةُ تقول الحالة: brand = مشغول (هادئ فولاذيّ) · danger = شاغر (يطلب الإسناد).
-   أجزاؤه تقرأ رموز النغمة (--card-t/--card-tx) كأجزاء كرت الشخص، لا تحفر لونًا لكلّ حالة (ق٤ §٩١). */
-.pcard { padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; }
-.pcard-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pcard-role { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--color-primary); line-height: 1.3; }
-.pcard-scope { font-size: 12.5px; font-weight: 600; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcard-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-/* غلافُ الشاغلين يُدفَع لقاع الكرت (margin-top:auto) فتتراصّ الأشرطة عبر الصفّ رغم تفاوت الشارات.
-   والدفعُ عليه لا على الشريط: منصبٌ متعدّدُ الشاغلين له أشرطةٌ عدّة، ولو حمل كلٌّ منها
-   `margin-top:auto` لاقتسمت الفراغَ بينها وتباعدت. */
-.pcard-holders { margin-top: auto; display: flex; flex-direction: column; }
-.pcard-holder { padding-top: 11px; border-top: 1px solid color-mix(in oklab, var(--steel-500) 12%, transparent); display: flex; align-items: center; gap: 9px; }
-.pcard-holder-name { min-width: 0; font-size: 13.5px; font-weight: 700; color: var(--color-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pcard-holder .dm-trigger { margin-inline-start: auto; }
-/* في الكرت المنغَّم (danger=شاغر) الفاصل يتبع النغمة كأجزاء كرت الشخص */
-:is(.acard-tone-success, .acard-tone-warning, .acard-tone-danger) .pcard-holder { border-top-color: color-mix(in oklab, var(--card-t) 15%, transparent); }
-/* نداء الشاغر — هدفٌ متقطّع بعرض الكرت بلون نغمة danger (سطحٌ خفيف + حدٌّ متقطّع + نصٌّ مقروء) */
-.pcard-vacant {
-  margin-top: auto;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; padding: 11px 14px;
-  border-radius: var(--radius);
-  border: 1.5px dashed color-mix(in oklab, var(--card-t, var(--steel-500)) 40%, transparent);
-  background: color-mix(in oklab, var(--card-t, var(--steel-500)) 8%, transparent);
-  color: var(--card-tx, var(--steel-600));
-  font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-.pcard-vacant:hover { background: color-mix(in oklab, var(--card-t, var(--steel-500)) 15%, transparent); border-color: color-mix(in oklab, var(--card-t, var(--steel-500)) 60%, transparent); }
-.pcard-vacant svg { width: 16px; height: 16px; flex: 0 0 auto; }
-/* نداءُ الزيادة في المنصب المتعدّد: النداءُ نفسه بعد الشاغلين — والدفعُ لقاع الكرت
-   صار على غلافهم، فلا يقتسمه الاثنان (لولا هذا لانفرج الشريطُ عن النداء). */
-.pcard-holders + .pcard-vacant { margin-top: 0; }
-/* النداءان (إسناد · تكليف) في صفٍّ واحد يقتسمانه، والدفعُ لقاع الكرت على الصفّ لا على الزرّ (20261010). */
-.pcard-acts { margin-top: auto; display: flex; gap: 8px; }
-.pcard-acts > .pcard-vacant { margin-top: 0; flex: 1 1 0; min-width: 0; }
-.pcard-holders + .pcard-acts { margin-top: 0; }
-/* التكليف في شريط الشاغل: الاسمُ وتحته علامتُه («تكليفًا حتى …» · «مجمَّد حتى …») بلون نغمة الكرت. */
-.pcard-holder-id { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.pcard-holder-note { font-size: 11.5px; font-weight: 700; color: var(--card-tx, var(--steel-600)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* الأصيلُ المجمَّد غائبٌ عن مقعده: شريطُه خافت، والمقعدُ له */
-.pcard-holder.is-frozen .pcard-holder-name, .pcard-holder.is-frozen .pcard-holder-note { color: var(--color-text-muted); }
-.pcard-holder.is-frozen .av { opacity: .55; }
-
-/* ============================================================
    لوحة المقاعد (.seat-*) — تبويب «تعيين المناصب» بعد إعادة بنائه (المالك ٢٠٢٦-١٠-١٠،
    سبعُ جولاتٍ في `/ui/seats`). البنيةُ هي التخطيط: المجلسُ الإداريّ بتراتبيّته (الرئيسُ، فالتنفيذيّ،
    فقائدا الإدارتين) تصلهم خطوطُ الهيكل، ثمّ الأقسامُ كروتًا متدفّقة (ق٦) يتصدّرها المنسّق، وفي كلّ
@@ -4088,7 +4039,7 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
    كرت عضو الإدارة (.ovcard) — **الانتماء** في قسم «أعضاء الإدارة» من تبويب «إدارتي».
    (الاسم من `overseer` كما في `hrOverseer`/`qaOverseer` بالنموذج — و`.scard-*` أدناه
    مساحةُ كرت الاستبيان، لا تُزاحَم.)
-   هويّةٌ وحِملٌ خبرًا وبابُ إخراج — لا فعلَ إشرافٍ فيه: ذاك في شبكة المقاعد (`.pcard`)
+   هويّةٌ وحِملٌ خبرًا وبابُ إخراج — لا فعلَ إشرافٍ فيه: ذاك في سطور «توزيع الإشراف»
    وحدها، وهي القسم الثاني من الشاشة نفسها.
    يبني على أساس `.acard` كأخيه، ويقرأ رمزَي النغمة (--card-t/--card-tx) فلا يحفر لونًا (ق٤ §٩١). */
 .ovcard { padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; }
