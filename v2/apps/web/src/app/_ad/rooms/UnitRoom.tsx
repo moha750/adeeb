@@ -29,7 +29,7 @@ import { rankFor } from "@/lib/positionLabel";
 import { AdButton, AdConfirm, AdEmpty, AdNote, AdRoom, AdSwitch, RoomPlate } from "../primitives";
 import { AdCols, AdLine, AdLineVoid, AdSection } from "../account";
 import { Face } from "@/app/structure/TreeMix";
-import { Modal } from "@adeeb/design-system";
+import { Button, Modal } from "@adeeb/design-system";
 import { roomIconKey, useRoomCrumb } from "../crumb";
 import { fmtDayFull } from "../format";
 
@@ -47,8 +47,19 @@ type Who = Item & { outside: boolean };
 
 /** التكليفُ في الإدارة للتنفيذيّة وحدها: لا يُكلَّف أحدٌ عضوًا في الموارد ولا الضمان (جهتا رقابة، قرار محمد). والقاعدةُ تقول الحكم (`NOT_ACTABLE`). */
 const actableOf = (u: Unit) => !["hr_admin_member", "qa_admin_member"].includes(u.memberRoleName);
-/** حِملُ الإشراف كما كان تحت الاسم: «بلا لجان»، «لجنةٌ واحدة»، «لجنتان»، «3 لجان». */
-const loadText = (n: number) => (n === 0 ? "بلا لجان" : arCount(n, AR_COMMITTEE));
+/** حِملُ الإشراف جملةً (محمد ٢٠٢٦-١٢-٢١): «يشرف على لجنتين» لا «لجنتان» — فيُفهم العددُ إشرافًا لا انتماءً */
+const superviseText = (n: number, gender?: string | null) =>
+  n === 0 ? (gender === "female" ? "لا تشرف على لجنة بعد" : "لا يشرف على لجنة بعد")
+    : `${gender === "female" ? "تشرف" : "يشرف"} على ${committeesAfterAla(n)}`;
+/** لجانُ المشرف بأسمائها جملةً: «يشرف على لجنة التصوير»، «على لجنتي التصميم والتسويق»، «على لجان التصميم والتسويق والرواة» */
+const superviseNames = (names: string[], gender?: string | null) => {
+  const verb = gender === "female" ? "تشرف" : "يشرف";
+  if (names.length === 0) return gender === "female" ? "لا تشرف على لجنة بعد" : "لا يشرف على لجنة بعد";
+  const bare = names.map((n) => n.replace(/^لجنة\s+/, ""));
+  if (names.length === 1) return `${verb} على ${names[0]}`;
+  const list = `${bare.slice(0, -1).join("، ")} و${bare[bare.length - 1]}`;
+  return `${verb} على ${names.length === 2 ? "لجنتي" : "لجان"} ${list}`;
+};
 /** آخرُ يوم التكليف (`date` بلا وقت) بسنته — ظهرَه بساعة النادي، فلا ينقلب يومًا بين الخادم والمتصفّح. */
 const dayOnly = (d: string) => fmtDayFull(`${d.slice(0, 10)}T12:00:00+03:00`);
 
@@ -98,7 +109,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   // أعضاءُ الإدارة: بِركةُ التوزيع (لا يُوزَّع إلّا من ضُمّ)
   const unitMembers = useMemo<MemberOption[]>(
     // وحِملُ كلٍّ تلميحٌ بجانب اسمه («لجنتان»)، فيُختار من يتّسع
-    () => target.roster.map((s) => ({ id: s.userId, name: s.name, avatar: s.avatar, gender: s.gender, held: loadText(s.committees.length) })),
+    () => target.roster.map((s) => ({ id: s.userId, name: s.name, avatar: s.avatar, gender: s.gender, held: superviseText(s.committees.length, s.gender) })),
     [target],
   );
   // مرشّحو الضمّ = بقيّةُ النادي، مضيَّقةً بشرط المقعد (منصبٌ بعينه، أو العضويّةُ في أدِيب الآن) — بيانٌ من القاعدة لا حُكمٌ مستنسخ
@@ -150,6 +161,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
   const submit = (toCommittee?: number | null) => {
     if (!modal) return;
+    if (allSet) { toast.error("هذه معاينة، ولا يُحفظ فيها شيء."); return; }
     const { s } = modal;
     const u = target.unit;
     const done = (r: { ok: boolean; message: string }) => {
@@ -180,11 +192,19 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
    * **النقلُ نافذةُ الإسناد نفسُها**: زرُّ «إسناد» في قسم «تنتظر مشرفًا»، و«نقل» في نافذة الشخص — ومنها «بلا مشرف» سحبٌ للإشراف.
    */
   const moveSeat = (p: Seat) => { setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id); };
-  const vacant = cur.seats.filter((p) => !seatHolder(p));
-  const seatsOf = (userId: string) => cur.seats.filter((p) => seatHolder(p)?.userId === userId);
+  /**
+   * **معاينةُ «كلّ اللجان لها مشرف»** (`?preview=all-set`، جهازُ التطوير وحده، محمد ٢٠٢٦-١٢-٢١): تُسند اللجانَ الفارغة إلى الفريق
+   * بالتناوب في الذاكرة لا في القاعدة، والصفحةُ موسومة، والحفظُ موقوف. تُحذف بعد الاعتماد.
+   */
+  const allSet = process.env.NODE_ENV !== "production" && sp.get("preview") === "all-set" && cur.roster.length > 0;
+  const seats: Seat[] = allSet
+    ? cur.seats.map((p, i) => (p.holders[0] ? p : { ...p, holders: [{ ...cur.roster[i % cur.roster.length] } as unknown as Seat["holders"][number]] }))
+    : cur.seats;
+  const vacant = seats.filter((p) => !seatHolder(p));
+  const seatsOf = (userId: string) => seats.filter((p) => seatHolder(p)?.userId === userId);
   // مشرفٌ ليس في الفريق (إشرافٌ بقي بعد انتهاء منصبه، أو أصيلٌ مجمَّدٌ في تكليف): سطرُه في الفريق بلا إخراج، فلا تغيب لجنتُه
   const inTeam = new Set(cur.roster.map((m) => m.userId));
-  const outsiders = [...new Map(cur.seats.map(seatHolder).filter((h): h is Person => h !== null && !inTeam.has(h.userId))
+  const outsiders = [...new Map(seats.map(seatHolder).filter((h): h is Person => h !== null && !inTeam.has(h.userId))
     .map((h) => [h.userId, h])).values()];
   const people: Who[] = [
     ...cur.roster.map((m): Who => ({ ...m, unitId: cur.unit.id, outside: false })),
@@ -196,7 +216,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     if (w.outside) parts.push(w.gender === "female" ? "ليست في الفريق" : "ليس في الفريق");
     if (cur.unit.supervises) {
       const mine = seatsOf(w.userId);
-      parts.push(mine.length ? mine.map((p) => p.scope.replace(/^لجنة\s+/, "")).join("، ") : "بلا لجان");
+      parts.push(superviseNames(mine.map((p) => p.scope), w.gender));
     }
     const note = actingNote(w);
     if (note) parts.push(note);
@@ -216,7 +236,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const roomIcon = roomIconKey(UNIT_ROOM.navPath);
   const RoomIcon = roomIcon ? ICONS[roomIcon] : null;
   // عددُ المبدّل ما ينتظر: لجانٌ بلا مشرف (لا حجمُ الفريق، فلم يكن يُفهم). والتنفيذيّةُ لا تنتظر شيئًا فلا عدد
-  const waiting = (d: UnitData) => (d.unit.supervises ? d.seats.filter((p) => !p.holders[0]).length : 0);
+  const waiting = (d: UnitData) => (d.unit.supervises && !(allSet && d === cur) ? d.seats.filter((p) => !p.holders[0]).length : 0);
 
   return (
     <>
@@ -226,14 +246,12 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             // العنوانُ اسمُ الإدارة المعروضة — فيعرف الداخلُ أيَّها يدير بلا سطرٍ يشرح
             title={cur.unit.name}
             crumb={crumb}
-            // مسمّى المقعد من الكتالوج: «مشرف الموارد البشرية»، «عضو تنفيذي» (توحيد المسمّيات 2026-11-23)
-            action={{ label: `تعيين ${cur.unit.memberRoleAr}`, icon: <UserPlus />, onClick: recruit }}
-            extra={actableOf(cur.unit) ? { label: "تكليف", icon: <UserSwitch />, onClick: () => openActing(cur.unit) } : undefined}
           />
           {units.length > 1 ? (
             <AdSwitch label="الإدارات" positions={units.map((d) => ({ key: String(d.unit.id), label: d.unit.name, count: waiting(d) || undefined }))}
               position={String(cur.unit.id)} onPosition={choose} />
           ) : null}
+          {allSet ? <AdNote tone="info" title="معاينة: كلّ اللجان لها مشرف" >أُسندت اللجانُ الفارغة إلى الفريق هنا وحده، على جهاز التطوير، ولا يُحفظ شيء.</AdNote> : null}
         </div>
 
         <AdCols>
@@ -245,12 +263,18 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
                   act={{ icon: <UserPlus />, text: "إسناد", label: `إسناد ${p.scope}` }} />
               ))}
             </AdSection>
-          ) : cur.unit.supervises && cur.seats.length ? (
+          ) : cur.unit.supervises && seats.length ? (
             <AdNote tone="ok" icon={<Buildings />} title="كلّ اللجان لها مشرف" />
           ) : null}
 
           {people.length ? (
-            <AdSection icon={<UsersThree />} title="الفريق" sub={arCount(people.length, AR_PERSON)}>
+            // التعيينُ فعلُ الفريق فهو في رأس قسمه (محمد ٢٠٢٦-١٢-٢١)، ومسمّاه من الكتالوج («مشرف الموارد البشرية»)
+            <AdSection icon={<UsersThree />} title="الفريق" sub={arCount(people.length, AR_PERSON)} act={
+              <>
+                {actableOf(cur.unit) ? <AdButton size="sm" icon={<UserSwitch />} onClick={() => openActing(cur.unit)}>تكليف</AdButton> : null}
+                <AdButton size="sm" icon={<UserPlus />} onClick={recruit}>{`تعيين ${cur.unit.memberRoleAr}`}</AdButton>
+              </>
+            }>
               {people.map((w) => (
                 <AdLine key={w.userId} icon={face(w)} v={w.name} sub={whoSub(w)} tone={whoWarn(w) ? "warn" : undefined} toneAt="sub"
                   onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "فتح", label: `فتح ${w.name}`, end: true }} />
@@ -265,27 +289,26 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
 
       {/* نافذةُ الشخص: لجانُه بنقلها، ثمّ خروجُه في منطقة الخطر — فلا أحمرَ على الصفحة (محمد ٢٠٢٦-١٢-٢١) */}
       {who ? (
-        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={who.outside ? `${who.gender === "female" ? "ليست في" : "ليس في"} ${cur.unit.name}` : rankFor(cur.unit.memberRoleAr, who.gender)} className="ad-evd">
+        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={who.outside ? `${who.gender === "female" ? "ليست في" : "ليس في"} ${cur.unit.name}` : rankFor(cur.unit.memberRoleAr, who.gender)} className="ad-evd"
+          // الخروجُ فعلُ الذيل لا قسمٌ في الجسم (النافذةُ هي الحاوية): صندوقٌ بختمه الأحمر فعلًا بين فعلين، و«إغلاق» بجانبه.
+          // وللمكلَّف «إنهاء التكليف» تحذيرًا لا خطرًا (يعود الأصيل). ومن ليس في الفريق لا يُخرَج منه.
+          footer={
+            <>
+              {who.outside ? null : who.acting ? (
+                <Button variant="ghost-warning" size="md" onClick={() => { const w = who; setWho(null); setEndFor(w); }}><CalendarX aria-hidden />إنهاء التكليف</Button>
+              ) : (
+                <Button variant="ghost-danger" size="md" onClick={() => { const w = who; setWho(null); openExpel(w); }}><SignOut aria-hidden />إخراج من الإدارة</Button>
+              )}
+              <Button variant="ghost" size="md" onClick={() => setWho(null)}>إغلاق</Button>
+            </>
+          }>
           {cur.unit.supervises ? (
-            <AdSection icon={<Buildings />} title={who.gender === "female" ? "لجانها" : "لجانه"}>
+            <AdSection icon={<Buildings />} title={who.gender === "female" ? "تشرف على" : "يشرف على"}>
               {seatsOf(who.userId).length ? seatsOf(who.userId).map((p) => (
                 <AdLine key={p.key} icon={<Buildings />} v={p.scope} onClick={() => moveSeat(p)}
                   act={{ icon: <ArrowsLeftRight />, text: "نقل", label: `نقل ${p.scope}` }} />
               )) : (
                 <AdLineVoid icon={<Buildings />} text="بلا لجان" />
-              )}
-            </AdSection>
-          ) : null}
-          {!who.outside ? (
-            // إنهاءُ التكليف تحذيرٌ لا خطر (يعود الأصيل)، فقسمُه كهرمانيٌّ كنافذة تأكيده؛ والإخراجُ خطرٌ أحمر
-            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone={who.acting ? undefined : "bad"} stamp={who.acting ? "warn" : undefined}
-              title={who.acting ? "التكليف" : "الخروج من الإدارة"}>
-              {who.acting ? (
-                <AdLine icon={<CalendarX />} v="إنهاء التكليف" sub={actingNote(who) ?? undefined}
-                  onClick={() => { const w = who; setWho(null); setEndFor(w); }} act={{ icon: <CalendarX />, text: "إنهاء", label: `إنهاء تكليف ${who.name}` }} />
-              ) : (
-                <AdLine icon={<SignOut />} v={`إخراج ${who.name}`} sub={seatsOf(who.userId).length ? `ويُسحب ${who.gender === "female" ? "إشرافها" : "إشرافه"} على ${committeesAfterAla(seatsOf(who.userId).length)}` : undefined} danger
-                  onClick={() => { const w = who; setWho(null); openExpel(w); }} act={{ icon: <SignOut />, text: "إخراج", label: `إخراج ${who.name}` }} />
               )}
             </AdSection>
           ) : null}
