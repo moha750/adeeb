@@ -2,18 +2,18 @@
 
 /**
  * غرفةُ «إدارتي» (للقائد) و«الإدارات» (للرئيسين، بمبدّلٍ بينها): صفحةٌ واحدة يتغيّر اسمُها بمن يدخلها.
- * أُعيد بناؤها من جديد (محمد ٢٠٢٦-١٢-٢١) لأنّ القائد الذي يدخلها أوّلَ مرّة لم يكن يعرف أين يعمل: كروتٌ للفريق
- * ثمّ جدولٌ للإشراف، يصفان العلاقةَ نفسَها من جهتين. فصارت **لوحةَ توزيع** (`AdBoard`): عمودٌ لكلّ عضوٍ في الفريق
- * تحته لجانُه، وأوّلُها عمودُ «بلا مشرف» بما ينقص. فالتوزيعُ نقلُ لجنةٍ بين عمودين، سحبًا أو بزرّ «نقل»/«إسناد»،
- * وكلاهما يفتح النافذةَ نفسها للتأكيد. والتنفيذيّةُ لا لجانَ تحت إشرافها، فتُعرض فريقًا (`AdTeam`).
+ * أُعيد بناؤها من القطع المعتمدة وحدها (محمد ٢٠٢٦-١٢-٢١): **المهمّةُ أوّلًا** قسمٌ مختومٌ بالكهرمانيّ («5 لجان تنتظر مشرفًا»)
+ * وفي كلّ سطرٍ «إسناد»، ثمّ **الفريقُ** سطورًا: الوجه، والاسم، وتحته لجانُه بأسمائها. والنقلُ والإخراجُ وإنهاءُ التكليف في
+ * **نافذة الشخص**، فلا أحمرَ على الصفحة. وعددُ المبدّل ما ينتظر لا حجمُ الفريق. (جُرّبت قبلها لوحةُ أعمدةٍ بالسحب فرُفضت:
+ * قطعةٌ ليست في الهويّة أُضيفت بلا عرض، وأعمدتُها مختلفةُ الطول، وفيها ثلاثةُ ألوانٍ مشبعة.)
  * **والحارسُ في القاعدة لا هنا** (`can_assign_role`): هذا إخفاءٌ لِما لا يُستطاع لا حراسة.
  */
 import type { RoomView } from "../view";
 import { UNIT_ROOM } from "./unit.meta";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowsLeftRight, Buildings, CalendarX, UserPlus, UserSwitch } from "@phosphor-icons/react";
-import { SignOut } from "@/app/_components/glyphs";
+import { ArrowsLeftRight, Buildings, CalendarX, UserPlus, UserSwitch, UsersThree } from "@phosphor-icons/react";
+import { CaretLeft, SignOut } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { ICONS } from "@/app/dashboard/_shell/icons";
 import {
@@ -25,12 +25,15 @@ import type { MemberOption } from "@/app/dashboard/members/assignments/Assignmen
 import { SupervisionModal, type SupState } from "@/app/dashboard/unit/SupervisionModal";
 import { NONE, type Target, type Unit, type UnitMember } from "@/app/dashboard/unit/model";
 import { arCount, type ArForms } from "@/lib/arabicCount";
-import { AdButton, AdConfirm, AdEmpty, AdRoom, AdSwitch, RoomPlate } from "../primitives";
-import { AdBoard, AdTeam, type AdBoardColumn, type AdBoardItem } from "../board";
+import { AdButton, AdConfirm, AdEmpty, AdNote, AdRoom, AdSwitch, RoomPlate } from "../primitives";
+import { AdCols, AdLine, AdSection } from "../account";
+import { Face } from "@/app/structure/TreeMix";
+import { Modal } from "@adeeb/design-system";
 import { roomIconKey, useRoomCrumb } from "../crumb";
 import { fmtDayFull } from "../format";
 
 const AR_COMMITTEE: ArForms = ["لجنةٌ واحدة", "لجنتان", "لجان", "لجنةً"];
+const AR_PERSON: ArForms = ["شخصٌ واحد", "شخصان", "أشخاص", "شخصًا"];
 
 
 /** إدارةٌ يبلغها الداخل: هي، ومقاعدُ إشرافها (إن كانت تُشرف)، وأعضاؤها — كما تبنيها الصفحةُ من `dashboard/unit/model.ts`. */
@@ -38,6 +41,8 @@ export type UnitData = { unit: Unit; seats: Seat[]; roster: UnitMember[] };
 /** عضوٌ بإدارته: قد يكون العضوُ في إدارتين، فمعرّفُه الإدارةُ والشخصُ معًا. */
 type Item = UnitMember & { unitId: number };
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
+/** من تُفتح نافذتُه: عضوٌ في الفريق، أو مشرفٌ بقي إشرافُه وهو خارجه (`outside`، بلا إخراج) */
+type Who = Item & { outside: boolean };
 
 /** التكليفُ في الإدارة للتنفيذيّة وحدها: لا يُكلَّف أحدٌ عضوًا في الموارد ولا الضمان (جهتا رقابة، قرار محمد). والقاعدةُ تقول الحكم (`NOT_ACTABLE`). */
 const actableOf = (u: Unit) => !["hr_admin_member", "qa_admin_member"].includes(u.memberRoleName);
@@ -71,6 +76,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const [actingPool, setActingPool] = useState<ActingCandidate[] | null>(null);
   const actingAsk = useRef(0);
   const [endFor, setEndFor] = useState<Item | null>(null);
+  const [who, setWho] = useState<Who | null>(null);
 
   /**
    * **الإدارةُ المعروضة موضعُ القالب المختار** — والقالبُ يكتبه في الرابط (`?pos=`، ويحذفه للموضع الأوّل)، فتقرؤه الغرفةُ من هناك
@@ -170,77 +176,33 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   /** **الكرتُ والسطرُ مصدرُهما واحد**: آخرُ يوم التكليف سطرًا (كان «تكليفًا حتى …» تحت الاسم). */
   const actingNote = (m: Item) => (m.acting ? (m.acting.until ? `تكليفًا حتى ${dayOnly(m.acting.until)}` : "تكليفًا") : null);
   /**
-   * **فعلُ العضو الواحد**: الإخراجُ من الإدارة (بنافذته في `SupervisionModal`)، وللمكلَّف إنهاءُ تكليفه (بتأكيده). وهو هدّامٌ فيُرسم
-   * صندوقًا بختمه الأحمر كما يرسم `AdActs` الفعلَ الخطِرَ الوحيد.
+   * **النقلُ نافذةُ الإسناد نفسُها**: زرُّ «إسناد» في قسم «تنتظر مشرفًا»، و«نقل» في نافذة الشخص — ومنها «بلا مشرف» سحبٌ للإشراف.
    */
-  const acts = (m: Item) =>
-    m.acting ? (
-      <AdButton variant="danger" size="sm" icon={<CalendarX />} aria-label={`إنهاء تكليف ${m.name}`} onClick={() => setEndFor(m)}>إنهاء التكليف</AdButton>
-    ) : (
-      <AdButton variant="danger" size="sm" icon={<SignOut />} aria-label={`إخراج ${m.name} من ${cur.unit.name}`} onClick={() => openExpel(m)}>إخراج</AdButton>
-    );
-
-  /**
-   * **النقلُ نافذةُ الإسناد نفسُها ووجهتُها مختارة**: زرُّ السطر يفتحها فارغةً، والإفلاتُ على عمودٍ يفتحها وقد اختير صاحبُه — أو «بلا مشرف»
-   * إن أُفلت عليه، فيصير سحبًا للإشراف. فالسحبُ لا يكتب شيئًا بنفسه.
-   */
-  const moveSeat = (p: Seat, to: string | null) => {
-    open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id);
-    if (to) setPick(to);
-  };
-  const seatById = new Map(cur.seats.map((p) => [String(p.committeeId), p]));
+  const moveSeat = (p: Seat) => { setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id); };
   const vacant = cur.seats.filter((p) => !seatHolder(p));
+  const seatsOf = (userId: string) => cur.seats.filter((p) => seatHolder(p)?.userId === userId);
+  // مشرفٌ ليس في الفريق (إشرافٌ بقي بعد انتهاء منصبه، أو أصيلٌ مجمَّدٌ في تكليف): سطرُه في الفريق بلا إخراج، فلا تغيب لجنتُه
   const inTeam = new Set(cur.roster.map((m) => m.userId));
   const outsiders = [...new Map(cur.seats.map(seatHolder).filter((h): h is Person => h !== null && !inTeam.has(h.userId))
     .map((h) => [h.userId, h])).values()];
-  const lineOf = (p: Seat, held: boolean): AdBoardItem => ({
-    id: String(p.committeeId),
-    title: p.scope,
-    icon: <Buildings />,
-    act: held
-      ? { label: "نقل", icon: <ArrowsLeftRight />, onClick: () => moveSeat(p, null) }
-      : { label: "إسناد", icon: <UserPlus />, onClick: () => moveSeat(p, null) },
-  });
-  const columns: AdBoardColumn[] = [
-    {
-      id: NONE,
-      icon: <Buildings />,
-      title: "بلا مشرف",
-      sub: vacant.length ? arCount(vacant.length, AR_COMMITTEE) : undefined,
-      tone: "warn",
-      items: vacant.map((p) => lineOf(p, false)),
-      empty: "كلّ اللجان لها مشرف.",
-    },
-    ...cur.roster.map((m): AdBoardColumn => {
-      const it: Item = { ...m, unitId: cur.unit.id };
-      const mine = cur.seats.filter((p) => seatHolder(p)?.userId === m.userId);
-      const note = actingNote(it);
-      return {
-        id: m.userId,
-        face: { name: m.name, src: m.avatar, gender: m.gender },
-        title: m.name,
-        sub: [loadText(mine.length), note].filter(Boolean).join("، "),
-        subTone: mine.length ? undefined : "warn",
-        items: mine.map((p) => lineOf(p, true)),
-        empty: m.gender === "female" ? "لم تُسنَد إليها لجنة بعد." : "لم تُسنَد إليه لجنة بعد.",
-        act: acts(it),
-      };
-    }),
-    // مشرفٌ ليس في الفريق (إشرافٌ بقي بعد انتهاء منصبه، أو أصيلٌ مجمَّدٌ في تكليف): عمودُه بلا فعلِ إخراج،
-    // ولجانُه تُنقل أو يُسحب إشرافُها كغيرها — فلا تختفي لجنةٌ من اللوحة لأنّ صاحبَها خرج من القائمة
-    ...outsiders.map((h): AdBoardColumn => {
-      const mine = cur.seats.filter((p) => seatHolder(p)?.userId === h.userId);
-      return {
-        id: h.userId,
-        face: { name: h.name, src: h.avatar, gender: h.gender },
-        title: h.name,
-        sub: h.gender === "female" ? "ليست في الفريق" : "ليس في الفريق",
-        subTone: "warn",
-        items: mine.map((p) => lineOf(p, true)),
-        empty: "",
-      };
-    }),
+  const people: Who[] = [
+    ...cur.roster.map((m): Who => ({ ...m, unitId: cur.unit.id, outside: false })),
+    ...outsiders.map((h): Who => ({ ...h, committees: [], acting: null, unitId: cur.unit.id, outside: true })),
   ];
+  /** سطرُ الشخص تحت اسمه: لجانُه بأسمائها (الإشراف)، أو تكليفُه، أو أنّه خارج الفريق */
+  const whoSub = (w: Who) => {
+    const parts: string[] = [];
+    if (w.outside) parts.push(w.gender === "female" ? "ليست في الفريق" : "ليس في الفريق");
+    if (cur.unit.supervises) {
+      const mine = seatsOf(w.userId);
+      parts.push(mine.length ? mine.map((p) => p.scope.replace(/^لجنة\s+/, "")).join("، ") : "بلا لجان");
+    }
+    const note = actingNote(w);
+    if (note) parts.push(note);
+    return parts.join("، ");
+  };
+  const whoWarn = (w: Who) => w.outside || (cur.unit.supervises && seatsOf(w.userId).length === 0);
+  const face = (w: Person) => <Face p={{ id: w.userId, name: w.name, avatar: w.avatar, gender: w.gender, slug: null, acting: false }} size="xs" />;
 
   const crumb = useRoomCrumb(UNIT_ROOM.navPath, UNIT_ROOM.title);
   // الإدارةُ المعروضةُ في الرابط (`?pos=`) كما كانت على القالب، فيعيد الرجوعُ إليها
@@ -252,6 +214,8 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   };
   const roomIcon = roomIconKey(UNIT_ROOM.navPath);
   const RoomIcon = roomIcon ? ICONS[roomIcon] : null;
+  // عددُ المبدّل ما ينتظر: لجانٌ بلا مشرف (لا حجمُ الفريق، فلم يكن يُفهم). والتنفيذيّةُ لا تنتظر شيئًا فلا عدد
+  const waiting = (d: UnitData) => (d.unit.supervises ? d.seats.filter((p) => !p.holders[0]).length : 0);
 
   return (
     <>
@@ -265,25 +229,65 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             action={{ label: `تعيين ${cur.unit.memberRoleAr}`, icon: <UserPlus />, onClick: recruit }}
             extra={actableOf(cur.unit) ? { label: "تكليف", icon: <UserSwitch />, onClick: () => openActing(cur.unit) } : undefined}
           />
-          {/* الإداراتُ مواضعُ الغرفة لمن يبلغ أكثرَ من واحدة (الرئيسان)، وعددُ كلٍّ فريقُها */}
-          <AdSwitch label="الإدارات" positions={units.map(({ unit, roster }) => ({ key: String(unit.id), label: unit.name, count: roster.length }))}
-            position={String(cur.unit.id)} onPosition={choose} />
+          {units.length > 1 ? (
+            <AdSwitch label="الإدارات" positions={units.map((d) => ({ key: String(d.unit.id), label: d.unit.name, count: waiting(d) || undefined }))}
+              position={String(cur.unit.id)} onPosition={choose} />
+          ) : null}
         </div>
 
-        {cur.unit.supervises ? (
-          <AdBoard label={`توزيع لجان ${cur.unit.name}`} columns={columns}
-            onMove={(id, to) => { const p = seatById.get(id); if (p) moveSeat(p, to); }} />
-        ) : cur.roster.length ? (
-          // التنفيذيّةُ لا لجانَ تحت إشرافها (ذراعُ الرئيس التنفيذيّ لا رقيبٌ على اللجان): فريقُها وحده
-          <AdTeam label={`فريق ${cur.unit.name}`} people={cur.roster.map((m) => {
-            const it: Item = { ...m, unitId: cur.unit.id };
-            return { id: m.userId, face: { name: m.name, src: m.avatar, gender: m.gender }, sub: actingNote(it) ?? undefined, act: acts(it) };
-          })} />
-        ) : (
-          <AdEmpty icon={RoomIcon ? <RoomIcon /> : undefined} title="لا أحد في الإدارة بعد" desc={`ابدأ بـ«تعيين ${cur.unit.memberRoleAr}».`}
-            action={<AdButton variant="fill" icon={<UserPlus />} onClick={recruit}>{`تعيين ${cur.unit.memberRoleAr}`}</AdButton>} />
-        )}
+        <AdCols>
+          {/* المهمّةُ أوّلًا: ما ينقص الإدارةَ قسمٌ مختومٌ بالكهرمانيّ، وكلُّ لجنةٍ سطرُها وفعلُها (محمد ٢٠٢٦-١٢-٢١) */}
+          {cur.unit.supervises && vacant.length ? (
+            <AdSection icon={<Buildings />} stamp="warn" title={`${arCount(vacant.length, AR_COMMITTEE)} ${vacant.length === 2 ? "تنتظران" : "تنتظر"} مشرفًا`}>
+              {vacant.map((p) => (
+                <AdLine key={p.key} icon={<Buildings />} v={p.scope} onClick={() => moveSeat(p)}
+                  act={{ icon: <UserPlus />, text: "إسناد", label: `إسناد ${p.scope}` }} />
+              ))}
+            </AdSection>
+          ) : cur.unit.supervises && cur.seats.length ? (
+            <AdNote tone="ok" icon={<Buildings />} title="كلّ اللجان لها مشرف" />
+          ) : null}
+
+          {people.length ? (
+            <AdSection icon={<UsersThree />} title="الفريق" sub={arCount(cur.roster.length, AR_PERSON)}>
+              {people.map((w) => (
+                <AdLine key={w.userId} icon={face(w)} v={w.name} sub={whoSub(w)} tone={whoWarn(w) ? "warn" : undefined} toneAt="sub"
+                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "إدارة", label: `إدارة ${w.name}`, end: true }} />
+              ))}
+            </AdSection>
+          ) : (
+            <AdEmpty icon={RoomIcon ? <RoomIcon /> : undefined} title="لا أحد في الإدارة بعد" desc={`ابدأ بـ«تعيين ${cur.unit.memberRoleAr}».`}
+              action={<AdButton variant="fill" icon={<UserPlus />} onClick={recruit}>{`تعيين ${cur.unit.memberRoleAr}`}</AdButton>} />
+          )}
+        </AdCols>
       </AdRoom>
+
+      {/* نافذةُ الشخص: لجانُه بنقلها، ثمّ خروجُه في منطقة الخطر — فلا أحمرَ على الصفحة (محمد ٢٠٢٦-١٢-٢١) */}
+      {who ? (
+        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={whoSub(who) || cur.unit.name} className="ad-evd">
+          {cur.unit.supervises ? (
+            <AdSection icon={<Buildings />} title={who.gender === "female" ? "لجانها" : "لجانه"}>
+              {seatsOf(who.userId).length ? seatsOf(who.userId).map((p) => (
+                <AdLine key={p.key} icon={<Buildings />} v={p.scope} onClick={() => moveSeat(p)}
+                  act={{ icon: <ArrowsLeftRight />, text: "نقل", label: `نقل ${p.scope}` }} />
+              )) : (
+                <AdLine icon={<Buildings />} v="بلا لجان" tone="muted"  />
+              )}
+            </AdSection>
+          ) : null}
+          {!who.outside ? (
+            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone="bad" title={who.acting ? "التكليف" : `الخروج من ${cur.unit.name}`}>
+              {who.acting ? (
+                <AdLine icon={<CalendarX />} v="إنهاء التكليف" sub={actingNote(who) ?? undefined} danger
+                  onClick={() => { const w = who; setWho(null); setEndFor(w); }} act={{ icon: <CalendarX />, text: "إنهاء", label: `إنهاء تكليف ${who.name}` }} />
+              ) : (
+                <AdLine icon={<SignOut />} v={`إخراج من ${cur.unit.name}`} danger
+                  onClick={() => { const w = who; setWho(null); openExpel(w); }} act={{ icon: <SignOut />, text: "إخراج", label: `إخراج ${who.name}` }} />
+              )}
+            </AdSection>
+          ) : null}
+        </Modal>
+      ) : null}
 
       {/* الضمُّ والإخراجُ والإسنادُ والسحب — نافذةُ الغرفة القديمة كما هي */}
       <SupervisionModal
