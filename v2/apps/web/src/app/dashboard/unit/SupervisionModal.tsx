@@ -36,7 +36,10 @@ export function SupervisionModal({
   busy,
   onClose,
   onSubmit,
+  swap,
 }: {
+  /** فُتحت من نافذة الشخص فحلّت محلَّها: الستارُ قائمٌ بلا دخول (`Modal swap`) */
+  swap?: boolean;
   state: SupState | null;
   unit: Unit;
   /** مرشّحو الضمّ: أعضاء النادي ممّن ليسوا في الإدارة بعد. */
@@ -93,6 +96,7 @@ export function SupervisionModal({
 
   return (
     <Modal
+      swap={swap}
       open={state !== null}
       onClose={onClose}
       busy={busy}

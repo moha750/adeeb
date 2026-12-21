@@ -2886,6 +2886,8 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
 .mdl[data-state="open"] { animation: mdl-pop var(--dur) var(--ease-standard) both; }
 .mdl[data-state="closed"] { animation: mdl-pop-out var(--dur-fast) var(--ease-standard) both; }
 @media (prefers-reduced-motion: reduce) { .mdl[data-state], .mdl-scrim[data-state] { animation: none; } }
+/* نافذةٌ تحلّ محلَّ أخرى (`Modal swap`): الستارُ كان قائمًا، فلا يدخل من جديد */
+.mdl-scrim.mdl-swap[data-state="open"] { animation: none; }
 
 /* عارض الأعمال (Lightbox) — يجلس على بدائيّة Dialog: يعيد استعمال ستارة النافذة (.mdl-scrim)
    وحركتها (mdl-pop) ومركزتها، ويلبس مظهره الخاصّ «صورة أولًا». */

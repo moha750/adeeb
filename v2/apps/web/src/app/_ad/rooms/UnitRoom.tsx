@@ -83,7 +83,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const toast = useToast();
   const [busy, start] = useTransition();
   /** النافذةُ وإدارتُها: الضمُّ والإسنادُ لإدارة اللوح، والإخراجُ لإدارة العضو نفسِه. */
-  const [modal, setModal] = useState<{ s: SupState; unitId: number } | null>(null);
+  const [modal, setModal] = useState<{ s: SupState; unitId: number; swap?: boolean } | null>(null);
   const [pick, setPick] = useState("");
   const [actingFor, setActingFor] = useState<Unit | null>(null);
   const [actingPool, setActingPool] = useState<ActingCandidate[] | null>(null);
@@ -102,7 +102,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const cur = units.find((u) => String(u.unit.id) === asked) ?? units.find((u) => String(u.unit.id) === fallback) ?? units[0];
   const byId = useMemo(() => new Map(units.map((u) => [u.unit.id, u])), [units]);
 
-  const open = (s: SupState, unitId: number) => { setPick(""); setModal({ s, unitId }); };
+  const open = (s: SupState, unitId: number, swap?: boolean) => { setPick(""); setModal({ s, unitId, swap }); };
   const recruit = () => open({ kind: "recruit" }, cur.unit.id);
 
   // إدارةُ النافذة المفتوحة (وإلّا المعروضة) — منها بِركتا الضمّ والتوزيع كما في القديمة
@@ -156,7 +156,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     return h ? { userId: h.userId, name: h.name, avatar: h.avatar, gender: h.gender } : null;
   };
   // الإخراجُ للأصيل وحده؛ والمكلَّفُ يُنهى تكليفُه من نافذته (فيعود أصيلُه المجمَّد إن كان)
-  const openExpel = (m: Item) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId);
+  const openExpel = (m: Item, swap?: boolean) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId, swap);
 
   // إرسالٌ واحدٌ يخدم الأفعالَ الأربعة كما في القديمة: الانتماءُ إلى `assign/removePosition`، والإشرافُ إلى `assign/revokeSupervision`
   // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
@@ -192,12 +192,14 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   /**
    * **النقلُ نافذةُ الإسناد نفسُها**: زرُّ «إسناد» في قسم «تنتظر مشرفًا»، و«نقل» في نافذة الشخص — ومنها «بلا مشرف» سحبٌ للإشراف.
    */
-  const moveSeat = (p: Seat) => { setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id); };
+  const moveSeat = (p: Seat) => { const swap = who !== null; setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id, swap); };
   /**
    * **معاينةُ «كلّ اللجان لها مشرف»** (`?preview=all-set`، جهازُ التطوير وحده، محمد ٢٠٢٦-١٢-٢١): تُسند اللجانَ الفارغة إلى الفريق
    * بالتناوب في الذاكرة لا في القاعدة، والصفحةُ موسومة، والحفظُ موقوف. تُحذف بعد الاعتماد.
    */
   const allSet = process.env.NODE_ENV !== "production" && sp.get("preview") === "all-set" && cur.roster.length > 0;
+  /** **معاينةُ «إدارتي»** (`?preview=leader`، جهازُ التطوير وحده): ما يراه قائدُ الإدارة — إدارتُه وحدها بلا مبدّل. تُحذف بعد الاعتماد. */
+  const asLeader = process.env.NODE_ENV !== "production" && sp.get("preview") === "leader";
   const seats: Seat[] = allSet
     ? cur.seats.map((p, i) => (p.holders[0] ? p : { ...p, holders: [{ ...cur.roster[i % cur.roster.length] } as unknown as Seat["holders"][number]] }))
     : cur.seats;
@@ -248,10 +250,11 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             title={cur.unit.name}
             crumb={crumb}
           />
-          {units.length > 1 ? (
+          {units.length > 1 && !asLeader ? (
             <AdSwitch label="الإدارات" positions={units.map((d) => ({ key: String(d.unit.id), label: d.unit.name, count: waiting(d) || undefined }))}
               position={String(cur.unit.id)} onPosition={choose} />
           ) : null}
+          {asLeader ? <AdNote tone="info" title="معاينة: «إدارتي» كما يراها قائد الإدارة">إدارتُه وحدها بلا مبدّل، واسمُها في القائمة الجانبيّة «إدارتي».</AdNote> : null}
           {allSet ? <AdNote tone="info" title="معاينة: كلّ اللجان لها مشرف" >أُسندت اللجانُ الفارغة إلى الفريق هنا وحده، على جهاز التطوير، ولا يُحفظ شيء.</AdNote> : null}
         </div>
 
@@ -298,7 +301,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
               {who.outside ? null : who.acting ? (
                 <Button variant="ghost-warning" size="md" onClick={() => { const w = who; setWho(null); setEndFor(w); }}><CalendarX aria-hidden />إنهاء التكليف</Button>
               ) : (
-                <AdButton variant="danger" icon={<SignOut />} onClick={() => { const w = who; setWho(null); openExpel(w); }}>إخراج من الإدارة</AdButton>
+                <AdButton variant="danger" icon={<SignOut />} onClick={() => { const w = who; setWho(null); openExpel(w, true); }}>إخراج من الإدارة</AdButton>
               )}
               <Button variant="ghost" size="md" onClick={() => setWho(null)}>إغلاق</Button>
             </>
@@ -319,6 +322,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
       {/* الضمُّ والإخراجُ والإسنادُ والسحب — نافذةُ الغرفة القديمة كما هي */}
       <SupervisionModal
         state={modal?.s ?? null}
+        swap={modal?.swap}
         unit={target.unit}
         candidates={candidates}
         unitMembers={unitMembers}

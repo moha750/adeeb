@@ -3281,6 +3281,8 @@ html[lang] .mdl-tone-success .fld:is(:focus-within, :has(.asel-open)) .fld-lic {
 /* ولا فراغَ يفصلها: التنبيهُ فوقها يلاصقها، وآخرُها يلاصق الذيل (محمد ٢٠٢٦-١٢-٠٦) */
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-body:has(> .ad-sv-opts) { row-gap: 0; }
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-body:has(> .ad-sv-opts:last-child) { padding-block-end: 0; }
+/* وكذا سطورُ القسم الأخير في نافذة التفصيل: آخرُها يلي الذيلَ بحشوة سطره وحدها، لا بحشوة الورقة فوقها (محمد ٢٠٢٦-١٢-٢١: «فجوة بين الفوتر ولجنة التصوير») */
+.mdl.ad-evd:not(.ad-dlg, .mdl-alert) .mdl-body:has(> .ad-sec:last-child > .ad-lines:last-child) { padding-block-end: 0; }
 .mdl:not(.ad-dlg, .mdl-alert) .mdl-foot { gap: var(--space-2); padding: var(--space-4) var(--win-pad) var(--space-5); border-block-start: 1px solid var(--ad-rule); border-radius: 0; background: var(--win-paper); }
 
 /* الأزرارُ بأزرار الهويّة، والأساسيُّ أوّلًا، والفعلان بعرضٍ واحد */
