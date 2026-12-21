@@ -10,7 +10,7 @@
  * لمن يعرفه لا طريقٌ وحيد (لا يُكتشف على اللمس). فالإفلاتُ لا يكتب شيئًا بنفسه: يفتح النافذةَ نفسَها ووجهتُها مختارة.
  * والقطعةُ من مادّة الهويّة: العمودُ قسمٌ (`.ad-sec`) برأسه وسطوره، والسطرُ سطرُ القسم برمزه وفعله.
  */
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
@@ -101,6 +101,9 @@ export function AdBoard({ label, columns, onMove }: {
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
+  // معرّفٌ ثابتٌ بين الخادم والمتصفّح: بدونه يعدّ dnd-kit عدّادًا عامًّا فيختلف
+  // aria-describedby بين الجهتين ويشكو React من عدم التطابق عند الترطيب.
+  const dndId = useId();
   const [moving, setMoving] = useState<string | null>(null);
   const [dragged, setDragged] = useState<AdBoardItem | null>(null);
   const start = (e: DragStartEvent) => {
@@ -114,7 +117,7 @@ export function AdBoard({ label, columns, onMove }: {
     if (e.over && String(e.over.id) !== from) onMove(String(e.active.id), String(e.over.id));
   };
   return (
-    <DndContext sensors={sensors} onDragStart={start} onDragEnd={end} onDragCancel={() => { setMoving(null); setDragged(null); }}>
+    <DndContext id={dndId} sensors={sensors} onDragStart={start} onDragEnd={end} onDragCancel={() => { setMoving(null); setDragged(null); }}>
       <div className="ad-board" role="group" aria-label={label} data-n={Math.min(columns.length, 5)}>
         {columns.map((c) => <Column key={c.id} col={c} moving={moving} />)}
       </div>
