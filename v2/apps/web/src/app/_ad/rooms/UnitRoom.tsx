@@ -1,19 +1,19 @@
 "use client";
 
 /**
- * غرفةُ «إدارتي» على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠٣) — السلوكُ سلوكُ `dashboard/unit/UnitView.tsx` القديم وكرتِه
- * (`UnitMemberCard.tsx`): **أعضاءُ الإدارة** بكرت الشخص (وجهُه، واسمُه، ومقعدُه شارةً، وحِملُ إشرافه رقمًا)، والضمُّ («تعيين عضو
- * إداريّ») والتكليفُ من اللوح، والإخراجُ (وللمكلَّف إنهاءُ تكليفه بدل إخراجه) من الكرت، **وتوزيعُ الإشراف** قسمًا ثانيًا بعد
- * القائمة: مقاعدُ اللجان سطورًا كسطور «تعيين المناصب» (كانت شبكةَ كرت المقعد القديم حتى ٢٠٢٦-١٢-٢١) ونافذتُها (`SupervisionModal`). والإداراتُ التي يبلغها الداخلُ مواضعُ الغرفة (كانت `UnitSwitcher`): القائدُ يبلغ إدارتَه
- * وحدها فلا مبدّل، والرئيسان يبلغان الإدارات فيختاران. **والحارسُ في القاعدة لا هنا** (`can_assign_role`): هذا إخفاءٌ لِما لا
- * يُستطاع لا حراسة.
+ * غرفةُ «إدارتي» على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠٣)، وأُعيد تنظيمُها (محمد ٢٠٢٦-١٢-٢١): كانت كروتَ أعضاء الإدارة ثمّ جدولَ
+ * توزيع الإشراف تحتها، قائمتين تصفان العلاقةَ نفسَها من جهتين، والعملُ في الثانية وحدها. فصارت **قائمةً واحدةً باللجان**: كلُّ لجنةٍ
+ * بمشرفها أو «بلا مشرف بعد»، والإسنادُ والاستبدالُ والسحبُ في سطرها؛ و**الفريقُ صفٌّ فوقها** (`AdSeats`) بحِمل كلٍّ وإخراجه، والضمُّ
+ * («تعيين …») والتكليفُ من اللوح. والتنفيذيّةُ لا لجانَ تحت إشرافها، فسجلُّها أعضاؤها كما كان. والإداراتُ التي يبلغها الداخلُ مواضعُ
+ * الغرفة: القائدُ يبلغ إدارتَه وحدها فلا مبدّل، والرئيسان يبلغان الإدارات فيختاران. **والحارسُ في القاعدة لا هنا** (`can_assign_role`):
+ * هذا إخفاءٌ لِما لا يُستطاع لا حراسة.
  */
 import type { RoomView } from "../view";
 import { UNIT_ROOM } from "./unit.meta";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ModalSectionHeading, matchesSearch } from "@adeeb/design-system";
-import { Buildings, CalendarBlank, CalendarX, UserCircle, UserPlus, UserSwitch } from "@phosphor-icons/react";
+import { matchesSearch } from "@adeeb/design-system";
+import { Buildings, CalendarX, UserCircle, UserPlus, UserSwitch } from "@phosphor-icons/react";
 import { ArrowsClockwise, SignOut, Trash } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { ICONS } from "@/app/dashboard/_shell/icons";
@@ -26,7 +26,7 @@ import type { MemberOption } from "@/app/dashboard/members/assignments/Assignmen
 import { SupervisionModal, type SupState } from "@/app/dashboard/unit/SupervisionModal";
 import type { Target, Unit, UnitMember } from "@/app/dashboard/unit/model";
 import { arCount, type ArForms } from "@/lib/arabicCount";
-import { AdActs, AdBadge, AdButton, AdCard, AdConfirm, AdEmpty, AdList, AdRoom, AdRow, RoomPlate, type AdFigure, type AdMeta } from "../primitives";
+import { AdActs, AdBadge, AdButton, AdCard, AdConfirm, AdEmpty, AdRoom, AdRow, AdSeats, RoomPlate, type AdFace, type AdMeta, type AdSeat } from "../primitives";
 import { CollectionRoom, type Position } from "../collection";
 import { roomIconKey, useRoomCrumb } from "../crumb";
 import { fmtDayFull } from "../format";
@@ -38,6 +38,11 @@ const AR_COMMITTEE: ArForms = ["لجنةٌ واحدة", "لجنتان", "لجا�
 export type UnitData = { unit: Unit; seats: Seat[]; roster: UnitMember[] };
 /** عضوٌ بإدارته: قد يكون العضوُ في إدارتين، فمعرّفُه الإدارةُ والشخصُ معًا. */
 type Item = UnitMember & { unitId: number; key: string };
+/**
+ * **سجلُّ الغرفة** (محمد ٢٠٢٦-١٢-٢١: «هناك كرتٌ وجدول، ولا يُعرف أيَّهما يتعامل معه قائدُ الإدارة»): في الإدارة التي تُشرف **السجلُّ
+ * لجنةٌ** بمقعد إشرافها، والفريقُ صفٌّ فوقها. وفي التنفيذيّة (لا لجانَ تحت إشرافها) السجلُّ عضوٌ كما كان.
+ */
+type Row = { kind: "seat"; unitId: number; key: string; seat: Seat } | ({ kind: "member" } & Item);
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 
 /** التكليفُ في الإدارة للتنفيذيّة وحدها: لا يُكلَّف أحدٌ عضوًا في الموارد ولا الضمان (جهتا رقابة، قرار محمد). والقاعدةُ تقول الحكم (`NOT_ACTABLE`). */
@@ -84,14 +89,20 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
   const cur = units.find((u) => String(u.unit.id) === asked) ?? units.find((u) => String(u.unit.id) === fallback) ?? units[0];
   const byId = useMemo(() => new Map(units.map((u) => [u.unit.id, u])), [units]);
 
-  const items = useMemo<Item[]>(
-    () => units.flatMap(({ unit, roster }) => roster.map((m) => ({ ...m, unitId: unit.id, key: `${unit.id}:${m.userId}` }))),
+  // الفارغُ أوّلًا: عملُ القائد اليوميّ أن تجد كلُّ لجنةٍ مشرفَها، فما ينقص يُرى قبل ما اكتمل (والترتيبُ ثابتٌ فيما سواه)
+  const items = useMemo<Row[]>(
+    () => units.flatMap(({ unit, roster, seats }) => (unit.supervises
+      ? [...seats].sort((a, b) => Number(a.holders.length > 0) - Number(b.holders.length > 0))
+        .map((seat): Row => ({ kind: "seat", unitId: unit.id, key: `${unit.id}:c${seat.committeeId}`, seat }))
+      : roster.map((m): Row => ({ kind: "member", ...m, unitId: unit.id, key: `${unit.id}:${m.userId}` })))),
     [units],
   );
   /** **المواضعُ الإداراتُ** بأعدادها (كان عددُ أعضاء الإدارة كاردَ إحصاءٍ فوق قسمها) — وإدارةٌ واحدةٌ لا مبدّلَ لها. */
-  const positions = useMemo<Position<Item>[]>(
+  const positions = useMemo<Position<Row>[]>(
     () => units.map(({ unit }) => ({
-      key: String(unit.id), label: unit.name, match: (m: Item) => m.unitId === unit.id, empty: "لا عضو في إدارتك بعد.", canCreate: true,
+      key: String(unit.id), label: unit.name, match: (r: Row) => r.unitId === unit.id,
+      empty: unit.supervises ? "لا لجنةَ تحت إشراف إدارتك." : "لا عضو في إدارتك بعد.", canCreate: !unit.supervises,
+      noun: unit.supervises ? AR_COMMITTEE : AR_MEMBER,
     })),
     [units],
   );
@@ -183,7 +194,6 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
     start(async () => done(await assignSupervision({ userId: pick, committeeId: s.committee.id, unitId: u.id, replace: s.holder !== null })));
   };
 
-  const unitOf = (m: Item) => byId.get(m.unitId)?.unit ?? cur.unit;
   const face = (m: Item) => ({ src: m.avatar, gender: m.gender, name: m.name });
   /**
    * **لا شارةَ مقعدٍ على كلّ كرت**: المقعدُ واحدٌ للجميع («مشرف الموارد البشرية») يقوله عنوانُ الغرفة وموضعُها، فتكرارُه على كلّ
@@ -193,14 +203,8 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
   /** **الكرتُ والسطرُ مصدرُهما واحد**: آخرُ يوم التكليف سطرًا (كان «تكليفًا حتى …» تحت الاسم، و«تكليفًا» صارت في الشارة). */
   const info = (m: Item): AdMeta[] => (m.acting?.until ? [{ icon: <CalendarX />, text: `التكليف حتى ${dayOnly(m.acting.until)}` }] : []);
   /**
-   * **حِملُ الإشراف رقمُ الكرت وعمودُ السطر** — كان تحت الاسم «خبرًا لا مقبضًا» يدلّ على من ضُمّ ولم يُوزَّع بعد («بلا لجان»).
-   * ولا رقمَ في إدارةٍ لا تُشرف (التنفيذيّة).
-   */
-  const figures = (m: Item): AdFigure[] =>
-    unitOf(m).supervises ? [{ icon: <Buildings />, label: "الإشراف", value: loadText(m.committees.length) }] : [];
-  /**
-   * **فعلٌ واحدٌ في الكرت القديم ولا وجهةَ نقرٍ له**: الإخراجُ من الإدارة (بنافذته في `SupervisionModal`)، وللمكلَّف إنهاءُ تكليفه
-   * (بتأكيده). وهو هدّامٌ فلا يكون أساسيًّا: يُرسم كما يرسم `AdActs` الفعلَ الخطِرَ الوحيد — صندوقًا بختمه الأحمر — في العرضين.
+   * **فعلٌ واحدٌ لكلّ عضو**: الإخراجُ من الإدارة (بنافذته في `SupervisionModal`)، وللمكلَّف إنهاءُ تكليفه (بتأكيده). وهو هدّامٌ فلا
+   * يكون أساسيًّا: يُرسم كما يرسم `AdActs` الفعلَ الخطِرَ الوحيد — صندوقًا بختمه الأحمر.
    */
   const acts = (m: Item) =>
     m.acting ? (
@@ -209,11 +213,56 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
       <AdButton variant="danger" size="sm" icon={<SignOut />} onClick={() => openExpel(m)}>إخراج</AdButton>
     );
 
+  /**
+   * **اللجنةُ سجلٌّ: اسمُها عنوانُه، ووجهُ مشرفها كعبُه** (أو مكانُه فارغًا)، ومشرفُها سطرٌ تحت اسمها في الكرت وعمودٌ في الجدول.
+   * والأفعالُ ظاهرةٌ لا قائمةَ ⋮ («الأزرار كلّها ظاهرة»): «استبدال» و«سحب الإشراف» للمشغولة، و«إسناد» للفارغة.
+   */
+  const seatFace = (p: Seat): AdFace => {
+    const h = seatHolder(p);
+    return h ? { name: h.name, src: h.avatar, gender: h.gender } : { name: "", vacant: true };
+  };
+  const supervisor = (p: Seat): AdMeta => {
+    const h = seatHolder(p);
+    return h ? { icon: <UserCircle />, text: h.name } : { icon: <UserCircle />, text: "بلا مشرف بعد", tone: "warn" };
+  };
+  const seatActs = (p: Seat, inRow?: boolean) => {
+    const u = cur.unit;
+    return seatHolder(p) ? (
+      <AdActs inRow={inRow} primary={{ label: "استبدال", icon: <ArrowsClockwise />, onClick: () => openSeat(p, u) }}
+        ops={[{ key: "rm", label: "سحب الإشراف", icon: <Trash />, danger: true, onClick: () => openSeatRemove(p, u) }]} />
+    ) : (
+      <AdActs inRow={inRow} primary={{ label: "إسناد", icon: <UserPlus />, onClick: () => openSeat(p, u) }} ops={[]} />
+    );
+  };
+
+  /**
+   * **فريقُ الإدارة صفٌّ فوق لجانها** (صفُّ القيادة `AdSeats`، كما في «أعضاء أدِيب»): كلُّ عضوٍ كرتٌ واقفٌ بمقعده، وتحت اسمه حِملُه
+   * من اللجان («لجنتان»، «بلا لجان» تنبيهًا لمن ضُمّ ولم يُوزَّع)، وفي قاعه «إخراج». والضمُّ زرُّ اللوح.
+   */
+  const team = cur.unit.supervises ? (
+    <AdSeats
+      label={`فريق ${cur.unit.name}`}
+      seats={cur.roster.map((m): AdSeat => {
+        const it: Item = { ...m, unitId: cur.unit.id, key: `${cur.unit.id}:${m.userId}` };
+        return {
+          title: cur.unit.memberRoleAr,
+          person: { name: m.name, src: m.avatar, gender: m.gender },
+          meta: [
+            { icon: <Buildings />, text: loadText(m.committees.length), tone: m.committees.length ? undefined : "warn" },
+            ...info(it),
+          ],
+          foot: acts(it),
+        };
+      })}
+      gaps={cur.roster.length ? null : `لا أحد في الفريق بعد. ابدأ بـ«تعيين ${cur.unit.memberRoleAr}»، ثمّ أسند إليه اللجان.`}
+    />
+  ) : undefined;
+
   const create = <AdButton variant="fill" icon={<UserPlus />} onClick={recruit}>{`تعيين ${cur.unit.memberRoleAr}`}</AdButton>;
 
   return (
     <>
-      <CollectionRoom<Item>
+      <CollectionRoom<Row>
         navPath={UNIT_ROOM.navPath}
         // العنوانُ اسمُ الإدارة المعروضة — فيعرف الداخلُ أيَّها يدير بلا سطرٍ يشرح (كما كان رأسُها)
         title={cur.unit.name}
@@ -225,70 +274,41 @@ function UnitList({ units, members, initial, view }: { units: UnitData[]; member
         items={items}
         positions={positions}
         defaultPosition={fallback}
-        searchPlaceholder="ابحث بالاسم…"
-        matchSearch={(m, q) => matchesSearch(q, m.name)}
+        searchPlaceholder={cur.unit.supervises ? "ابحث باللجنة أو المشرف…" : "ابحث بالاسم…"}
+        matchSearch={(r, q) => (r.kind === "seat" ? matchesSearch(q, r.seat.scope, seatHolder(r.seat)?.name ?? "") : matchesSearch(q, r.name))}
         viewKey={UNIT_ROOM.viewKey}
         initialView={view}
-        idOf={(m) => m.key}
-        table={{
-          // الترتيبُ بالاسم وبحِمل الإشراف من رأسيهما كجداول الغرف كلّها (لم يكن للغرفة القديمة جدول)
-          head: "العضو",
-          headSortBy: (m) => m.name,
+        idOf={(r) => r.key}
+        notice={team}
+        table={cur.unit.supervises ? {
+          head: "اللجنة",
+          headSortBy: (r) => (r.kind === "seat" ? r.seat.scope : r.name),
           stub: { key: "face", label: "", icon: <UserCircle /> },
-          columns: cur.unit.supervises ? [{ key: "load", label: "الإشراف", icon: <Buildings />, sortBy: (m) => m.committees.length }] : [],
+          columns: [{ key: "sup", label: "المشرف", icon: <UserCircle />, text: true, sortBy: (r) => (r.kind === "seat" ? seatHolder(r.seat)?.name ?? "" : "") }],
+        } : {
+          head: "العضو",
+          headSortBy: (r) => (r.kind === "member" ? r.name : ""),
+          stub: { key: "face", label: "", icon: <UserCircle /> },
+          columns: [],
         }}
-        emptyAll={{
-          title: "لا عضو في إدارتك بعد",
-          desc: cur.unit.supervises
-            ? "ابدأ بتعيين عضوٍ إداريٍّ في الإدارة، ثمّ وزّع إشرافه من قسم اللجان أدناه."
-            : "ابدأ بتعيين عضوٍ إداريٍّ في الإدارة.",
-        }}
+        emptyAll={{ title: "لا عضو في إدارتك بعد", desc: "ابدأ بتعيين عضوٍ إداريٍّ في الإدارة." }}
         createAction={create}
-        renderCard={(m) => (
-          <AdCard key={m.key} seed={m.key} face={face(m)} chips={where(m)} title={m.name} meta={info(m)} figures={figures(m)} foot={acts(m)} />
-        )}
-        renderRow={(m) => (
+        renderCard={(r) => (r.kind === "seat" ? (
+          <AdCard key={r.key} seed={r.key} face={seatFace(r.seat)} title={r.seat.scope} meta={[supervisor(r.seat)]} foot={seatActs(r.seat)} />
+        ) : (
+          <AdCard key={r.key} seed={r.key} face={face(r)} chips={where(r)} title={r.name} meta={info(r)} figures={[]} foot={acts(r)} />
+        ))}
+        renderRow={(r) => (r.kind === "seat" ? (
           <AdRow
-            key={m.key}
-            face={face(m)}
-            title={m.name}
-            badge={where(m)}
-            sub={info(m)}
-            cells={figures(m).map((f) => ({ label: f.label, value: f.value }))}
-            acts={acts(m)}
+            key={r.key}
+            face={seatFace(r.seat)}
+            title={r.seat.scope}
+            cells={[{ label: "المشرف", value: supervisor(r.seat).text, text: true, tone: seatHolder(r.seat) ? undefined : "warn" }]}
+            acts={seatActs(r.seat, true)}
           />
-        )}
-        // القسمُ الثاني — الإشراف: مقعدُ الإدارة في كلّ لجنةٍ تشغيليّة، وهو **بابُ التوزيع الوحيد**، كما كان بكرت المقعد. ولا قسمَ
-        // للإدارة التنفيذيّة: ذراعُ الرئيس التنفيذيّ لا رقيبٌ على اللجان
-        after={cur.unit.supervises ? (
-          <section className="asg-sec">
-            <ModalSectionHeading icon={<Buildings />} title="توزيع الإشراف على اللجان" />
-            {/* **سطورُ «تعيين المناصب» نفسُها** (محمد ٢٠٢٦-١٢-٢١): كانت شبكةَ كرت المقعد القديم (`PositionCard`) بقائمة ⋮ تخفي الفعلين،
-                وكرتِ الفارغ ورديًّا بإطارٍ متقطّع يملأ عرضه. فصار كلُّ مقعدٍ سطرًا: وجهُ المشرف أو مكانُه المتقطّع و«فارغ»، واللجنةُ
-                عمودًا، والأفعالُ ظاهرةً («الأزرار كلّها ظاهرة»): «استبدال» و«سحب الإشراف» للمشغول، و«إسناد» للفارغ */}
-            <AdList label="توزيع الإشراف على اللجان" head="المشرف" stub={{ key: "face", label: "", icon: <UserCircle /> }}
-              columns={[{ key: "committee", label: "اللجنة", icon: <Buildings />, text: true }]}>
-              {cur.seats.map((p) => {
-                const h = seatHolder(p);
-                return (
-                  <AdRow
-                    key={p.key}
-                    face={h ? { name: h.name, src: h.avatar, gender: h.gender } : { name: "", vacant: true }}
-                    title={h?.name ?? "فارغ"}
-                    sub={h ? [] : [{ icon: <CalendarBlank />, text: "لم يُسنَد بعد", tone: "muted" }]}
-                    cells={[{ label: "اللجنة", value: p.scope, text: true }]}
-                    acts={h ? (
-                      <AdActs inRow primary={{ label: "استبدال", icon: <ArrowsClockwise />, onClick: () => openSeat(p, cur.unit) }}
-                        ops={[{ key: "rm", label: "سحب الإشراف", icon: <Trash />, danger: true, onClick: () => openSeatRemove(p, cur.unit) }]} />
-                    ) : (
-                      <AdActs inRow primary={{ label: "إسناد", icon: <UserPlus />, onClick: () => openSeat(p, cur.unit) }} ops={[]} />
-                    )}
-                  />
-                );
-              })}
-            </AdList>
-          </section>
-        ) : undefined}
+        ) : (
+          <AdRow key={r.key} face={face(r)} title={r.name} badge={where(r)} sub={info(r)} cells={[]} acts={acts(r)} />
+        ))}
       />
 
       {/* الضمُّ والإخراجُ والإسنادُ والسحب — نافذةُ الغرفة القديمة كما هي */}
