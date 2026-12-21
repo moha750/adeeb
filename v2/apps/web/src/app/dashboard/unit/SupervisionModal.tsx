@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Alert, Button, Select, type SelectOption, Modal } from "@adeeb/design-system";
 import { UserPlus } from "@phosphor-icons/react";
 import { Avatar } from "../_components/Avatar";
@@ -37,7 +38,10 @@ export function SupervisionModal({
   onClose,
   onSubmit,
   swap,
+  onReady,
 }: {
+  /** نافذةُ الإخراج جاهزةٌ للعرض (عُرفت وجهةُ الخارج): من فتحها من نافذةٍ أخرى يُغلق تلك الآن، لا قبلُ */
+  onReady?: () => void;
   /** فُتحت من نافذة الشخص فحلّت محلَّها: الستارُ قائمٌ بلا دخول (`Modal swap`) */
   swap?: boolean;
   state: SupState | null;
@@ -92,12 +96,16 @@ export function SupervisionModal({
 
   const confirmLabel = state?.kind === "expel" ? "إخراج" : toNone ? "سحب الإشراف"
     : state?.kind === "recruit" ? "تعيين" : isReplace ? "نقل" : "إسناد";
+  const expelReady = state?.kind === "expel" && dest.ready;
+  useEffect(() => { if (expelReady) onReady?.(); }, [expelReady, onReady]);
   const canSubmit = state?.kind === "expel" ? dest.ready : isDanger ? true : pick !== "";
 
   return (
     <Modal
       swap={swap}
-      open={state !== null}
+      // نافذةُ الإخراج لا تُفتح قبل أن تُعرف وجهةُ الخارج: كانت تظهر ناقصةً ثمّ يكبر جسمُها بحقل الوجهة بعد لحظة،
+      // فتبدو نافذةً ثمّ أخرى (محمد ٢٠٢٦-١٢-٢١)
+      open={state !== null && (state.kind !== "expel" || dest.ready)}
       onClose={onClose}
       busy={busy}
       size="sm"

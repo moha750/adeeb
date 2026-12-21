@@ -10,7 +10,7 @@
  */
 import type { RoomView } from "../view";
 import { UNIT_ROOM } from "./unit.meta";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowsLeftRight, Buildings, CalendarX, UserPlus, UserSwitch, UsersThree } from "@phosphor-icons/react";
 import { CaretLeft, SignOut } from "@/app/_components/glyphs";
@@ -83,13 +83,16 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const toast = useToast();
   const [busy, start] = useTransition();
   /** النافذةُ وإدارتُها: الضمُّ والإسنادُ لإدارة اللوح، والإخراجُ لإدارة العضو نفسِه. */
-  const [modal, setModal] = useState<{ s: SupState; unitId: number; swap?: boolean } | null>(null);
+  /** `back`: من فُتحت النافذةُ من نافذته — «تراجع» يعيدها إليه (محمد ٢٠٢٦-١٢-٢١: «يغلق ولا يرجعني للذي قبله») */
+  const [modal, setModal] = useState<{ s: SupState; unitId: number; back?: Who } | null>(null);
   const [pick, setPick] = useState("");
   const [actingFor, setActingFor] = useState<Unit | null>(null);
   const [actingPool, setActingPool] = useState<ActingCandidate[] | null>(null);
   const actingAsk = useRef(0);
   const [endFor, setEndFor] = useState<Item | null>(null);
   const [who, setWho] = useState<Who | null>(null);
+  /** نافذةُ الشخص عائدةً من نافذةٍ فوقها: الستارُ قائمٌ بلا دخول */
+  const [whoBack, setWhoBack] = useState(false);
 
   /**
    * **الإدارةُ المعروضة موضعُ القالب المختار** — والقالبُ يكتبه في الرابط (`?pos=`، ويحذفه للموضع الأوّل)، فتقرؤه الغرفةُ من هناك
@@ -102,7 +105,9 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const cur = units.find((u) => String(u.unit.id) === asked) ?? units.find((u) => String(u.unit.id) === fallback) ?? units[0];
   const byId = useMemo(() => new Map(units.map((u) => [u.unit.id, u])), [units]);
 
-  const open = (s: SupState, unitId: number, swap?: boolean) => { setPick(""); setModal({ s, unitId, swap }); };
+  // نافذةُ الشخص تُغلق حين تصير نافذةُ الإخراج جاهزة، فتحلّ محلَّها بلا فراغ بينهما
+  const closeWho = useCallback(() => setWho(null), []);
+  const open = (s: SupState, unitId: number, back?: Who) => { setPick(""); setModal({ s, unitId, back }); };
   const recruit = () => open({ kind: "recruit" }, cur.unit.id);
 
   // إدارةُ النافذة المفتوحة (وإلّا المعروضة) — منها بِركتا الضمّ والتوزيع كما في القديمة
@@ -156,7 +161,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
     return h ? { userId: h.userId, name: h.name, avatar: h.avatar, gender: h.gender } : null;
   };
   // الإخراجُ للأصيل وحده؛ والمكلَّفُ يُنهى تكليفُه من نافذته (فيعود أصيلُه المجمَّد إن كان)
-  const openExpel = (m: Item, swap?: boolean) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId, swap);
+  const openExpel = (m: Item, back?: Who) => open({ kind: "expel", member: m, count: m.committees.length }, m.unitId, back);
 
   // إرسالٌ واحدٌ يخدم الأفعالَ الأربعة كما في القديمة: الانتماءُ إلى `assign/removePosition`، والإشرافُ إلى `assign/revokeSupervision`
   // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
@@ -192,7 +197,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   /**
    * **النقلُ نافذةُ الإسناد نفسُها**: زرُّ «إسناد» في قسم «تنتظر مشرفًا»، و«نقل» في نافذة الشخص — ومنها «بلا مشرف» سحبٌ للإشراف.
    */
-  const moveSeat = (p: Seat) => { const swap = who !== null; setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id, swap); };
+  const moveSeat = (p: Seat) => { const back = who ?? undefined; setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id, back); };
   /**
    * **معاينةُ «كلّ اللجان لها مشرف»** (`?preview=all-set`، جهازُ التطوير وحده، محمد ٢٠٢٦-١٢-٢١): تُسند اللجانَ الفارغة إلى الفريق
    * بالتناوب في الذاكرة لا في القاعدة، والصفحةُ موسومة، والحفظُ موقوف. تُحذف بعد الاعتماد.
@@ -281,7 +286,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             }>
               {people.map((w) => (
                 <AdLine key={w.userId} icon={face(w)} v={w.name} sub={whoSub(w)} tone={whoWarn(w) ? "warn" : undefined} toneAt="sub"
-                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "تفاصيل", label: `تفاصيل ${w.name}`, end: true }} />
+                  onClick={() => { setWhoBack(false); setWho(w); }} act={{ icon: <CaretLeft />, text: "تفاصيل", label: `تفاصيل ${w.name}`, end: true }} />
               ))}
             </AdSection>
           ) : (
@@ -293,7 +298,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
 
       {/* نافذةُ الشخص: لجانُه بنقلها، ثمّ خروجُه في منطقة الخطر — فلا أحمرَ على الصفحة (محمد ٢٠٢٦-١٢-٢١) */}
       {who ? (
-        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={who.outside ? `${who.gender === "female" ? "ليست في" : "ليس في"} ${cur.unit.name}` : rankFor(cur.unit.memberRoleAr, who.gender)} className="ad-evd"
+        <Modal open swap={whoBack} onClose={() => setWho(null)} size="sm" title={who.name} description={who.outside ? `${who.gender === "female" ? "ليست في" : "ليس في"} ${cur.unit.name}` : rankFor(cur.unit.memberRoleAr, who.gender)} className="ad-evd"
           // الخروجُ فعلُ الذيل لا قسمٌ في الجسم (النافذةُ هي الحاوية): صندوقٌ بختمه الأحمر فعلًا بين فعلين، و«إغلاق» بجانبه.
           // وللمكلَّف «إنهاء التكليف» تحذيرًا لا خطرًا (يعود الأصيل). ومن ليس في الفريق لا يُخرَج منه.
           footer={
@@ -301,7 +306,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
               {who.outside ? null : who.acting ? (
                 <Button variant="ghost-warning" size="md" onClick={() => { const w = who; setWho(null); setEndFor(w); }}><CalendarX aria-hidden />إنهاء التكليف</Button>
               ) : (
-                <AdButton variant="danger" icon={<SignOut />} onClick={() => { const w = who; setWho(null); openExpel(w, true); }}>إخراج من الإدارة</AdButton>
+                <AdButton variant="danger" icon={<SignOut />} onClick={() => openExpel(who, who)}>إخراج من الإدارة</AdButton>
               )}
               <Button variant="ghost" size="md" onClick={() => setWho(null)}>إغلاق</Button>
             </>
@@ -322,14 +327,15 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
       {/* الضمُّ والإخراجُ والإسنادُ والسحب — نافذةُ الغرفة القديمة كما هي */}
       <SupervisionModal
         state={modal?.s ?? null}
-        swap={modal?.swap}
+        swap={!!modal?.back}
+        onReady={closeWho}
         unit={target.unit}
         candidates={candidates}
         unitMembers={unitMembers}
         pick={pick}
         onPick={setPick}
         busy={busy}
-        onClose={() => setModal(null)}
+        onClose={() => { const b = modal?.back; setModal(null); if (b) { setWhoBack(true); setWho(b); } }}
         onSubmit={submit}
       />
 
