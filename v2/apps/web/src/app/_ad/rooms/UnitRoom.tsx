@@ -25,6 +25,7 @@ import type { MemberOption } from "@/app/dashboard/members/assignments/Assignmen
 import { SupervisionModal, type SupState } from "@/app/dashboard/unit/SupervisionModal";
 import { NONE, type Target, type Unit, type UnitMember } from "@/app/dashboard/unit/model";
 import { arCount, type ArForms } from "@/lib/arabicCount";
+import { rankFor } from "@/lib/positionLabel";
 import { AdButton, AdConfirm, AdEmpty, AdNote, AdRoom, AdSwitch, RoomPlate } from "../primitives";
 import { AdCols, AdLine, AdSection } from "../account";
 import { Face } from "@/app/structure/TreeMix";
@@ -264,7 +265,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
 
       {/* نافذةُ الشخص: لجانُه بنقلها، ثمّ خروجُه في منطقة الخطر — فلا أحمرَ على الصفحة (محمد ٢٠٢٦-١٢-٢١) */}
       {who ? (
-        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={whoSub(who) || cur.unit.name} className="ad-evd">
+        <Modal open onClose={() => setWho(null)} size="sm" title={who.name} description={who.outside ? `${who.gender === "female" ? "ليست في" : "ليس في"} ${cur.unit.name}` : rankFor(cur.unit.memberRoleAr, who.gender)} className="ad-evd">
           {cur.unit.supervises ? (
             <AdSection icon={<Buildings />} title={who.gender === "female" ? "لجانها" : "لجانه"}>
               {seatsOf(who.userId).length ? seatsOf(who.userId).map((p) => (
@@ -276,12 +277,12 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             </AdSection>
           ) : null}
           {!who.outside ? (
-            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone="bad" title={who.acting ? "التكليف" : `الخروج من ${cur.unit.name}`}>
+            <AdSection icon={who.acting ? <CalendarX /> : <SignOut />} tone="bad" title={who.acting ? "التكليف" : "الخروج من الإدارة"}>
               {who.acting ? (
                 <AdLine icon={<CalendarX />} v="إنهاء التكليف" sub={actingNote(who) ?? undefined} danger
                   onClick={() => { const w = who; setWho(null); setEndFor(w); }} act={{ icon: <CalendarX />, text: "إنهاء", label: `إنهاء تكليف ${who.name}` }} />
               ) : (
-                <AdLine icon={<SignOut />} v={`إخراج من ${cur.unit.name}`} danger
+                <AdLine icon={<SignOut />} v={`إخراج ${who.name}`} sub={seatsOf(who.userId).length ? `ويُسحب ${who.gender === "female" ? "إشرافها" : "إشرافه"} على ${arCount(seatsOf(who.userId).length, AR_COMMITTEE)}` : undefined} danger
                   onClick={() => { const w = who; setWho(null); openExpel(w); }} act={{ icon: <SignOut />, text: "إخراج", label: `إخراج ${who.name}` }} />
               )}
             </AdSection>
