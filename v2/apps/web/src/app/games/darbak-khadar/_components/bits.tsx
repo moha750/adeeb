@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CLUB_EMAIL } from "@/lib/clubContact";
 
 /**
  * **لَبِناتُ صفحة «دربك خضر» المشتركة** — ما يحتاجه أكثرُ من تبويب: التمرةُ وعددُها، والأعداد بأرقامٍ
@@ -21,8 +22,11 @@ export const LOGIN = `/login?next=${encodeURIComponent("/games/darbak-khadar?tab
 /** واتساب النادي للتواصل والرعاية (قرارُ المالك ٢٠٢٦-٠٩-٢٥)، ورقمُه مكتوبًا كما يُقرأ. */
 export const WA_NUMBER = "0543837775";
 export const waLink = (text: string) => `https://wa.me/966543837775?text=${encodeURIComponent(text)}`;
-/** بريدُ النادي للدعم والرعاية، أكّده المالك (٢٠٢٦-٠٩-٢٥). */
-export const SUPPORT_EMAIL = "adeeb.kfu@gmail.com";
+/**
+ * بريدُ النادي للدعم والرعاية، أكّده المالك (٢٠٢٦-٠٩-٢٥). يُقرأ من مصدره الواحد (`lib/clubContact.ts`):
+ * كانت هنا نسخةٌ ثانيةٌ بالخطأ نفسِه «adeab» حتى ٢٠٢٦-١٢-٢٠، والنسختان تفترقان متى صُحّحت إحداهما.
+ */
+export const SUPPORT_EMAIL = CLUB_EMAIL;
 
 const fmt = new Intl.NumberFormat("en-US");
 export const n = (x: number) => fmt.format(x);
