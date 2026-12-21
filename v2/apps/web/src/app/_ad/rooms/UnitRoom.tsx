@@ -297,7 +297,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
               {who.outside ? null : who.acting ? (
                 <Button variant="ghost-warning" size="md" onClick={() => { const w = who; setWho(null); setEndFor(w); }}><CalendarX aria-hidden />إنهاء التكليف</Button>
               ) : (
-                <Button variant="ghost-danger" size="md" onClick={() => { const w = who; setWho(null); openExpel(w); }}><SignOut aria-hidden />إخراج من الإدارة</Button>
+                <AdButton variant="danger" icon={<SignOut />} onClick={() => { const w = who; setWho(null); openExpel(w); }}>إخراج من الإدارة</AdButton>
               )}
               <Button variant="ghost" size="md" onClick={() => setWho(null)}>إغلاق</Button>
             </>
