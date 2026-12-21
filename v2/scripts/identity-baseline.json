@@ -1,12 +1,12 @@
 {
   "measured": "2026-12-21",
   "metrics": {
-    "font-size-raw": 489,
+    "font-size-raw": 487,
     "font-size-distinct": 69,
-    "padding-raw": 397,
-    "gap-raw": 519,
-    "line-height-raw": 167,
-    "font-weight-off-scale": 140,
+    "padding-raw": 396,
+    "gap-raw": 516,
+    "line-height-raw": 166,
+    "font-weight-off-scale": 138,
     "radius-px": 52,
     "z-index-raw": 91,
     "hex-css": 203,

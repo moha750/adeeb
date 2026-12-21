@@ -4,9 +4,8 @@ import { Alert, Button, Select, type SelectOption, Modal } from "@adeeb/design-s
 import { UserPlus } from "@phosphor-icons/react";
 import { Avatar } from "../_components/Avatar";
 import type { MemberOption } from "../members/assignments/AssignmentModal";
-import { committeesLabel } from "./UnitMemberCard";
 import { DestinationField, destinationClause, useRemovalDestination } from "../members/structure/RemovalDestination";
-import { NONE, type UnitMember, type Target, type Unit } from "./model";
+import { NONE, type UnitMember, type Target, type Unit, committeesLabel } from "./model";
 
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 

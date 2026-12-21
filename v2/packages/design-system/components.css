@@ -4036,23 +4036,6 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
 .unit-ic input:focus-visible + .unit-ic-tile { box-shadow: var(--ring-strong); }
 
 /* ============================================================
-   كرت عضو الإدارة (.ovcard) — **الانتماء** في قسم «أعضاء الإدارة» من تبويب «إدارتي».
-   (الاسم من `overseer` كما في `hrOverseer`/`qaOverseer` بالنموذج — و`.scard-*` أدناه
-   مساحةُ كرت الاستبيان، لا تُزاحَم.)
-   هويّةٌ وحِملٌ خبرًا وبابُ إخراج — لا فعلَ إشرافٍ فيه: ذاك في سطور «توزيع الإشراف»
-   وحدها، وهي القسم الثاني من الشاشة نفسها.
-   يبني على أساس `.acard` كأخيه، ويقرأ رمزَي النغمة (--card-t/--card-tx) فلا يحفر لونًا (ق٤ §٩١). */
-.ovcard { padding: 16px 18px; display: flex; flex-direction: column; gap: 11px; }
-.ovcard-id { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.ovcard-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ovcard-name { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--color-primary); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ovcard-count { font-size: 12.5px; font-weight: 600; color: var(--color-text-muted); }
-/* بابُ الإخراج من الإدارة — يُدفَع إلى طرف الرأس فلا يزاحم الاسم */
-.ovcard-out { margin-inline-start: auto; flex: 0 0 auto; }
-/* (سقطت `.ovcard-coms/-com/-com-x/-add` في 20260803: انقسمت الشاشة قسمين، فصار التوزيع
-   في شبكة المقاعد وحدها، وبقي هذا الكرتُ للانتماء — هويّةٌ وحِملٌ خبرًا وبابُ إخراج.) */
-
-/* ============================================================
    كرت الاستبيان — **المنقسم** (اختاره المالك، معروضٌ في /ui/survey-card). يبني على `.acard`
    (السطح/الحدّ/الظلّ/الزاوية) ويقرأ رمزَي النغمة (--card-t/--card-tx) فيلبس نغمة الحالة ولا يحفر لونًا (ق٤ §٩١).
    بنيته عمودٌ: صفُّ (رصيفٌ منغَّم يحمل الحالة وعدد المشاركات | متنٌ فيه العنوان والوصول وسطر الحالة)

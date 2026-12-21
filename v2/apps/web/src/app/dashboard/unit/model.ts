@@ -191,3 +191,12 @@ export function buildSeats(
 
 /** عمودُ «بلا مشرف» في لوحة التوزيع، وخيارُه في نافذة المقعد: الإفلاتُ عليه أو اختيارُه سحبٌ للإشراف (٢٠٢٦-١٢-٢١) */
 export const NONE = "__none";
+
+/** «٣ لجان» لا «3 لجنة» — التمييز العربيّ يفرّق المفرد والمثنّى وجمعَي القلّة والكثرة. */
+export function committeesLabel(n: number): string {
+  if (n === 0) return "بلا لجان";
+  if (n === 1) return "لجنة واحدة";
+  if (n === 2) return "لجنتان";
+  if (n <= 10) return `${n} لجان`;
+  return `${n} لجنة`;
+}
