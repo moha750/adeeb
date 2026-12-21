@@ -7443,3 +7443,69 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   }
   .ad-crop-post { justify-self: center; block-size: 14rem; }
 }
+
+/* ═══ لوحةُ التوزيع (`AdBoard` في `_ad/board.tsx`، قطعةٌ جديدة أُعلنت لمحمد ٢٠٢٦-١٢-٢١ مع إعادة بناء «الإدارات»)
+   أعمدةٌ متجاورة بعرضٍ واحد، كلُّ عمودٍ قسمٌ (`.ad-sec`) برأسه — وجهُ صاحبه أو ختمُه — وسطورِ ما وُزِّع عليه، وفعلُه في قاعه.
+   والأعمدةُ على خطٍّ واحدٍ من أعلاها (لا تتمدّد لتتساوى: طولُ العمود هو الحِملُ نفسُه، فإخفاؤه يُخفي المعلومة).
+   وفي الضيّق عمودٌ تحت عمود، والسحبُ اختصارٌ والزرُّ في كلّ سطرٍ هو الطريق. ═══ */
+.ad-board {
+  display: grid;
+  grid-template-columns: repeat(var(--ad-board-n, 4), minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+.ad-board[data-n="1"] { --ad-board-n: 1; grid-template-columns: minmax(0, 20rem); }
+.ad-board[data-n="2"] { --ad-board-n: 2; }
+.ad-board[data-n="3"] { --ad-board-n: 3; }
+.ad-board[data-n="5"] { --ad-board-n: 5; }
+@container ad-room (max-width: 60rem) {
+  .ad-board:is([data-n="4"], [data-n="5"]) { --ad-board-n: 3; }
+}
+@container ad-room (max-width: 44rem) {
+  .ad-board:not([data-n="1"]) { --ad-board-n: 2; }
+}
+@container ad-room (max-width: 30rem) {
+  .ad-board, .ad-board[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+}
+.ad-board-col { display: flex; flex-direction: column; min-inline-size: 0; transition: box-shadow var(--ad-dur-press) var(--ad-ease-out); }
+/* العمودُ الذي يُحمَل إليه سطرٌ يضيء بحلقة التركيز: «هنا يقع» */
+.ad-board-col[data-over] { box-shadow: var(--ad-rest), 0 0 0 2px var(--ad-ring); }
+.ad-board-head { align-items: center; }
+.ad-board-head .av { flex: none; }
+.ad-board-head .ad-sec-t p[data-tone="warn"] { color: var(--ad-warn-ink); font-weight: var(--ad-w-bold); }
+.ad-board-col:has(> .ad-board-lines) > .ad-sec-head { border-block-end: 1px solid var(--ad-rule); }
+.ad-board-col[data-stamp="warn"]:has(> .ad-board-lines) > .ad-sec-head { border-block-end-color: var(--ad-warn-edge); }
+.ad-board-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.ad-board-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  cursor: grab;
+  touch-action: manipulation;
+  transition: background var(--ad-dur-press) var(--ad-ease-out), opacity var(--ad-dur-press) var(--ad-ease-out);
+}
+.ad-board-line + .ad-board-line { border-block-start: 1px solid var(--ad-rule); }
+.ad-board-line:hover { background: var(--ad-veil); }
+.ad-board-line[data-dragging] { opacity: .4; }
+.ad-board-line > .ad-btn { flex: none; }
+.ad-board-col[data-stamp="warn"] .ad-board-line .ad-line-ic { color: var(--ad-warn); }
+.ad-board-line-t {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--ad-t-body);
+  font-weight: var(--ad-w-bold);
+  line-height: var(--ad-lh-ui);
+  color: var(--ad-ink-head);
+  overflow-wrap: anywhere;
+}
+/* السطرُ المحمول فوق الصفحة: ورقةٌ بظلّ الرفع */
+.ad-board-ghost {
+  border: 1px solid var(--ad-edge);
+  border-radius: var(--ad-r-sm);
+  background: var(--ad-sheet);
+  box-shadow: var(--ad-lift);
+  cursor: grabbing;
+}
+.ad-board-empty { margin: 0; padding: var(--space-4) var(--space-5); font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--ad-ink-3); }
+.ad-board-foot { display: flex; margin-block-start: auto; padding: var(--space-3) var(--space-4); border-block-start: 1px solid var(--ad-rule); background: var(--ad-veil); }

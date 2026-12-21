@@ -6,7 +6,7 @@ import { Avatar } from "../_components/Avatar";
 import type { MemberOption } from "../members/assignments/AssignmentModal";
 import { committeesLabel } from "./UnitMemberCard";
 import { DestinationField, destinationClause, useRemovalDestination } from "../members/structure/RemovalDestination";
-import type { UnitMember, Target, Unit } from "./model";
+import { NONE, type UnitMember, type Target, type Unit } from "./model";
 
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 
@@ -52,8 +52,10 @@ export function SupervisionModal({
   /** `toCommittee`: في الإخراج وحده، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (`useRemovalDestination`) */
   onSubmit: (toCommittee?: number | null) => void;
 }) {
-  const isDanger = state?.kind === "remove" || state?.kind === "expel";
-  const isReplace = state?.kind === "seat" && state.holder !== null;
+  // «بلا مشرف» خيارٌ في نافذة المقعد المشغول: سحبٌ للإشراف (لوحةُ التوزيع، ٢٠٢٦-١٢-٢١)
+  const toNone = state?.kind === "seat" && state.holder !== null && pick === NONE;
+  const isDanger = state?.kind === "remove" || state?.kind === "expel" || toNone;
+  const isReplace = state?.kind === "seat" && state.holder !== null && !toNone;
   const tone = isDanger ? "danger" : isReplace ? "warning" : undefined;
 
   // أين يرجع من يُخرَج (محمد ٢٠٢٦-١٢-٠٧) — يُسأل عند فتح نافذة الإخراج وحدها
@@ -68,11 +70,11 @@ export function SupervisionModal({
     : state.kind === "recruit" ? `تعيين ${unit.memberRoleAr}`
       : state.kind === "expel" ? `إخراج من ${unit.name}`
         : state.kind === "remove" ? `سحب الإشراف على ${state.committee.name}`
-          : isReplace ? `استبدال المشرف على ${state.committee.name}` : `إسناد مشرف على ${state.committee.name}`;
+          : state.holder ? `نقل ${state.committee.name}` : `إسناد ${state.committee.name}`;
   // سطرُ اللوح: من يُفعل به، أو الوحدةُ حين لا أحد بعد
   const line = !state ? undefined
     : state.kind === "expel" || state.kind === "remove" ? state.member.name
-      : isReplace && state.kind === "seat" && state.holder ? `${state.holder.gender === "female" ? "المشرفة الحالية" : "المشرف الحاليّ"} ${state.holder.name}`
+      : state.kind === "seat" && state.holder ? `${state.holder.gender === "female" ? "المشرفة الحالية" : "المشرف الحاليّ"} ${state.holder.name}`
         : unit.name;
 
   const optionsOf = (list: MemberOption[]): SelectOption[] =>
@@ -87,7 +89,7 @@ export function SupervisionModal({
   const picked = state?.kind === "recruit" ? candidates.find((m) => m.id === pick) ?? null : null;
   const vacates = picked?.heldRole != null && picked.heldRole !== "committee_member" ? picked.held ?? null : null;
 
-  const confirmLabel = state?.kind === "expel" ? "إخراج" : state?.kind === "remove" ? "سحب الإشراف"
+  const confirmLabel = state?.kind === "expel" ? "إخراج" : state?.kind === "remove" || toNone ? "سحب الإشراف"
     : state?.kind === "recruit" ? "تعيين" : isReplace ? "استبدال" : "إسناد";
   const canSubmit = state?.kind === "expel" ? dest.ready : isDanger ? true : pick !== "";
 
@@ -125,8 +127,20 @@ export function SupervisionModal({
 
       {state?.kind === "seat" ? (
         unitMembers.length ? (
-          <Select label={isReplace ? "المشرف الجديد" : "المشرف"} icon={<UserPlus />} searchable tone={tone} options={optionsOf(unitMembers)}
-            value={pick} onValueChange={onPick} required />
+          <>
+            {/* الوجهات: أهلُ الإدارة إلّا المشرفَ الحاليّ، و«بلا مشرف» للمشغولة (سحبُ الإشراف) */}
+            <Select label={state.holder ? "إلى" : "المشرف"} icon={<UserPlus />} searchable tone={tone}
+              options={[
+                ...optionsOf(unitMembers.filter((m) => m.id !== state.holder?.userId)),
+                ...(state.holder ? [{ value: NONE, label: "بلا مشرف", hint: "يُسحب الإشراف" }] : []),
+              ]}
+              value={pick} onValueChange={onPick} required />
+            {toNone ? (
+              <Alert tone="danger" title={`${she ? "تبقى عضوة" : "يبقى عضوًا"} في ${unit.name}`}>
+                {`يُسحب ${she ? "إشرافها" : "إشرافه"} على ${state.committee.name} وحده، وتبقى اللجنة بلا مشرف حتى تُسند.`}
+              </Alert>
+            ) : null}
+          </>
         ) : (
           <Alert tone="info" title={`لا أحد في ${unit.name} بعد`}>{`عيّن «${unit.memberRoleAr}» أوّلًا، فالتوزيع لا يقع إلّا على أهل إدارتك.`}</Alert>
         )

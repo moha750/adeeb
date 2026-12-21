@@ -188,3 +188,6 @@ export function buildSeats(
       requiresMembership: false,
     }));
 }
+
+/** عمودُ «بلا مشرف» في لوحة التوزيع، وخيارُه في نافذة المقعد: الإفلاتُ عليه أو اختيارُه سحبٌ للإشراف (٢٠٢٦-١٢-٢١) */
+export const NONE = "__none";
