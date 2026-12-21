@@ -57,7 +57,8 @@ const superviseNames = (names: string[], gender?: string | null) => {
   if (names.length === 0) return gender === "female" ? "لا تشرف على لجنة بعد" : "لا يشرف على لجنة بعد";
   const bare = names.map((n) => n.replace(/^لجنة\s+/, ""));
   if (names.length === 1) return `${verb} على ${names[0]}`;
-  const list = `${bare.slice(0, -1).join("، ")} و${bare[bare.length - 1]}`;
+  // الواوُ بين كلّ اسمين (محمد ٢٠٢٦-١٢-٢١: الأصحّ لغويًّا)، لا الفاصلةُ ثمّ واوُ الأخير المنقولةُ من الإنجليزيّة
+  const list = bare.join(" و");
   return `${verb} على ${names.length === 2 ? "لجنتي" : "لجان"} ${list}`;
 };
 /** آخرُ يوم التكليف (`date` بلا وقت) بسنته — ظهرَه بساعة النادي، فلا ينقلب يومًا بين الخادم والمتصفّح. */
@@ -277,7 +278,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             }>
               {people.map((w) => (
                 <AdLine key={w.userId} icon={face(w)} v={w.name} sub={whoSub(w)} tone={whoWarn(w) ? "warn" : undefined} toneAt="sub"
-                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "فتح", label: `فتح ${w.name}`, end: true }} />
+                  onClick={() => setWho(w)} act={{ icon: <CaretLeft />, text: "تفاصيل", label: `تفاصيل ${w.name}`, end: true }} />
               ))}
             </AdSection>
           ) : (
