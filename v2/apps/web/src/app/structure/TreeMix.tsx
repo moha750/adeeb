@@ -251,8 +251,12 @@ export function TreeMix({ org }: { org: PubOrg }) {
   const pres = a.seats.find((s) => s.head);
   const presP = pres?.holders[0] ?? null;
   const ceo = x.head;
-  // الإدارةُ التنفيذيّة يقودها الرئيسُ التنفيذيّ نفسُه، فتقع في وسط صفّ الإدارات تحته
-  const execUnit = a.units.find((u) => u.leader.person && ceo && u.leader.person.id === ceo.id) ?? null;
+  // الإدارةُ التنفيذيّة ذراعُ الرئيس التنفيذيّ المباشرة، فتقع في وسط صفّ الإدارات تحته، قادها قائدُها أو قادها هو (محمد ٢٠٢٦-١٢-٢١).
+  // تُعرف بمقعدها البديل (`arm`)، والسطرُ الثاني يعرفها بالقراءة القديمة إلى أن يُطبَّق الترحيل.
+  const execUnit = a.units.find((u) => u.arm)
+    ?? a.units.find((u) => u.leader.person && ceo && u.leader.person.id === ceo.id) ?? null;
+  // يقودها الرئيسُ التنفيذيّ نفسُه: مقعدُ قائدها خالٍ (أو لا مقعدَ لها في القراءة القديمة)
+  const execByCeo = !!execUnit && (execUnit.arm ? execUnit.arm.byDirect : true);
   const others = a.units.filter((u) => u !== execUnit);
   const half = Math.ceil(others.length / 2);
   const row: (OrgUnit | "exec")[] = execUnit ? [...others.slice(0, half), "exec", ...others.slice(half)] : others;
@@ -284,9 +288,9 @@ export function TreeMix({ org }: { org: PubOrg }) {
             <div key="exec" className="tr-branch is-exec">
               {execUnit ? (
                 <section className="tm-unit" aria-label={execUnit.name}>
-                  <Name icon={<Briefcase />} name={execUnit.name} onOpen={() => setOpen({ kind: "unit", u: execUnit, where: `إدارةٌ في ${a.name}، يقودها ${x.headTitle}` })} />
-                  {/* قائدُها مقعدُ الرئيس التنفيذيّ نفسُه (٢٠٢٦-١٠-١٠)، فيُقال في عقدتها كما يُقال قائدا الإدارتين (محمد ٢٠٢٦-١١-٢٢) */}
-                  <div className="tm-body"><Head p={execUnit.leader.person} seat={execUnit.leader} title={x.headTitle} /><Team people={execUnit.members} /></div>
+                  <Name icon={<Briefcase />} name={execUnit.name} onOpen={() => setOpen({ kind: "unit", u: execUnit, where: execByCeo ? `إدارةٌ في ${a.name}، يقودها ${x.headTitle}` : `إدارةٌ في ${a.name}` })} />
+                  {/* خلا مقعدُ قائدها فقائدُها الرئيسُ التنفيذيّ بلقبه (٢٠٢٦-١٠-١٠)، وإن شُغل فقائدُها «قائد» كقائدَي الإدارتين (محمد ٢٠٢٦-١١-٢٢ و١٢-٢١) */}
+                  <div className="tm-body"><Head p={execUnit.leader.person} seat={execUnit.leader} title={execByCeo ? x.headTitle : "قائد"} /><Team people={execUnit.members} /></div>
                 </section>
               ) : null}
               <span className="tr-v tr-grow" aria-hidden />
