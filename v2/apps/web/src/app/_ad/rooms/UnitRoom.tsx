@@ -167,7 +167,6 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   // `toCommittee`: في الإخراج، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (النافذةُ تسأل القاعدة، محمد ٢٠٢٦-١٢-٠٧)
   const submit = (toCommittee?: number | null) => {
     if (!modal) return;
-    if (allSet) { toast.error("هذه معاينة، ولا يُحفظ فيها شيء."); return; }
     const { s } = modal;
     const u = target.unit;
     const done = (r: { ok: boolean; message: string }) => {
@@ -198,16 +197,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
    * **النقلُ نافذةُ الإسناد نفسُها**: زرُّ «إسناد» في قسم «تنتظر مشرفًا»، و«نقل» في نافذة الشخص — ومنها «بلا مشرف» سحبٌ للإشراف.
    */
   const moveSeat = (p: Seat) => { const back = who ?? undefined; setWho(null); open({ kind: "seat", committee: seatOf(p), holder: seatHolder(p) }, cur.unit.id, back); };
-  /**
-   * **معاينةُ «كلّ اللجان لها مشرف»** (`?preview=all-set`، جهازُ التطوير وحده، محمد ٢٠٢٦-١٢-٢١): تُسند اللجانَ الفارغة إلى الفريق
-   * بالتناوب في الذاكرة لا في القاعدة، والصفحةُ موسومة، والحفظُ موقوف. تُحذف بعد الاعتماد.
-   */
-  const allSet = process.env.NODE_ENV !== "production" && sp.get("preview") === "all-set" && cur.roster.length > 0;
-  /** **معاينةُ «إدارتي»** (`?preview=leader`، جهازُ التطوير وحده): ما يراه قائدُ الإدارة — إدارتُه وحدها بلا مبدّل. تُحذف بعد الاعتماد. */
-  const asLeader = process.env.NODE_ENV !== "production" && sp.get("preview") === "leader";
-  const seats: Seat[] = allSet
-    ? cur.seats.map((p, i) => (p.holders[0] ? p : { ...p, holders: [{ ...cur.roster[i % cur.roster.length] } as unknown as Seat["holders"][number]] }))
-    : cur.seats;
+  const seats = cur.seats;
   const vacant = seats.filter((p) => !seatHolder(p));
   const seatsOf = (userId: string) => seats.filter((p) => seatHolder(p)?.userId === userId);
   // مشرفٌ ليس في الفريق (إشرافٌ بقي بعد انتهاء منصبه، أو أصيلٌ مجمَّدٌ في تكليف): سطرُه في الفريق بلا إخراج، فلا تغيب لجنتُه
@@ -244,7 +234,7 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
   const roomIcon = roomIconKey(UNIT_ROOM.navPath);
   const RoomIcon = roomIcon ? ICONS[roomIcon] : null;
   // عددُ المبدّل ما ينتظر: لجانٌ بلا مشرف (لا حجمُ الفريق، فلم يكن يُفهم). والتنفيذيّةُ لا تنتظر شيئًا فلا عدد
-  const waiting = (d: UnitData) => (d.unit.supervises && !(allSet && d === cur) ? d.seats.filter((p) => !p.holders[0]).length : 0);
+  const waiting = (d: UnitData) => (d.unit.supervises ? d.seats.filter((p) => !p.holders[0]).length : 0);
 
   return (
     <>
@@ -255,12 +245,10 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
             title={cur.unit.name}
             crumb={crumb}
           />
-          {units.length > 1 && !asLeader ? (
+          {units.length > 1 ? (
             <AdSwitch label="الإدارات" positions={units.map((d) => ({ key: String(d.unit.id), label: d.unit.name, count: waiting(d) || undefined }))}
               position={String(cur.unit.id)} onPosition={choose} />
           ) : null}
-          {asLeader ? <AdNote tone="info" title="معاينة: «إدارتي» كما يراها قائد الإدارة">إدارتُه وحدها بلا مبدّل، واسمُها في القائمة الجانبيّة «إدارتي».</AdNote> : null}
-          {allSet ? <AdNote tone="info" title="معاينة: كلّ اللجان لها مشرف" >أُسندت اللجانُ الفارغة إلى الفريق هنا وحده، على جهاز التطوير، ولا يُحفظ شيء.</AdNote> : null}
         </div>
 
         <AdCols>
