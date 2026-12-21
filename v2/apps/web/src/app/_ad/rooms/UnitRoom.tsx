@@ -306,7 +306,8 @@ function UnitList({ units, members, initial }: { units: UnitData[]; members: Mem
               {who.outside ? null : who.acting ? (
                 <Button variant="ghost-warning" size="md" onClick={() => { const w = who; setWho(null); setEndFor(w); }}><CalendarX aria-hidden />إنهاء التكليف</Button>
               ) : (
-                <AdButton variant="danger" icon={<SignOut />} onClick={() => openExpel(who, who)}>إخراج من الإدارة</AdButton>
+                // يدور الزرُّ حتى تجهز نافذةُ الإخراج (نحو ثانية)، فلا تبدو النقرةُ ضائعة
+                <AdButton variant="danger" icon={<SignOut />} busy={modal?.s.kind === "expel"} onClick={() => openExpel(who, who)}>إخراج من الإدارة</AdButton>
               )}
               <Button variant="ghost" size="md" onClick={() => setWho(null)}>إغلاق</Button>
             </>
