@@ -43,10 +43,10 @@ export function WelcomeDoorBody({ w }: { w: WelcomeData }) {
   return (
     <>
       <AdBalloons on />
-      {/* **البوستُ بطلُ الورقة** (محمد ٢٠٢٦-١٢-٢٠: «الصورة تظهر صغيرة مقارنة بالمحتوى»): في العريض يقف بطول الورقة، والرأسُ والزرّان
-          عمودٌ بجانبه في وسط ارتفاعه؛ وفي الضيّق الرأسُ ثمّ البوستُ ثمّ الزرّان. والزرّان بمقاسٍ واحد */}
+      {/* **البوستُ بطلُ الورقة** (محمد ٢٠٢٦-١٢-٢٠، وأعاد بناءه ١٢-٢٢): في الضيّق العنوانُ ثمّ البوستُ ثمّ «احفظ البوست» ثمّ «ادخل بوّابتك» بعرضه؛
+          وفي العريض عمودان متوازيان: السطورُ و«ادخل بوّابتك» تحتها، والبوستُ و«احفظ البوست» تحته. التنسيقُ كلُّه في ad.css */}
       <div className="door-welcome">
-        <Head kicker={`من ${w.from}`} sub={w.seat ? `${w.date}، ${w.seat}` : w.date /* القبولُ في أدِيب لا في لجنة (محمد ٢٠٢٦-١٢-١٩): لجنتُه سطرٌ في «مسيرتي» بعده */}>تهنئتك باسمك</Head>
+        <Head kicker={`من ${w.from}`} sub={w.seat ? `${w.date}، ${w.seat}` : w.date /* القبولُ في أدِيب لا في لجنة (محمد ٢٠٢٦-١٢-١٩): لجنتُه سطرٌ في «مسيرتي» بعده */}>هديّتك من أدِيب</Head>
         {/* eslint-disable-next-line @next/next/no-img-element -- صورةٌ يرسمها المتصفّح (رابطُ blob) */}
         {src ? <img className="ad-irfan-paper door-welcome-post" src={src} alt={`تهنئة ${w.name}`} /> : <span className="ad-irfan-paper door-welcome-post" aria-hidden />}
         {/* **سطورُ التهنئة** في العريض (محمد ٢٠٢٦-١٢-٢٠: «المساحاتُ الفارغة الكبيرة هي المزعجة»): العمودُ بجانب البوست يمتدّ بطوله، فيملأ
@@ -59,13 +59,11 @@ export function WelcomeDoorBody({ w }: { w: WelcomeData }) {
             <AdLine icon={<Buildings />} k="من" v={w.from} />
           </ul>
         </div>
-        {/* **الزرّان كلٌّ تحت عموده** (محمد ٢٠٢٦-١٢-٢٢: «كلُّ شيءٍ متوازٍ بصريًّا»): «احفظ البوست» تحت البوست الذي يحفظه، و«ادخل بوّابتك» تحت
-            السطور على خطّه، فيبدأ العمودان من خطٍّ وينتهيان عند خطّ. وفي الضيّق يعودان واحدًا تحت الآخر كما اعتُمد */}
-        <div className="door-welcome-acts">
-          <Link href="/dashboard" className="ad-btn ad-btn-fill ad-btn-lg"><SignIn aria-hidden />ادخل بوّابتك</Link>
-        </div>
         <div className="door-welcome-save">
           <Btn variant="ghost" size="lg" loading={busy} onClick={save} icon={<DownloadSimple />}>احفظ البوست</Btn>
+        </div>
+        <div className="door-welcome-acts">
+          <Link href="/dashboard" className="ad-btn ad-btn-fill ad-btn-lg"><SignIn aria-hidden />ادخل بوّابتك</Link>
         </div>
         {err ? <div className="door-welcome-note"><AdNote tone="bad" title={err} onClose={() => setErr(null)} /></div> : null}
       </div>
