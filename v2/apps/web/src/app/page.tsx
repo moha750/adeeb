@@ -9,6 +9,7 @@ import { SonicIdentity } from "./_components/SonicIdentity";
 import { FaqSection } from "./_components/FaqSection";
 import { ContactForm } from "./_components/ContactForm";
 import { SiteHeader } from "./_components/SiteHeader";
+import "@adeeb/design-system/ad.css";
 import { Hero } from "./_components/Hero";
 import { getHeroSlides } from "./_components/heroSlides";
 import { getHeroTicker } from "./_components/heroTicker";

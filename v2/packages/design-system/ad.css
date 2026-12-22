@@ -7506,3 +7506,16 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   }
   .ad-crop-post { justify-self: center; block-size: 14rem; }
 }
+
+/* ═══ زرّا واجهة الصفحة الرئيسيّة (محمد 2026-12-22) ═══
+   الأوّلُ أبيضُ كزرّ «انضمّ إلينا» في رأس الموقع، والثاني مفرَّغ: استثناءٌ لهذه الواجهة وحدَها من زجاجيّ اللوح.
+   والزرّان في صفٍّ واحدٍ على كلّ مقاس: في الضيّق يقتسمان عرضَ الكلام بحشوةٍ أضيق والخطُّ كما هو، وما ضاق عن 360 يسقط فيه الختمُ لا النصّ. */
+.ad-hro-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); max-inline-size: none; }
+.ad-hro-acts .ad-btn-inverse { background: var(--ad-plate-ink); color: var(--navy-700); box-shadow: var(--ad-rest); }
+.ad-hro-acts .ad-btn-inverse:hover { background: var(--ad-plate-ink-2); }
+@container (max-width: 899.98px) { .ad-hro-acts { justify-content: center; } }
+@container (max-width: 479.98px) {
+  .ad-hro-acts { flex-wrap: nowrap; gap: var(--space-2); }
+  .ad-hro-acts .ad-btn { flex: 1 1 auto; padding-inline: var(--space-3); }
+}
+@container (max-width: 359.98px) { .ad-hro-acts .ad-btn svg { display: none; } }
