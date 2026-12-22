@@ -7549,3 +7549,35 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 :is(.group:hover, .group:focus-visible) > .ad-wk-shade { opacity: 0; }
 @media (hover: none), (max-width: 1023.98px) { .ad-wk-cap { opacity: 1; translate: none; } .ad-wk-shade { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ad-wk-cap, .ad-wk-shade { transition: none; } }
+
+/* ═══ جهازُ الأسطوانة (`Turntable`، 2026-12-22، اعتمده محمد) ═══
+   القاعدةُ هنا، والأسطوانةُ والذراعُ في اللوحة. والضوءُ واحدٌ من أعلى اليسار: حافّةٌ مضيئةٌ هناك، وظلٌّ يقابلها. */
+.ad-deck {
+  position: relative; aspect-ratio: 1.36 / 1.12; margin-inline: auto;
+  inline-size: min(100%, 700px, max(400px, calc((100svh - 340px) * 1.2143)));
+  border-radius: 4.5% / 5.5%; color: var(--ad-white);
+  background: linear-gradient(145deg, var(--navy-700), var(--navy-800) 45%, var(--navy-900));
+  box-shadow: inset 1px 1px 0 color-mix(in oklab, var(--steel-300) 55%, transparent), inset -1px -1px 0 var(--navy-950),
+    6px 10px 0 -1px var(--navy-950), 24px 40px 70px color-mix(in oklab, var(--navy-950) 85%, transparent);
+}
+.ad-deck canvas { display: block; inline-size: 100%; block-size: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ad-deck.can-grab canvas { cursor: grab; }
+.ad-deck.is-held canvas { cursor: grabbing; }
+/* الزرُّ في ركن القاعدة كما في الأجهزة: يُضغط فيغوص، ويضيء ما دامت تدور */
+.ad-deck-go {
+  position: absolute; left: 3%; bottom: 3.6%; inline-size: 11%; aspect-ratio: 1; display: grid; place-items: center;
+  border: 0; border-radius: var(--ad-r-full, 50%); color: var(--navy-800); cursor: pointer;
+  background: linear-gradient(145deg, var(--ad-white), var(--steel-200));
+  box-shadow: 0 0 0 3px var(--navy-900), 3px 5px 10px var(--navy-950);
+  transition: box-shadow .2s, translate .12s;
+}
+.ad-deck-go::after { content: ""; position: absolute; inset: -8px; border-radius: inherit; }
+.ad-deck-go svg { inline-size: 46%; block-size: 46%; fill: currentColor; }
+.ad-deck-go:active { translate: 1px 2px; box-shadow: 0 0 0 3px var(--navy-900), 1px 2px 4px var(--navy-950); }
+.ad-deck.is-on .ad-deck-go { box-shadow: 0 0 0 3px var(--navy-900), 0 0 18px 2px var(--steel-400); }
+.ad-deck-go:focus-visible { outline: 2px solid var(--ad-white); outline-offset: 5px; }
+.ad-deck-time { position: absolute; right: 4%; bottom: 4%; display: flex; gap: var(--space-1); font-family: var(--font-latin); font-size: var(--ad-t-ui); font-weight: var(--ad-w-medium); font-variant-numeric: tabular-nums; color: var(--steel-300); border-radius: var(--ad-r-xs, 4px); }
+.ad-deck-time > :first-child { color: var(--ad-white); }
+/* المِزلاقُ الأصليُّ لا يُرى: الذراعُ تقوم مقامه للعين واليد، وهو للوحة المفاتيح وقارئ الشاشة */
+.ad-deck-time input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.ad-deck-time:has(input:focus-visible) { outline: 2px solid var(--ad-white); outline-offset: 4px; }

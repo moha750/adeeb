@@ -13372,8 +13372,7 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
 .drba-nums span { display: block; margin-top: 2px; font-size: .75rem; font-weight: 700; color: var(--a-ink-3); }
 
 /* ══════════════════════════════════════════════════════════════════════
-   مسرحُ اللحن (`SoundStage`): الأسطوانة — قسمُ «الهويّة الموسيقيّة» في صفحة الهبوط
-   اعتمدها المالك (٢٠٢٦-١٠-٠٨) من خمس معالجاتٍ لتخطيط «المدار»، وحُذفت الأربعُ الأخرى.
+   مسرحُ اللحن: قسمُ «الهوية الموسيقية» في صفحة الهبوط. والجهازُ نفسُه في `ad.css` (`.ad-deck`).
    **ما ترسمه اللوحةُ (canvas) يُقرأ من رموز `--snd-*`** بـ`getComputedStyle`،
    فلا لونَ في المكوّن، ومن أراد تبديلَ لونٍ في الرسم بدّله هنا.
    ══════════════════════════════════════════════════════════════════════ */
@@ -13398,92 +13397,6 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
   background:
     radial-gradient(54% 44% at 50% 64%, color-mix(in oklab, var(--steel-500) 32%, transparent), transparent 74%),
     linear-gradient(180deg, var(--navy-900), var(--navy-950));
-}
-
-/* ── القرص ── */
-/* والقرصُ يصغر مع الشاشة القصيرة فيُرى هو وشريطُ وقته معًا (محمد 2026-12-22) */
-.snd-orb {
-  position: relative; inline-size: min(100%, 560px, max(320px, calc(100svh - 370px))); aspect-ratio: 1;
-  margin-inline: auto; border-radius: 50%;
-}
-/* وهجٌ خلف القرص يشتدّ مع الضربة: المسرحُ كلُّه يتنفّس بالإيقاع */
-.snd-orb::before {
-  content: ""; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--steel-400) 30%, transparent), transparent);
-  opacity: calc(.35 + var(--snd-pulse, 0) * .65);
-  transform: scale(calc(.94 + var(--snd-pulse, 0) * .1));
-}
-/* اللوحةُ أوسعُ من القرص بـ١٢٪ من كلّ جانب (`OVER` في المكوّن): ما يخرج عنه يُرسَم ولا يُقصّ */
-.snd-cvs { position: absolute; inset: -12%; display: block; inline-size: 124%; block-size: 124%; touch-action: manipulation; }
-.snd.is-ring .snd-cvs { cursor: pointer; }
-
-/* الختمُ على اللصاقة: يدور مع القرص بزاويةٍ يمليها المكوّن (`--snd-spin`) فيتباطأ معه حتى يقف */
-.snd-seal {
-  position: absolute; inset: 34.5%; inline-size: 31%; block-size: 31%; object-fit: contain;
-  filter: brightness(0) invert(1); opacity: .9; pointer-events: none; user-select: none;
-  transform: rotate(var(--snd-spin, 0deg));
-}
-
-/* زرُّ التشغيل في ثقب الختم: زجاجٌ ينبض مع الضربة */
-.snd-core {
-  position: absolute; inset: 42.5%; display: grid; place-items: center; border-radius: 50%;
-  color: var(--color-on-primary); background: var(--glass-bg);
-  border: var(--card-stroke-w) solid var(--glass-border);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  transform: scale(calc(1 + var(--snd-pulse, 0) * .08));
-  transition: background-color var(--dur) var(--ease-standard);
-  cursor: pointer;
-}
-.snd-core:hover { background: var(--glass-bg-strong); }
-/* حلقةُ التركيز على الكحليّ: `--ring` فولاذيٌّ شفّافٌ لا يُرى هنا، فهي بلون الزجاج */
-.snd-core:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--glass-border); }
-.snd-core .snd-ic { inline-size: 36%; block-size: 36%; }
-
-/* ── الأيقونة: مثلّثُ التشغيل وعمودا الإيقاف يتبادلان ذوبانًا لا قفزًا ── */
-.snd-ic { display: block; fill: currentColor; overflow: visible; }
-.snd-ic-play, .snd-ic-pause {
-  transform-origin: 12px 12px;
-  transition: opacity var(--dur) var(--ease-standard), transform var(--dur) var(--ease-standard);
-}
-.snd-ic[data-on="play"] .snd-ic-pause,
-.snd-ic[data-on="pause"] .snd-ic-play { opacity: 0; transform: scale(.6); }
-
-/* ── سطرُ الوقت: المنقضي في البداية، والمدّة في النهاية، وشريطُ الوقت بينهما ── */
-.snd-meta {
-  position: relative; /* فوق اللوحة التي تفيض تحت القرص */
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  inline-size: min(100%, 440px); margin-inline: auto; margin-top: 6px;
-}
-.snd-time { font-family: var(--font-latin); font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--steel-200); }
-
-/* ── شريطُ الوقت بين المنقضي والمدّة: للتقدّم والتأخّر في اللحن (اعتمده المالك «الخطّ» على «الموجة») ── */
-.snd-scrub { position: relative; flex: 1 1 auto; min-inline-size: 0; block-size: 30px; }
-/* المِزلاقُ الأصليّ طبقةٌ شفّافةٌ فوق الرسم كمِزلاق المحطّة: النقرُ في أيّ موضعٍ قفزةٌ إليه */
-.snd-seek {
-  position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; padding: 0;
-  opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; background: none;
-}
-.snd-seek::-webkit-slider-thumb { -webkit-appearance: none; inline-size: 4px; block-size: 30px; }
-.snd-scrub:has(.snd-seek:focus-visible) { box-shadow: 0 0 0 3px var(--glass-border); border-radius: var(--radius-xs); }
-/* مسارٌ زجاجيّ يمتلئ فولاذيًّا من البداية، ومقبضٌ أبيض يكبر حين تقترب منه الفأرة */
-.snd-scrub::before {
-  content: ""; position: absolute; inset-inline: 0; top: calc(50% - 2px); block-size: 4px;
-  border-radius: var(--radius-full); background: var(--glass-bg);
-}
-.snd-scrub-fill, .snd-scrub-knob { position: absolute; pointer-events: none; }
-.snd-scrub-fill {
-  inset-inline-start: 0; top: calc(50% - 2px); block-size: 4px; inline-size: var(--snd-prog, 0%);
-  border-radius: var(--radius-full); background: var(--steel-100);
-}
-.snd-scrub-knob {
-  inset-inline-start: calc(var(--snd-prog, 0%) - 7px); top: calc(50% - 7px); inline-size: 14px; block-size: 14px;
-  border-radius: 50%; background: var(--color-on-primary); box-shadow: var(--shadow-sm);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-.snd-scrub:hover .snd-scrub-knob, .snd-scrub:has(.snd-seek:active) .snd-scrub-knob { transform: scale(1.25); }
-
-@media (prefers-reduced-motion: reduce) {
-  .snd-core, .snd-seal, .snd-orb::before { transform: none; }
 }
 
 /* ============================================================
