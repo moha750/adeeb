@@ -14,7 +14,9 @@ import { positionParts, seatName } from "@/lib/positionLabel";
 
 export type RawCouncil = { id: string; name_ar: string | null; head_role_name: string; description: string | null; group_link: string | null };
 export type RawDept = { id: number; name_ar: string | null; display_order: number | null; description: string | null; group_link: string | null; icon?: string | null };
-export type RawCommittee = { id: number; committee_name_ar: string | null; department_id: number | null; council_id: string; leader_role_name: string; member_role_name: string; supervises?: boolean; description: string | null; group_link: string | null; icon?: string | null };
+export type RawCommittee = { id: number; committee_name_ar: string | null; department_id: number | null; council_id: string; leader_role_name: string; member_role_name: string; supervises?: boolean;
+  /** مقعدٌ يقود الوحدةَ ما دام مقعدُ قائدها خاليًا (`exec_leader_01_seat`، ٢٠٢٦-١٢-٢١): للإدارة التنفيذيّة الرئيسُ التنفيذيّ. */
+  fallback_leader_role_name?: string | null; description: string | null; group_link: string | null; icon?: string | null };
 export type RawRole = { id: number; role_name: string; role_name_ar: string | null; council_type: string | null; is_elected: boolean | null; membership_kind: string; vote_weight: number; holder_uniqueness: string; home_committee_id: number | null; prerequisite_role_name: string | null; requires_membership: boolean };
 // والتكليف (20261010): صفُّ التكليف حيٌّ بجانب الأصيل (`is_acting`)، والأصيلُ المجمَّد منطفئٌ يُحجَز
 // لصاحبه (`frozen_by` = صفُّ تكليفه). الحقول اختياريّة: من لا يجلبها يرى الأصيلَ وحده كما كان.
@@ -67,6 +69,13 @@ export type CommitteeNode = {
   /** أمنتخَبٌ مقعدُها أم معيَّن (`roles.is_elected`) — تُقرأ منه لغةُ الفارغ: «لم يُنتخب» أو «لم يُعيَّن». */
   leaderElected: boolean;
   leader: Holder | null;
+  /**
+   * المقعدُ الذي يقودها مباشرةً حين يخلو مقعدُ قائدها (`fallback_leader_role_name`)، أو `null` لوحدةٍ لا بديلَ لها.
+   * للإدارة التنفيذيّة: الرئيسُ التنفيذيّ، فهي ذراعُه المباشرة قادها قائدٌ أو لم يقدها (محمد ٢٠٢٦-١٢-٢١).
+   */
+  directSeat: string | null;
+  /** القائدُ الظاهر شاغلُ المقعد البديل لا قائدٌ في مقعدها: مقعدُها خالٍ فيقودها صاحبُ `directSeat`. */
+  leaderIsDirect: boolean;
   deputy: Holder | null;
   // لكلّ لجنة مشرفان مستقلّان — واحد من كلّ إدارة. يفرضه فهرس المقعد في
   // `committee_supervision` (لجنة + إدارة)، لا تفرّدُ منصبٍ في `user_roles`.
@@ -242,18 +251,20 @@ export function committeeNodes(
   const node = (c: RawCommittee): CommitteeNode => {
     const inside = inCommittee(c.id);
     // القائد = من يشغل الدور الذي تُصرّح الوحدة بأنه يقودها (committees.leader_role_name).
-    // يعمل للإدارتين واللجان سواءً — لا حالة خاصّة ولا مطابقة اسم.
-    // والإدارة التنفيذيّة يقودها مقعدُ الرئيس التنفيذيّ نفسُه، ومقعدُه عامّ بلا وحدة (٢٠٢٦-١٠-١٠):
-    // فقائدُها شاغلُ ذلك المقعد حيث كان، لا من في الوحدة.
-    const leader = inside.find((h) => h.roleName === c.leader_role_name)
-      ?? holders.find((h) => h.roleName === c.leader_role_name && h.committeeId === null && h.departmentId === null)
-      ?? null;
+    // يعمل للإدارات واللجان سواءً — لا حالة خاصّة ولا مطابقة اسم.
+    // فإن خلا مقعدُه وللوحدة مقعدٌ بديل (`fallback_leader_role_name`) قادها شاغلُ البديل حيث كان، ومقعدُه عامّ بلا وحدة:
+    // الإدارةُ التنفيذيّة يقودها الرئيسُ التنفيذيّ ما خلا مقعدُ قائدها (محمد ٢٠٢٦-١٢-٢١؛ وكان مقعدُه قائدَها وحده منذ ٢٠٢٦-١٠-١٠).
+    // والسطرُ الثالث يُبقي القراءةَ القديمة صحيحةً (مقعدُ القيادة نفسُه عامّ) إلى أن يُطبَّق الترحيل.
+    const global = (role: string) => holders.find((h) => h.roleName === role && h.committeeId === null && h.departmentId === null) ?? null;
+    const own = inside.find((h) => h.roleName === c.leader_role_name) ?? global(c.leader_role_name);
+    const direct = !own && c.fallback_leader_role_name ? global(c.fallback_leader_role_name) : null;
+    const leader = own ?? direct;
     const deputy = inside.find((h) => h.roleName === R.deputy) ?? null;
     // مشرفان مستقلّان: الموارد والضمان — لكلّ إدارة مشرفها على هذه اللجنة. يُقرآن من
     // جدول الإشراف: المشرف عضوٌ في إدارته لا في هذه اللجنة، فلا يُعدّ في أعضائها.
     const hrOverseer = overseerOf(c.id, "hr_admin_member");
     const qaOverseer = overseerOf(c.id, "qa_admin_member");
-    const skip = new Set<string>([c.leader_role_name, R.deputy]);
+    const skip = new Set<string>([c.leader_role_name, R.deputy, ...(c.fallback_leader_role_name ? [c.fallback_leader_role_name] : [])]);
     const exclude = new Set([leader?.userId, deputy?.userId].filter(Boolean) as string[]);
     // `committee_id` واحدٌ في معناه لكلّ صفّ: الوحدة التي هذا المقعد فيها. فأعضاء الإدارة
     // مُسنَدون إليها كأعضاء اللجنة إلى لجنتهم — لا فرعَ ولا إزالةَ تكرار.
@@ -264,9 +275,12 @@ export function committeeNodes(
       kind: c.council_id === "administrative" ? "admin" : "operational",
       desc: c.description ?? null,
       link: c.group_link ?? null,
-      leaderRoleAr: titleOf(c.leader_role_name),
+      // فإن قادها البديلُ قيل مقعدُه هو («الرئيس التنفيذي») لا مقعدُها الخالي
+      leaderRoleAr: titleOf(direct ? (c.fallback_leader_role_name as string) : c.leader_role_name),
       leaderElected: !!roleByName.get(c.leader_role_name)?.is_elected,
       leader,
+      directSeat: c.fallback_leader_role_name ?? null,
+      leaderIsDirect: !!direct,
       deputy,
       hrOverseer,
       qaOverseer,

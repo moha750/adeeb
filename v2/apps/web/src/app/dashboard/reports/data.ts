@@ -56,7 +56,8 @@ const LOG_ROLES = new Set(["club_president", "executive_council_president", "qa_
 async function loadOrg(sb: Sb, me: string) {
   const [roles, committees, departments] = await Promise.all([
     sb.from("user_roles").select("user_id, role_name, committee_id, department_id").eq("is_active", true),
-    sb.from("committees").select("id, committee_name_ar, council_id, leader_role_name, is_active"),
+    // `*` لا قائمة: `fallback_leader_role_name` يُقرأ إن كان، فيصحّ الكودُ قبل ترحيل `exec_leader_01_seat` وبعده
+    sb.from("committees").select("*"),
     sb.from("departments").select("id, name_ar, is_active"),
   ]);
   const err = roles.error ?? committees.error ?? departments.error;
@@ -69,9 +70,13 @@ async function loadOrg(sb: Sb, me: string) {
   for (const c of committees.data ?? []) {
     if (!c.is_active || (c.council_id !== "administrative" && c.council_id !== "executive")) continue;
     const key = `c:${c.id}`;
-    const lead = c.leader_role_name === "executive_council_president" ? "E" : c.council_id === "administrative" ? "A" : "L";
+    // من يقودها الآن — توأمُ `unit_leader_role` (`exec_leader_01_seat`، ٢٠٢٦-١٢-٢١): مقعدُ قائدها إن شُغل فيها، وإلّا مقعدُها البديل.
+    // فالإدارةُ التنفيذيّة يكتب تقريرَها قائدُها (`A`) إلى الرئيسة التنفيذيّة، فإن خلا مقعدُه كتبته الرئيسةُ (`E`) إلى رئيس أدِيب.
+    const ownLead = rs.some((r) => r.role_name === c.leader_role_name && r.committee_id === c.id);
+    const leadRole: string = !ownLead && c.fallback_leader_role_name ? c.fallback_leader_role_name : c.leader_role_name;
+    const lead = leadRole === "executive_council_president" ? "E" : c.council_id === "administrative" ? "A" : "L";
     if (lead === "E") execKey = key;
-    const leaders = rs.filter((r) => r.role_name === c.leader_role_name && (r.committee_id === c.id || c.council_id === "administrative"));
+    const leaders = rs.filter((r) => r.role_name === leadRole && (r.committee_id === c.id || c.council_id === "administrative"));
     const deputies = c.council_id === "executive" ? rs.filter((r) => r.role_name === "deputy_committee_leader" && r.committee_id === c.id) : [];
     const writers = [...leaders.map((r) => ({ id: r.user_id as string, seat: lead })), ...deputies.map((r) => ({ id: r.user_id as string, seat: "D" }))]
       .filter((w, i, a) => a.findIndex((x) => x.id === w.id) === i);

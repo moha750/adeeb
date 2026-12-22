@@ -30,6 +30,11 @@ export type OrgUnit = {
   name: string;
   desc: string | null;
   leader: OrgSeat;
+  /**
+   * ذراعُ مقعدٍ أعلى (الإدارةُ التنفيذيّة للرئيس التنفيذيّ): لها مقعدٌ يقودها مباشرةً ما خلا مقعدُ قائدها (محمد ٢٠٢٦-١٢-٢١).
+   * و`byDirect`: مقعدُ قائدها خالٍ الآن، فالظاهرُ قائدًا شاغلُ ذلك المقعد.
+   */
+  arm?: { byDirect: boolean };
   /** للّجان وحدها مقعدُ نائب */
   deputy: OrgSeat | null;
   /** للّجان وحدها: مشرفٌ من كلّ إدارة (`from` اسمُ الإدارة) */
@@ -80,6 +85,7 @@ export function toPublicOrg(model: StructureModel, slugOf: Map<string, string | 
       name: n.name,
       desc: tidy(n.desc),
       leader: { person: n.leader ? person(n.leader) : null, elected: n.leaderElected },
+      ...(n.directSeat ? { arm: { byDirect: n.leaderIsDirect } } : {}),
       deputy: committee ? { person: n.deputy ? person(n.deputy) : null, elected: true } : null,
       supervisors: committee
         ? SUPERVISING.map((s) => ({

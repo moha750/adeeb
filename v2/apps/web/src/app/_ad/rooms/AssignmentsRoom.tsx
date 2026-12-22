@@ -50,6 +50,8 @@ function rankIcon(roleName: string): ReactNode {
     case "executive_council_president": return <Briefcase />;
     case "hr_committee_leader": return <UsersThree />;
     case "qa_committee_leader": return <SealCheck />;
+    // قائدُ الإدارة التنفيذيّة: رمزُ إدارته في الشجرة نفسُه (٢٠٢٦-١٢-٢١)
+    case "exec_committee_leader": return <Briefcase />;
     case "department_head": return <Compass />;
     case "committee_leader": return <Star />;
     case "deputy_committee_leader": return <StarHalf />;
