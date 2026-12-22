@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { toLatinDigits } from "@adeeb/core/digits";
-import { ArrowUpRight } from "@/app/_components/glyphs";
+import { useMediaFlag } from "@/lib/useMediaFlag";
 import { WorkLightbox, type Work } from "./WorkLightbox";
 
 const COLS = 3;
@@ -16,9 +16,12 @@ const DURATIONS = ["36s", "46s", "32s"]; // سرعات متفاوتة لحيوي
 export function WorksWall({ works }: { works: Work[] }) {
   const [box, setBox] = useState<Work | null>(null);
 
-  // توزيع دائري على الأعمدة
-  const columns: Work[][] = Array.from({ length: COLS }, () => []);
-  works.forEach((w, i) => columns[i % COLS].push(w));
+  // توزيع دائري على الأعمدة. وعلى الجوّال عمودان تتوزّع عليهما الأعمالُ كلُّها:
+  // إخفاءُ العمود الثالث وحده كان يُخفي ثلثَها معه.
+  const narrow = useMediaFlag("(max-width: 767.98px)");
+  const cols = narrow ? 2 : COLS;
+  const columns: Work[][] = Array.from({ length: cols }, () => []);
+  works.forEach((w, i) => columns[i % cols].push(w));
 
   return (
     <>
@@ -68,24 +71,11 @@ function WorkTile({ w, onOpen }: { w: Work; onOpen: () => void }) {
       ) : (
         <div className="h-full w-full bg-navy-100" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/10 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 translate-y-2 p-4 text-right opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-        {w.category ? (
-          <span className="mb-1 block font-body text-xs font-bold text-steel-200">
-            {toLatinDigits(w.category)}
-          </span>
-        ) : null}
-        <div className="flex items-center justify-between gap-2 text-white">
-          <h3 className="font-display text-base font-bold leading-snug">{toLatinDigits(w.title)}</h3>
-          {w.link_url ? (
-            <span
-              aria-hidden
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-navy-950/60 text-white"
-            >
-              <ArrowUpRight aria-hidden />
-            </span>
-          ) : null}
-        </div>
+      {/* الصورةُ كلُّها تُضغط، فلا سهمَ فوقها. والاسمُ وأرضُه في `ad.css` */}
+      <div aria-hidden className="ad-wk-shade" />
+      <div className="ad-wk-cap">
+        {w.category ? <span>{toLatinDigits(w.category)}</span> : null}
+        <h3 className="font-display text-base font-bold leading-snug">{toLatinDigits(w.title)}</h3>
       </div>
     </>
   );

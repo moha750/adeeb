@@ -143,8 +143,9 @@ pnpm dev:status
 pnpm dev:logs       # tails apps/web/dev-server.log
 
 # repo guards — must pass
-pnpm check          # runs scripts/check.mjs: all four guards, then reports
+pnpm check          # runs scripts/check.mjs: all six guards, then reports
                     # css-single-source + modal-spacing + no-separators + glyph-weights
+                    # + identity-ratchet + button-stamps
                     # Each guard runs even if an earlier one fails (a `&&` chain once left
                     # glyph-weights dark, hiding 6 real violations). Exit 1 if any fell.
 
@@ -185,8 +186,8 @@ No `next build` (Vercel does that), no secrets, so it runs on a zero-secret fork
 install `pnpm install --frozen-lockfile`, build `next build`.
 
 **Git hook (opt-in, per machine):** `git config core.hooksPath .githooks`. The pre-commit hook
-runs all four guards whenever a commit touches `v2/` (~1.3s). The CSS guard reads the **staged**
-content via `git show :path`; the other three walk the working tree, so CI is the authoritative
+runs all six guards whenever a commit touches `v2/` (~1.3s). The CSS guard reads the **staged**
+content via `git show :path`; the others walk the working tree, so CI is the authoritative
 check. Bypass with `--no-verify`.
 
 ## 4. Conventions
@@ -231,15 +232,16 @@ check. Bypass with `--no-verify`.
   (fail-safe), e.g. `lib/auth.ts`.
 - Auth errors are translated in `lib/authErrors.ts`.
 
-### Styling — the identity is being rebuilt (2026-10-30)
-`v2/DESIGN.md` is the design law — two pages; read it before any visual work. The old
-`DESIGN-RULES.md` and `PAGE-HEADER.md` were deleted by محمد's decision, and old written identity
-files are **not** binding: the reference is his taste and what was agreed with him. The full
-method and its decision log live in the Claude project doc `identity-method.md`.
+### Styling — the identity law is `v2/DESIGN.md`
+محمد approved it on 2026-12-22 as the **only** identity reference: ten roots, general rules, piece
+rules. Read it whole before any visual work. A visual rule written anywhere else (code comment, system
+doc, skill, memory, this file) is not law and must never be quoted to him as one. A new rule enters
+that file only after he has seen and approved it, with its date. The bullets below are how the code
+is organised, not identity rules. Old reasoning is in `docs/history/DESIGN-2026-12-22.md` (not binding).
 
 - **Layers, built top-down:** foundations (Lyon-derived type scale, 4px spacing, concentric radii,
   color *roles* with light **and dark** values, prefix `--ad-*`) → brand signatures as components
-  (patterned plate, ghost-word heading, date line, pattern, Deebo states) → primitives (one tab,
+  (patterned plate, landing-only ghost-word heading, date line, pattern, Deebo states) → primitives (one tab,
   one empty state, stat tile, toolbar, room header) → templates (portal: collection, form, record,
   workspace, account, stats; public: persuade, index, read, tool) → rooms. **Rooms hold no styling.**
 - **The identity ratchet** (`scripts/identity-ratchet.mjs`, in `pnpm check` and the pre-commit
@@ -258,8 +260,8 @@ method and its decision log live in the Claude project doc `identity-method.md`.
   temporary dark lines in `ad.css` until their component migrates. The public toggle
   (day / dark / device) ships once everything is dark-safe. Radio keeps its own dark mode (isolated
   identity), as do the games.
-- **Still enforced:** two stylesheets, one source each — `packages/design-system/tokens.css` and
-  `components.css`; `apps/web/src/app/globals.css` holds only the Preflight replacement, the
+- **Still enforced:** one source per selector across `packages/design-system/tokens.css`, `ad.css`
+  (the `.ad-*` pieces, imported by the pages that use them) and the legacy `components.css`; `apps/web/src/app/globals.css` holds only the Preflight replacement, the
   Tailwind `@theme` binding (until removal) and page-scoped families. Load order in
   `app/layout.tsx`: `fonts.css` → `tokens.css` → `globals.css` → `components.css` (last wins); a
   selector in both sheets fails `scripts/css-single-source.mjs`.

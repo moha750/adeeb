@@ -9,6 +9,7 @@ import { SonicIdentity } from "./_components/SonicIdentity";
 import { FaqSection } from "./_components/FaqSection";
 import { ContactForm } from "./_components/ContactForm";
 import { SiteHeader } from "./_components/SiteHeader";
+import "@adeeb/design-system/ad.css";
 import { Hero } from "./_components/Hero";
 import { getHeroSlides } from "./_components/heroSlides";
 import { getHeroTicker } from "./_components/heroTicker";
@@ -41,7 +42,7 @@ export default async function Home() {
         <section id="works" className="py-20 md:py-28">
           <Container>
             <Reveal>
-              <LandingHeading eyebrow="معرض" title="أعمال وإبداعات" deck="نعرض ما تصنعه مواهبنا، من القصّة إلى اللوحة والتصميم." />
+              <LandingHeading eyebrow="معرض" title="أعمال وإبداعات" deck="ورش ومعارض وأفلام ومبادرات من صنع أهل أدِيب." />
               <WorksGallery />
             </Reveal>
           </Container>

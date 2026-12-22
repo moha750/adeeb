@@ -1,8 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════
    أدِيب — الطبقاتُ ٢ و٣ و٤ من الأساس الجديد (٢٠٢٦-١٠-٣٠)
    البصماتُ (اللوح)، واللبنات (الزرّ، الشارة، التبويب، الأدوات، الكرت، السطر، الفراغ)،
-   وقالبُ «قائمة السجلّات». القانونُ في `v2/DESIGN.md`، والمنهجيّةُ في مستند المشروع
-   `identity-method.md`.
+   وقالبُ «قائمة السجلّات». القانونُ في `v2/DESIGN.md` وحده.
 
    **لا قيمةَ خامٍ هنا:** الخطّ من `--ad-t-*`، والمسافة من `--space-*`، واللون من `--ad-*`،
    والزاوية من `--ad-r-*`. والسقّاطةُ تفحص هذا الملفّ بلا خطّ أساس: صفرٌ أو يسقط.
@@ -7525,3 +7524,28 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   }
   .ad-crop-post { justify-self: center; block-size: 14rem; }
 }
+
+/* ═══ زرّا واجهة الصفحة الرئيسيّة (محمد 2026-12-22) ═══
+   الأوّلُ أبيضُ كزرّ «انضمّ إلينا» في رأس الموقع، والثاني مفرَّغ: استثناءٌ لهذه الواجهة وحدَها من زجاجيّ اللوح.
+   والزرّان في صفٍّ واحدٍ على كلّ مقاس: في الضيّق يقتسمان عرضَ الكلام بحشوةٍ أضيق والخطُّ كما هو، وما ضاق عن 360 يسقط فيه الختمُ لا النصّ. */
+.ad-hro-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); max-inline-size: none; }
+.ad-hro-acts .ad-btn-inverse { background: var(--ad-plate-ink); color: var(--navy-700); box-shadow: var(--ad-rest); }
+.ad-hro-acts .ad-btn-inverse:hover { background: var(--ad-plate-ink-2); }
+@container (max-width: 899.98px) { .ad-hro-acts { justify-content: center; } }
+@container (max-width: 479.98px) {
+  .ad-hro-acts { flex-wrap: nowrap; gap: var(--space-2); }
+  .ad-hro-acts .ad-btn { flex: 1 1 auto; padding-inline: var(--space-3); }
+}
+@container (max-width: 359.98px) { .ad-hro-acts .ad-btn svg { display: none; } }
+
+/* ═══ جدارُ الأعمال في الرئيسيّة (محمد 2026-12-22) ═══
+   الاسمُ على صورته: يظهر بالمرور على الحاسوب الكبير، ودائمًا فيما دونه وعلى كلّ لمس، إذ لا مرورَ هناك.
+   وأرضُه من أزرق الهويّة لا سوادٌ، تذوب في الصورة بدرجاتٍ كثيرة فلا يُرى لها حدّ. */
+.ad-wk-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, color-mix(in oklab, var(--navy-950) 80%, transparent), color-mix(in oklab, var(--navy-950) 10%, transparent) 50%, transparent); transition: opacity .3s; }
+.ad-wk-cap { position: absolute; inset-inline: 0; inset-block-end: 0; padding: var(--space-16) var(--space-4) var(--space-4); color: var(--ad-white); text-align: start; text-shadow: 0 0 var(--space-2) var(--steel-800); background: linear-gradient(to top, color-mix(in oklab, var(--steel-800) 90%, transparent) 0%, color-mix(in oklab, var(--steel-800) 87%, transparent) 20%, color-mix(in oklab, var(--steel-800) 80%, transparent) 40%, color-mix(in oklab, var(--steel-800) 71%, transparent) 50%, color-mix(in oklab, var(--steel-800) 57%, transparent) 60%, color-mix(in oklab, var(--steel-800) 41%, transparent) 70%, color-mix(in oklab, var(--steel-800) 24%, transparent) 80%, color-mix(in oklab, var(--steel-800) 9%, transparent) 90%, color-mix(in oklab, var(--steel-800) 0%, transparent) 100%); opacity: 0; translate: 0 var(--space-2); transition: opacity .3s, translate .3s; }
+/* التصنيفُ يلتصق باسمه، أهدأَ منه وزنًا لا وضوحًا */
+.ad-wk-cap > span { display: block; font-size: var(--ad-t-badge); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-tight); color: var(--steel-100); }
+:is(.group:hover, .group:focus-visible) > .ad-wk-cap { opacity: 1; translate: none; }
+:is(.group:hover, .group:focus-visible) > .ad-wk-shade { opacity: 0; }
+@media (hover: none), (max-width: 1023.98px) { .ad-wk-cap { opacity: 1; translate: none; } .ad-wk-shade { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ad-wk-cap, .ad-wk-shade { transition: none; } }

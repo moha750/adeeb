@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { MeBrief } from "@/app/api/me/brief/route";
 import { REDUCE_MOTION, useMediaFlag } from "@/lib/useMediaFlag";
+import { Images, SquaresFour, UserCirclePlus } from "@phosphor-icons/react";
+import { AdButton } from "@/app/_ad/primitives";
+import { DuotoneZone } from "@/app/_components/glyphs";
 
 /**
  * **صدرُ الهبوط** — تخطيطُ المالك مُنفَّذًا بلغة أدِيب (٢٠٢٦-٠٩-٠٧).
@@ -29,33 +32,34 @@ import { REDUCE_MOTION, useMediaFlag } from "@/lib/useMediaFlag";
 
 export type Standing = "guest" | "account" | "volunteer" | "member";
 
+/* **الكلامُ عامّيّةٌ خفيفة، و«أدِيب» بالكسرة وحدها** (محمد 2026-12-22، بلغة الشاشة في قانون الهويّة). */
 const SPEECH: Record<Standing, { deck: string; cta: string; href: string }> = {
   guest: {
-    deck: "اجتمع شغفٌ بالحرف وإيمانٌ بالكلمة في جامعة الملك فيصل، فكان أدِيب. حكايةٌ تجاوزت الأسوار، وما زالت تُكتب.",
-    cta: "انضمّ لعائلة أَدِيب",
+    deck: "في جامعة الملك فيصل اجتمع ناس يحبون الحرف ويؤمنون بالكلمة، فصار أدِيب. وحكايتنا تعدّت الأسوار، وما زالت تنكتب.",
+    cta: "انضمّ لعائلة أدِيب",
     href: "/join",
   },
   account: {
     /* **لا يُفترض أنّه جاء ليتطوّع** (المالك ٢٠٢٦-١٠-١٨): أكثرُ الحسابات تُفتح للحجز، ودعوةُ
        التطوّع قائمةٌ في البوّابة وفي «انضمّ إلينا». فالخطابُ على هيئة خطاب المتطوّع. */
-    deck: "حسابُك في أدِيب جاهز، وحجوزاتُك وشهاداتُك تجدها في بوّابتك.",
+    deck: "حسابك في أدِيب جاهز، وحجوزاتك وشهاداتك كلها في بوابتك.",
     /* **وصاحبُ الحساب يرى البوّابةَ لا الانضمام** (المالك ٢٠٢٦-٠٩-١٢): «زرُّ بوّابة
        أدِيب لمن يمتلك حسابًا أيًّا يكن». والوجهةُ تتبع مفاتيحَه كما يفعل الرأس:
        من له غرفةٌ في اللوحة يقصدها، ومن لا فبيتُ حسابه — وبابُ الانضمام يبقى
        في الرأس وفي قسم الدعوة، فلا يُحجَب عنه. */
-    cta: "بوّابة أَدِيب",
+    cta: "بوّابة أدِيب",
     href: "/dashboard",
   },
   /* **وللمتطوّع خطابُه** (المالك ٢٠٢٦-١٠-٠٨): كان يُخاطَب خطابَ صديق أدِيب فيُدعى إلى أن يصير
      متطوّعًا وهو متطوّع. وفرصُه في غرفة «تطوّعي» من البوّابة، فالزرُّ إليها. */
   volunteer: {
-    deck: "أنت من متطوّعي أدِيب، وفرصُك القادمة تجدها في بوّابتك.",
-    cta: "بوّابة أَدِيب",
+    deck: "أنت من متطوعي أدِيب، وفرصك الجاية تلقاها في بوابتك.",
+    cta: "بوّابة أدِيب",
     href: "/dashboard/volunteer",
   },
   member: {
-    deck: "بوّابتُك مفتوحةٌ ومهامُّك تنتظرك، وما يجري في أَدِيب تجده في لوحتك.",
-    cta: "بوّابة أَدِيب",
+    deck: "بوابتك مفتوحة ومهامك تنتظرك، وكل جديد أدِيب تلقاه في لوحتك.",
+    cta: "بوّابة أدِيب",
     href: "/dashboard",
   },
 };
@@ -205,7 +209,7 @@ export function Hero({
         : viewer.standing === "volunteer"
           ? "volunteer"
           : "account");
-  const sp = SPEECH[standing];
+  const sp = SPEECH[hydrated ? standing : "guest"];
 
   /* **صورُ الشرائح تُطلب واحدةً بعد واحدة** (٢٠٢٦-١٠-٢٧، قياسُ جوّالٍ على 4G): كانت الستُّ
      تُطلب كلُّها مع أوّل بايت (~640KB) والظاهرةُ واحدة، فزاحمت ورقةَ التنسيق والكودَ حتى تأخّر
@@ -480,17 +484,17 @@ export function Hero({
 
         {/* السطرُ والزرُّ يتبدّلان بالمنزلة، ولا يُرسمان قبل الترطيب بخطابٍ قد
             يُبدَّل بعد جزءٍ من الثانية: يبدأ بخطاب الزائر وهو الأغلب. */}
-        <p className="hro-deck">{hydrated ? sp.deck : SPEECH.guest.deck}</p>
-        <div className="hro-acts btn-row">
-          <Link href={hydrated ? sp.href : SPEECH.guest.href} className="abtn abtn-inverse abtn-lg">
-            {hydrated ? sp.cta : SPEECH.guest.cta}
-          </Link>
-          <Link href="/works" className="abtn abtn-inverse-ghost abtn-lg">
-            تصفّح الأعمال
-          </Link>
-        </div>
+        <p className="hro-deck">{sp.deck}</p>
+        {/* **الأوّلُ أبيضُ والثاني مفرَّغ، في صفٍّ واحدٍ على كلّ مقاس** (محمد 2026-12-22، بعد أن قارن
+            الزجاجيَّ والمفرَّغ حيًّا): الأوّلُ لمن عزم، والثاني لمن يريد أن يعرفنا، وينزل إلى قسم الأعمال
+            في الصفحة نفسِها لأنّه يعرض ما تعرضه `/works`. */}
+        <DuotoneZone>
+          <div className="hro-acts ad-hro-acts">
+            <AdButton variant="inverse" size="lg" href={sp.href} icon={sp === SPEECH.guest ? <UserCirclePlus /> : <SquaresFour />}>{sp.cta}</AdButton>
+            <AdButton variant="inverse-quiet" size="lg" href="#works" icon={<Images />}>تصفّح الأعمال</AdButton>
+          </div>
+        </DuotoneZone>
 
-        {/* دليلُ النزول: كلمةٌ وقطرةُ مدادٍ على خيط، ورابطٌ يقصد أوّلَ الأقسام */}
         <a className="hro-more" href="#works">
           <span className="hro-more-t">{`تابِع الحكـ${T(6)}اية`}</span>
           <span className="hro-more-rail" aria-hidden />
