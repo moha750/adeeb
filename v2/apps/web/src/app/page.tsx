@@ -14,6 +14,9 @@ import { Hero } from "./_components/Hero";
 import { getHeroSlides } from "./_components/heroSlides";
 import { getHeroTicker } from "./_components/heroTicker";
 import { STRUCTURE_PATH } from "@/lib/structurePage";
+import { AdButton } from "@/app/_ad/primitives";
+import { ICON_WEIGHT } from "@/lib/iconWeight";
+import { TreeStructure } from "@phosphor-icons/react/dist/ssr";
 
 // يُعاد توليد الصفحة كل 60 ثانية بأحدث البيانات من Supabase (ISR)
 export const revalidate = 60;
@@ -56,13 +59,11 @@ export default async function Home() {
         <section id="board" className="py-20 md:py-28">
           <Container>
             <Reveal>
-              <LandingHeading eyebrow="فريق" title="أهل الدفّة" deck="المجلس الذي يقود النادي ويرعى مسيرته." align="center" />
+              <LandingHeading eyebrow="فريق" title="أهل الدفّة" deck="المجلس اللي يقود النادي ويهتم بمسيرته." align="center" />
               <BoardMembers />
               {/* بابُ الهيكلة كاملةً (المالك ٢٠٢٦-١٠-١٨): المجلسُ هنا، والشجرةُ كلُّها هناك */}
               <div className="mt-10 flex justify-center">
-                <Link href={STRUCTURE_PATH} className="abtn abtn-ghost abtn-lg">
-                  الهيكلة كاملة
-                </Link>
+                <AdButton size="lg" href={STRUCTURE_PATH} icon={<TreeStructure weight={ICON_WEIGHT} />}>الهيكلة كاملة</AdButton>
               </div>
             </Reveal>
           </Container>

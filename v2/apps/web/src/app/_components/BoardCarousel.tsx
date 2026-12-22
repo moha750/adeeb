@@ -60,6 +60,8 @@ function slideStyle(rel: number, spacing: number, visible: number) {
     transform: `translateX(calc(-50% + ${AXIS * rel * spacing}px)) scale(${scale.toFixed(3)})`,
     opacity,
     zIndex: 100 - Math.round(a),
+    /** اسمُ من في الوسط وحده يُقرأ: بطاقةُ الجانب يحجبها ما قبلها، فاسمُها كان يظهر مبتورًا. */
+    name: Number(Math.max(0, 1 - a * 1.6).toFixed(2)),
     dim: Number(Math.min(0.42, a * 0.2).toFixed(2)),
   };
 }
@@ -140,6 +142,8 @@ export function BoardCarousel({ members }: { members: Member[] }) {
       el.style.pointerEvents = st.opacity > 0.05 ? "auto" : "none";
       const dim = el.querySelector<HTMLElement>(".bc-dim");
       if (dim) dim.style.opacity = String(st.dim);
+      const cap = el.querySelector<HTMLElement>(".ad-bd-cap");
+      if (cap) cap.style.opacity = String(st.name);
     }
   };
 
@@ -235,35 +239,33 @@ export function BoardCarousel({ members }: { members: Member[] }) {
                   ) : (
                     <div className="bc-mono" style={{ fontSize: monoSize }}><User /></div>
                   )}
-                  <div className="bc-grad" />
-                  <div className="bc-info">
+                  <div className="ad-bd-cap" style={{ opacity: st.name }} inert={a !== 0}>
                     <div>
                       {/* الاسمُ يقود إلى صفحته العلنيّة — اسمٌ بلا مقصدٍ لا يُنقَر.
                           والنقرُ يُوقَف عن الشريط فلا يُحسَب سحبًا للبطاقة. */}
                       {m.public_slug ? (
                         <a
-                          className="bc-nm"
+                          className="ad-bd-nm"
                           href={`/m/${encodeURIComponent(m.public_slug)}`}
                           onClick={(e) => e.stopPropagation()}
-                          style={{ pointerEvents: a === 0 ? "auto" : "none" }}
                         >
                           {toLatinDigits(m.full_name)}
                         </a>
                       ) : (
-                        <div className="bc-nm">{toLatinDigits(m.full_name)}</div>
+                        <div className="ad-bd-nm">{toLatinDigits(m.full_name)}</div>
                       )}
-                      {roleLine ? <div className="bc-rl">{roleLine}</div> : null}
+                      {roleLine ? <div className="ad-bd-rl">{roleLine}</div> : null}
                     </div>
                     {(tw || li) && (
-                      <div className="bc-socs" style={{ pointerEvents: a === 0 ? "auto" : "none" }}>
+                      <div className="ad-bd-socs">
                         {tw && (
                           <a href={tw} target="_blank" rel="noopener noreferrer" aria-label={`${m.full_name} على X`} onClick={(e) => e.stopPropagation()}>
-                            <XLogo size={16} aria-hidden />
+                            <XLogo size={18} aria-hidden />
                           </a>
                         )}
                         {li && (
                           <a href={li} target="_blank" rel="noopener noreferrer" aria-label={`${m.full_name} على LinkedIn`} onClick={(e) => e.stopPropagation()}>
-                            <LinkedinLogo size={16} aria-hidden />
+                            <LinkedinLogo size={18} aria-hidden />
                           </a>
                         )}
                       </div>
@@ -276,7 +278,7 @@ export function BoardCarousel({ members }: { members: Member[] }) {
           })}
         </div>
       </div>
-      <CarouselNav className="mt-2" onPrev={() => go(-1)} onNext={() => go(1)} />
+      <CarouselNav className="mt-4" onPrev={() => go(-1)} onNext={() => go(1)} />
     </div>
   );
 }
