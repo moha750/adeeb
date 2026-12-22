@@ -6472,29 +6472,47 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
 .door .door-thread > .ad-alt { margin-block-start: var(--space-5); }
 /* «العودة إلى الموقع» في الوسط: زرُّ الهويّة `inline-flex` فلا تتوسّطه الهوامشُ الآليّة */
 .door .door-out { display: flex; }
-/* **بابُ التهنئة: البوستُ بطلُ الورقة** (محمد ٢٠٢٦-١٢-٢٠، بدل البوست الصغير في عمود الخطوة ١٢-١٣). **في الجوّال** (اعتمده): الرأسُ ثمّ البوستُ
-   بعرض الشاشة ثمّ الزرّان واحدًا تحت الآخر. **وفي اللوحيّ**: كذلك، والبوستُ بطول ما بقي والزرّان صفًّا. **وفي العريض**: عمودان، البوستُ بطول
-   الورقة، وبجانبه العنوانُ في أعلاه والزرّان في أسفله وسطورُ التهنئة بينهما، فلا يطفو شيءٌ في فراغ (رُفض: العمودُ في وسط الارتفاع وفوقه وتحته
-   فراغ، والعنوانُ والزرّان على طرفي البوست وبينهما فراغ، والبوستُ في الوسط بسطرٍ صغير، والصفحةُ لوحًا واحدًا «مسرحًا»). والزرّان بمقاسٍ واحد */
+/* **بابُ التهنئة: البوستُ بطلُ الورقة** (محمد ٢٠٢٦-١٢-٢٠، وأعاد بناءه ٢٠٢٦-١٢-٢٢). **بلا سطور** (الجوّال واللوحيّ الرأسيّ): «هديّتك من أدِيب» ثمّ
+   البوستُ ثمّ «احفظ البوست» ثمّ «ادخل بوّابتك»، واحدًا فوق الآخر وبعرض البوست تمامًا: عرضُه متغيّرٌ واحد يقرؤه البوستُ وعمودُ الزرّين. **وفي العريض**
+   عمودان متوازيان يبدآن من خطٍّ وينتهيان عند خطّ: سطورُ التهنئة بطول البوست و«ادخل بوّابتك» تحتها، والبوستُ و«احفظ البوست» تحته. والزرّان بالحجم
+   المتوسّط في كلّ حجم. (رُفض: العنوانُ والسطورُ والزرّان معًا أطولُ من البوست، وفراغٌ بين السطور والزرّ، والزرّان صفًّا أعرضَ من البوست، والبوستُ
+   في اللوحيّ الرأسيّ يُصغَّر ليظهر الزرّان في أوّل شاشة، و«تهنئتك باسمك» عنوانًا) */
 .door .door-thread:has(> .door-welcome) { max-inline-size: 56rem; }
-.door .door-welcome { display: grid; grid-template-areas: "head" "post" "acts" "note"; justify-items: stretch; row-gap: var(--space-5); }
+.door .door-welcome { --post-w: min(100%, 22rem); display: grid; grid-template-columns: 1fr var(--post-w) 1fr; grid-template-areas: "head head head" ". post ." ". save ." ". acts ." "note note note"; row-gap: var(--space-5); }
 .door .door-welcome > .door-head { grid-area: head; margin: 0; }
-.door .door-welcome-post { grid-area: post; justify-self: center; inline-size: min(100%, 22rem); aspect-ratio: 9 / 16; border-radius: var(--ad-r-plate); box-shadow: var(--ad-rest); }
+.door .door-welcome-post { grid-area: post; inline-size: var(--post-w); aspect-ratio: 9 / 16; border-radius: var(--ad-r-plate); box-shadow: var(--ad-rest); }
 .door .door-welcome-facts { display: none; grid-area: facts; }
-.door .door-welcome-acts { grid-area: acts; display: grid; gap: var(--space-3); }
-.door .door-welcome-acts > .ad-btn { inline-size: 100%; justify-content: center; }
+.door .door-welcome-save { grid-area: save; display: grid; }
+.door .door-welcome-acts { grid-area: acts; display: grid; margin-block-start: calc(var(--space-3) - var(--space-5)); } /* بفسحة الزرّين لا بفسحة الأقسام */
+.door .door-welcome :is(.door-welcome-save, .door-welcome-acts) > .ad-btn { inline-size: 100%; justify-content: center; }
 .door .door-welcome-note { grid-area: note; }
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .door .door-welcome { justify-items: center; }
-  .door .door-welcome > .door-head { justify-self: stretch; }
-  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) * 6), 44rem); } /* والزرّان في أوّل شاشة */
-  .door .door-welcome-acts { grid-template-columns: 1fr 1fr; inline-size: 100%; }
+.door .door-welcome .ad-btn-lg { min-block-size: var(--ad-ctl); padding-inline: var(--space-4); }
+.door .door-welcome .ad-btn-lg.ad-btn-line:has(> svg) { padding-inline: var(--space-1) var(--space-4); }
+.door .door-welcome .ad-btn-lg.ad-btn-line > svg { inline-size: var(--space-4); block-size: var(--space-4); padding: calc(var(--space-2) - 1px); }
+@media (min-width: 600px) {
+  .door .door-welcome { --post-w: min(100%, 28rem); } /* بعرض الورقة تقريبًا كالجوّال، والزرّان بعد تمريرٍ قصير */
 }
-@media (min-width: 900px) {
-  .door .door-welcome { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts post" "note post"; column-gap: var(--space-10); row-gap: var(--space-6); align-items: start; }
-  .door .door-welcome > .door-head :is(.door-kicker, .door-sub) { display: none; } /* السطورُ تقولهما */
-  .door .door-welcome-facts { display: block; align-self: center; }
-  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) - var(--space-12)), 48rem); } /* بطول الورقة كلّه بلا تمرير */
+/* **العمودان بمقاسهما الكامل أو لا عمودان** (محمد ٢٠٢٦-١٢-٢٢: «حين يصغر السطورُ أو البوستُ بكسلٍ واحد يصير كلُّه عمودًا واحدًا»): المقاسُ الكامل
+   بوستٌ لا يقلّ عن ١٨٫٥rem عرضًا (٢٩٦ في ٥٢٦) وعمودُ سطورٍ لا يقلّ عن ٢٠٫٥rem (يسع «قبولك في نادي أدِيب» سطرًا واحدًا)، فالحاوية ٤١٫٥rem فأكثر وسطورُها بخطّها الكبير دائمًا. ويكبران مع الشاشة
+   ولا يصغران: الورقةُ ستّون في المئة من عرضها، فالعرضُ ١٢٦٤ فأكثر، والبوستُ وزرُّه بطول الورقة بلا تمرير، فالارتفاعُ ٧٧٦ فأكثر. وما دون ذلك عمودٌ واحد */
+@media (min-width: 1264px) and (min-height: 776px) {
+  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(20.5rem, 1fr) auto; grid-template-rows: 1fr auto auto; grid-template-areas: "facts post" "acts save" "note note"; column-gap: var(--space-10); row-gap: var(--space-4); }
+  .door .door-welcome > .door-head { display: none; } /* السطورُ تقول ما يقوله */
+  .door .door-welcome-acts { margin-block-start: 0; }
+  .door .door-welcome-facts { align-self: stretch; display: grid; }
+  .door .door-welcome-facts > .ad-lines { grid-auto-rows: 1fr; }
+  .door .door-welcome-facts .ad-line-hit { block-size: 100%; }
+  /* بطول الورقة بلا تمرير والزرُّ تحته، ولا يأخذ من عمود السطور ما دون مقاسه */
+  .door .door-welcome-post { inline-size: min(calc(100cqi - 20.5rem - var(--space-10)), calc((100dvh - var(--space-24) * 2 - var(--ad-ctl) - var(--space-4)) * 9 / 16), calc(44rem * 9 / 16)); }
+}
+/* وحين يتّسع عمودُ السطور تكبر السطورُ معه: الرمزُ ختمٌ أكبر، والقيمةُ بخطّ العرض، فيملأ العمودُ طولَ البوست بما يُقرأ لا بفراغ */
+@container (min-width: 40rem) {
+  .door .door-welcome-facts .ad-line-hit { gap: var(--space-4); padding-inline: var(--space-6); }
+  .door .door-welcome-facts .ad-line-ic { inline-size: var(--space-12); block-size: var(--space-12); border-radius: var(--ad-r-ctl); }
+  .door .door-welcome-facts .ad-line-ic svg { inline-size: var(--space-6); block-size: var(--space-6); }
+  .door .door-welcome-facts .ad-line-kv { gap: var(--space-1); }
+  .door .door-welcome-facts .ad-line-k { font-size: var(--ad-t-ui); }
+  .door .door-welcome-facts .ad-line-v { font-family: var(--font-display); font-size: var(--ad-t-section); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); }
 }
 /* المسافةُ بين الطرق تتّسع للّسان ظهر أم لم يظهر، فيبقى إيقاعُ الكتلة واحدًا (رُدّت ٣٢: فكّكت الكتلة) */
 .door .door-ways { row-gap: var(--space-6); padding-block-start: var(--space-4); }
