@@ -7,7 +7,7 @@
  * - **قائدُ اللجنة**: يتواصل مع عضوه ويعرف ما سلّم.
  * - **الرئيسان**: الصورةُ كلُّها.
  *
- * **وترتيبُها من أسئلتهم:** الرأسُ يجيب أوّلَها بنظرة (مقعدُه، ومتى انضمّ، و**آخرُ دخول**)، وأرقامُه ما يُسأل عنه أوّلًا (الحضور، والمهامّ،
+ * **وترتيبُها من أسئلتهم:** الرأسُ يجيب أوّلَها بنظرة (مقعدُه، ومتى انضمّ، و**آخرُ نشاط**)، وأرقامُه ما يُسأل عنه أوّلًا (الحضور، والمهامّ،
  * والإنذارات؛ والشهاداتُ سطورٌ في «العمل» لا رقمٌ في الرأس، انظر `figures`)، و«التواصل» في رأس العمود الضيّق وأوّلَ الأقسام في الجوّال (الجوّالُ والبريد ووصولُ الإشعار). ثمّ العمودُ العريض
  * بترتيب الحاجة: «العمل» (ما يُحاسَب عليه)، ثمّ «المسيرة» (مقاعدُه الآن وقبلُ)، ثمّ الفعاليّات والتطوّع والترشّحات والأوسمة والنشاطُ في
  * الموقع، و«السجلّ» آخرًا لأنّه أطولُها ويكبر مع الأيّام. والضيّقُ لما لا يتغيّر إلّا نادرًا: الدراسةُ والحسابات — **وفي الجوّال تنزلان آخرَ
@@ -26,7 +26,7 @@ import { useState, type ReactNode } from "react";
 import {
   AddressBook, Armchair, BellRinging, BellSlash, Briefcase, Buildings, CalendarCheck, CalendarPlus, CalendarX, Certificate, ChartLineUp,
   ChatCenteredText, ChatCircle, ClockCounterClockwise, Copy, Envelope, GameController, Globe, GraduationCap, Handshake, Hash, Heart,
-  IdentificationCard, ListChecks, Medal, Megaphone, Path, Phone, ShareNetwork, ShieldWarning, SignIn, Ticket, Tray, UserCheck, UserCircle, UserMinus,
+  IdentificationCard, ListChecks, Medal, Megaphone, Path, Phone, Pulse, ShareNetwork, ShieldWarning, SignIn, Ticket, Tray, UserCheck, UserCircle, UserMinus,
 } from "@phosphor-icons/react";
 import { ArrowCounterClockwise, ArrowRight, ArrowSquareOut, CaretDown, CheckCircle, XCircle } from "@/app/_components/glyphs";
 import { DropdownMenu } from "@/app/dashboard/_components/DropdownMenu";
@@ -46,6 +46,7 @@ import { AdActs, AdBadge, AdButton, AdConfirm, AdNote, AdRoom, PlateCrumb, cutOf
 import { useRoomCrumb } from "../crumb";
 import type { RoomMeta } from "./meta";
 import { fmtDayFull, fmtNum, relTime } from "../format";
+import { clubDayKey, daysBetweenKeys } from "@/lib/dates";
 import { BADGE_FEMININE, BADGE_ICON, memberOps } from "./memberVocab";
 import { CandidacyBanModal } from "./CandidacyBanModal";
 import type { MemberRow } from "@/app/dashboard/members/data";
@@ -119,8 +120,16 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
   const copy = (text: string, done: string) => async () => {
     try { await copyText(text); toast.success(done); } catch { toast.error("تعذّر النسخ"); }
   };
-  // «آخر دخول أمس» قريبًا، و«آخر دخول في 3 ديسمبر 2026» حين يكون التاريخُ كاملًا
-  const when = (iso: string) => (serverNow - +new Date(iso) < WEEK ? relTime(iso, serverNow) : `في ${fmtDayFull(iso)}`);
+  /*
+   * **يومُ النشاط لا ساعتُه** (٢٠٢٦-١٢-٢٢): الجلسةُ تُجدَّد كلَّ ساعةٍ تقريبًا فلا تُصدَّق دقيقتُها («منذ 50 دقيقة» لمن هو في الموقع الآن)،
+   * والسؤالُ «أنشطٌ هو؟» يجيبه اليوم: «نشط اليوم»، «نشط أمس»، ثمّ «آخر نشاط قبل 5 أيّام»، ثمّ تاريخُه كاملًا.
+   */
+  const activeLine = (iso: string) => {
+    const days = daysBetweenKeys(clubDayKey(iso), clubDayKey(new Date(serverNow).toISOString()));
+    if (days <= 0) return g("نشط اليوم", "نشطت اليوم");
+    if (days === 1) return g("نشط أمس", "نشطت أمس");
+    return `آخر نشاط ${serverNow - +new Date(iso) < WEEK ? relTime(iso, serverNow) : `في ${fmtDayFull(iso)}`}`;
+  };
 
   /* ── الأفعال: «التواصل» ثمّ «تعديل البيانات» ظاهران، والبقيّةُ «المزيد» بشروط الكشف نفسِها (`memberOps`) ── */
   const all = memberOps(m, {
@@ -172,9 +181,10 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
         ? `حُذف ${g("حسابه", "حسابها")} في ${fmtDayFull(p.leaving.deletedAt)}`
         : `${g("طلب", "طلبت")} حذف ${g("حسابه", "حسابها")}${p.leaving.requestedAt ? ` في ${fmtDayFull(p.leaving.requestedAt)}` : ""}`,
     }] : []),
-    // ما لم يُقرأ لا يُقال: فشلُ قراءة الدخول يُغيّب السطر، لا يدّعي «لم يدخل»
-    ...(!p.lastSignIn ? [] : p.lastSignIn.at
-      ? [{ icon: <SignIn />, text: `آخر دخول ${when(p.lastSignIn.at)}` }]
+    // ما لم يُقرأ لا يُقال: فشلُ القراءة يُغيّب السطر، لا يدّعي «لم يدخل». والنشاطُ لا تسجيلُ الدخول: من بقي داخلًا أسبوعين كان يُقال عنه
+    // «آخر دخول قبل أسبوعين» وهو يتصفّح الآن
+    ...(!p.lastActive ? [] : p.lastActive.at
+      ? [{ icon: <Pulse />, text: activeLine(p.lastActive.at) }]
       : [{ icon: <SignIn />, text: g("لم يدخل حسابه بعد", "لم تدخل حسابها بعد"), tone: "warn" as const }]),
   ];
   // سطورُ الرأس سطحٌ واحد: «انتهت عضويّته» حمراءُ وحدها، و«لم يدخل حسابه» بجانبها بحبر الورقة (مساعدُ النغمة الواحدة أعلاه)
@@ -184,11 +194,12 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
    * **صفُّ الأرقام كلُّه بشرائطه** (المدير السابع ٢٠٢٦-١٢-٠٤): كانت «الشهادات» رقمًا عاريًا بجانب «الإنذارات» بشريطها، فاختلف الصفُّ على
    * نفسه. والشريطُ لا يُخترع لها: لا مقامَ للشهادات (ليست «من» شيء)، وشريطٌ ممتلئٌ دائمًا كذبٌ بصريّ. فالرأسُ لما له مقام — الحضورُ من
    * فعاليّاتٍ مضت، والمهامُّ من مهامَّ حلّ موعدُها، والإنذاراتُ من حدّها — والشهاداتُ سطورُها في «العمل» بأسمائها وتواريخها، وهي أنفعُ من عددها.
+   * **وما لا مقامَ له بعد يغيب** (٢٠٢٦-١٢-٢٢): كان «0 / 0» بشريطٍ فارغٍ يأخذ مكانَ رقمٍ ولا يقول شيئًا، والقسمُ تحته يقول الفراغ بكلمته.
    */
   const figures: AdFigure[] = [
     // الحضورُ من فعاليّاتٍ مضت، والمهامُّ من مهامَّ حلّ موعدُها: ما لم يحن بعد ليس غيابًا ولا تقصيرًا
-    ...(p.events ? [{ icon: <UserCheck />, label: "الحضور", value: `${fmtNum(p.events.attended)} / ${fmtNum(p.events.past)}`, of: { now: p.events.attended, max: p.events.past, note: p.events.past ? undefined : p.events.booked ? "لم تُقم بعد" : "لا حجوزات" } }] : []),
-    ...(p.tasks ? [{ icon: <ListChecks />, label: "المهامّ", value: `${fmtNum(p.tasks.delivered)} / ${fmtNum(p.tasks.due)}`, of: { now: p.tasks.delivered, max: p.tasks.due, note: p.tasks.due ? undefined : p.tasks.total ? "لم يحلّ موعدها" : "لا مهامّ" } }] : []),
+    ...(p.events?.past ? [{ icon: <UserCheck />, label: "الحضور", value: `${fmtNum(p.events.attended)} / ${fmtNum(p.events.past)}`, of: { now: p.events.attended, max: p.events.past } }] : []),
+    ...(p.tasks?.due ? [{ icon: <ListChecks />, label: "المهامّ", value: `${fmtNum(p.tasks.delivered)} / ${fmtNum(p.tasks.due)}`, of: { now: p.tasks.delivered, max: p.tasks.due } }] : []),
     ...(p.warnings ? [{ icon: <ShieldWarning />, label: "الإنذارات", value: `${fmtNum(p.warnings.activeCount)} / ${fmtNum(p.warnings.limit)}`, of: { now: p.warnings.activeCount, max: p.warnings.limit } }] : []),
   ];
   const back = { label: `العودة إلى ${room.title}`, href: former && room.navPath === "/dashboard/members/active" ? `${room.navPath}?tab=former` : room.navPath };
@@ -395,19 +406,20 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
           figures={figures}
         />
       </div>
-      <AdCols top aside={contactSec} asideEnd={studySec || socialSec ? <>{studySec}{socialSec}</> : undefined}>
+      {/* **العمودان يتقاربان طولًا، والسجلُّ تحتهما بعرض الغرفة** (٢٠٢٦-١٢-٢٢): كان السجلُّ في العمود العريض وهو أطولُ ما في الصفحة ويكبر
+          مع الأيّام، فيبقى تحت العمود الضيّق فراغٌ بطوله. والنشاطُ في الموقع سطورٌ قصيرةٌ من جنس «الحسابات» فمكانُه الضيّق */}
+      <AdCols top aside={contactSec} asideEnd={studySec || socialSec || siteSec ? <>{studySec}{socialSec}{siteSec}</> : undefined}>
         {work.length ? <AdSection icon={<Briefcase />} title="العمل">{work}</AdSection> : null}
         {journey.length ? <AdSection icon={<Path />} title="المسيرة في أدِيب">{journey}</AdSection> : null}
         {eventsSec}
         {volSec}
         {candSec}
         {badgesSec}
-        {siteSec}
         {quietNote}
-        {p.log.length
-          ? <AdLog title="السجلّ" icon={<ClockCounterClockwise />} items={p.log} at={(e) => e.at} idOf={(e) => e.id} event={event} noun={AR_HAPPENED} now={serverNow} />
-          : null}
       </AdCols>
+      {p.log.length
+        ? <AdLog title="السجلّ" icon={<ClockCounterClockwise />} items={p.log} at={(e) => e.at} idOf={(e) => e.id} event={event} noun={AR_HAPPENED} now={serverNow} />
+        : null}
       {dialogs}
       {banFor ? <CandidacyBanModal key={banFor.id} member={banFor} onClose={() => setBanFor(null)} /> : null}
     </AdRoom>
