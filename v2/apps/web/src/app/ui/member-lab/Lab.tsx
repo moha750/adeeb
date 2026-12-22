@@ -52,14 +52,23 @@ const full: P = {
   warnings: { limit: 3, activeCount: 1, active: [{ id: "warn1", at: "2026-11-11T09:00:00Z", category: "غياب", reason: "تغيّب عن اجتماع اللجنة مرّتين بلا عذر.", by: "سلمان العتيبي" }] },
 };
 
-export function Lab({ v, kase, dark }: { v: "now" | "next"; kase: "busy" | "new"; dark: boolean }) {
+export function Lab({ v, kase, dark, online }: { v: "now" | "next"; kase: "busy" | "new"; dark: boolean; online: boolean }) {
   useEffect(() => { document.documentElement.setAttribute("data-theme", dark ? "dark" : "light"); }, [dark]);
+  // «متّصل الآن» شكلٌ معروضٌ للحكم وحده: لا مصدرَ له بعد، فيُكتب فوق السطر هنا لا في الغرفة
+  useEffect(() => {
+    if (!online) return;
+    const line = [...document.querySelectorAll<HTMLElement>(".ad-rtk .ad-meta-line")].find((l) => l.textContent?.includes("آخر نشاط"));
+    if (!line) return;
+    line.dataset.tone = "ok";
+    const t = line.querySelector("span");
+    if (t) t.textContent = "متّصل الآن";
+  }, [online]);
   const p = kase === "new" ? full : busy;
   const Room = v === "now" ? RoomNow : MemberProfileRoom;
   return (
     <ToastProvider>
       <DashboardShell user={{ fullName: "سلمان العتيبي", avatar: null, gender: "male" }} caps={["view_members", "view_own_membership", "use_portal"]} scope={{ unit: null, units: [], department: null, committee: null, elections: { canRun: false, hasCandidacy: false, canVote: false } }}>
-        <p className="ad-note" role="note"><b>{v === "now" ? "الشكل الحالي" : "المقترح"}</b>، بيانات خياليّة</p>
+        <p className="ad-note" role="note"><b>{v === "now" ? "الشكل الحالي" : online ? "المقترح وفيه «متّصل الآن»" : "المقترح"}</b>، بيانات خياليّة</p>
         <Room profile={p} room={{ navPath: "/dashboard/members/active", title: "أعضاء أدِيب" }} viewerId="x" canBan={false} serverNow={NOW} />
       </DashboardShell>
     </ToastProvider>

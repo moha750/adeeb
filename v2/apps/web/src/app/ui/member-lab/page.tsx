@@ -16,5 +16,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </div>
     );
   }
-  return <Lab v={q.v === "now" ? "now" : "next"} kase={q.case === "new" ? "new" : "busy"} dark={theme === "dark"} />;
+  return <Lab v={q.v === "now" ? "now" : "next"} kase={q.case === "new" ? "new" : "busy"} online={q.v === "online"} dark={theme === "dark"} />;
 }
