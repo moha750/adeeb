@@ -6477,26 +6477,32 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
    الورقة، وبجانبه العنوانُ في أعلاه والزرّان في أسفله وسطورُ التهنئة بينهما، فلا يطفو شيءٌ في فراغ (رُفض: العمودُ في وسط الارتفاع وفوقه وتحته
    فراغ، والعنوانُ والزرّان على طرفي البوست وبينهما فراغ، والبوستُ في الوسط بسطرٍ صغير، والصفحةُ لوحًا واحدًا «مسرحًا»). والزرّان بمقاسٍ واحد */
 .door .door-thread:has(> .door-welcome) { max-inline-size: 56rem; }
-.door .door-welcome { display: grid; grid-template-areas: "head" "post" "acts" "note"; justify-items: stretch; row-gap: var(--space-5); }
+.door .door-welcome { display: grid; grid-template-areas: "head" "post" "acts" "save" "note"; justify-items: stretch; row-gap: var(--space-5); }
 .door .door-welcome > .door-head { grid-area: head; margin: 0; }
 .door .door-welcome-post { grid-area: post; justify-self: center; inline-size: min(100%, 22rem); aspect-ratio: 9 / 16; border-radius: var(--ad-r-plate); box-shadow: var(--ad-rest); }
 .door .door-welcome-facts { display: none; grid-area: facts; }
-.door .door-welcome-acts { grid-area: acts; display: grid; gap: var(--space-3); }
-.door .door-welcome-acts > .ad-btn { inline-size: 100%; justify-content: center; }
+.door .door-welcome-acts { grid-area: acts; display: grid; }
+.door .door-welcome-save { grid-area: save; display: grid; }
+.door .door-welcome :is(.door-welcome-acts, .door-welcome-save) > .ad-btn { inline-size: 100%; justify-content: center; }
 .door .door-welcome-note { grid-area: note; }
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .door .door-welcome { justify-items: center; }
-  .door .door-welcome > .door-head { justify-self: stretch; }
-  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) * 6), 44rem); } /* والزرّان في أوّل شاشة */
-  .door .door-welcome-acts { grid-template-columns: 1fr 1fr; inline-size: 100%; }
+@media (max-width: 599.98px) { .door .door-welcome-save { margin-block-start: calc(var(--space-3) - var(--space-5)); } } /* في الجوّال الزرّان متلاصقان كما اعتُمدا */
+/* **من اللوحيّ فصاعدًا الزرّان بالحجم المتوسّط** (محمد ٢٠٢٦-١٢-٢٢: «لا داعي أن تكون بحجمٍ كبير»): الكبيرُ للجوّال وحده كما اعتُمد */
+@media (min-width: 600px) {
+  .door .door-welcome .ad-btn-lg { min-block-size: var(--ad-ctl); padding-inline: var(--space-4); }
+  .door .door-welcome .ad-btn-lg.ad-btn-line:has(> svg) { padding-inline: var(--space-1) var(--space-4); }
+  .door .door-welcome .ad-btn-lg.ad-btn-line > svg { inline-size: var(--space-4); block-size: var(--space-4); padding: calc(var(--space-2) - 1px); }
 }
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .door .door-welcome { grid-template-columns: 1fr 1fr; grid-template-areas: "head head" "post post" "acts save" "note note"; column-gap: var(--space-3); }
+  .door .door-welcome-post { inline-size: auto; block-size: min(calc(100dvh - var(--space-24) * 6), 44rem); }
+}
+/* **في العريض عمودان متوازيان** (محمد ٢٠٢٦-١٢-٢٢): يبدأ العنوانُ من خطّ رأس البوست، وينتهي «ادخل بوّابتك» على خطّ «احفظ البوست» تحته، والسطورُ بينهما.
+   والبوستُ بطول الورقة بلا تمرير، ويُبقي لعمود السطور ١٥٫٥rem على الأقلّ فيقف كلُّ سطرٍ في سطره (كان في اللوحيّ الأفقيّ كلُّ كلمةٍ سطرًا) */
 @media (min-width: 900px) {
-  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts post" "note post"; column-gap: var(--space-10); row-gap: var(--space-6); align-items: start; }
+  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; grid-template-areas: "head post" "facts post" "acts save" "note note"; column-gap: var(--space-10); row-gap: var(--space-4); align-items: start; }
   .door .door-welcome > .door-head :is(.door-kicker, .door-sub) { display: none; } /* السطورُ تقولهما */
-  .door .door-welcome-facts { display: block; align-self: center; }
-  /* بطول الورقة كلّه بلا تمرير، **ويُبقي لعمود السطور ١٥٫٥rem على الأقلّ، فيقف كلُّ سطرٍ في سطره** (٢٠٢٦-١٢-٢١): كان البوستُ يأخذ عرضَه من الارتفاع وحده، فضاق العمودُ
-     في اللوحيّ الأفقيّ (١٠٢٤) حتى صارت كلُّ كلمةٍ سطرًا. فعرضُه الأصغرُ من ثلاثة: ما يتركه للعمود، وما يسمح به الارتفاع، وسقفُه */
-  .door .door-welcome-post { inline-size: min(calc(100cqi - var(--space-24) * 2.5 - var(--space-2) - var(--space-10)), calc((100dvh - var(--space-24) - var(--space-12)) * 9 / 16), calc(48rem * 9 / 16)); block-size: auto; align-self: center; } /* وإن قصر عن العمود توسّطه، فلا يبقى تحته فراغ */
+  .door .door-welcome-facts { display: block; } /* تحت العنوان مباشرةً، والفسحةُ فوق الزرّ: العنوانُ وما يعنونه كتلة، والفعلُ ذيلُها */
+  .door .door-welcome-post { inline-size: min(calc(100cqi - var(--space-24) * 2.5 - var(--space-2) - var(--space-10)), calc((100dvh - var(--space-24) * 2 - var(--ad-ctl) - var(--space-4)) * 9 / 16), calc(44rem * 9 / 16)); block-size: auto; }
 }
 /* المسافةُ بين الطرق تتّسع للّسان ظهر أم لم يظهر، فيبقى إيقاعُ الكتلة واحدًا (رُدّت ٣٢: فكّكت الكتلة) */
 .door .door-ways { row-gap: var(--space-6); padding-block-start: var(--space-4); }

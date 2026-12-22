@@ -59,8 +59,12 @@ export function WelcomeDoorBody({ w }: { w: WelcomeData }) {
             <AdLine icon={<Buildings />} k="من" v={w.from} />
           </ul>
         </div>
+        {/* **الزرّان كلٌّ تحت عموده** (محمد ٢٠٢٦-١٢-٢٢: «كلُّ شيءٍ متوازٍ بصريًّا»): «احفظ البوست» تحت البوست الذي يحفظه، و«ادخل بوّابتك» تحت
+            السطور على خطّه، فيبدأ العمودان من خطٍّ وينتهيان عند خطّ. وفي الضيّق يعودان واحدًا تحت الآخر كما اعتُمد */}
         <div className="door-welcome-acts">
           <Link href="/dashboard" className="ad-btn ad-btn-fill ad-btn-lg"><SignIn aria-hidden />ادخل بوّابتك</Link>
+        </div>
+        <div className="door-welcome-save">
           <Btn variant="ghost" size="lg" loading={busy} onClick={save} icon={<DownloadSimple />}>احفظ البوست</Btn>
         </div>
         {err ? <div className="door-welcome-note"><AdNote tone="bad" title={err} onClose={() => setErr(null)} /></div> : null}
