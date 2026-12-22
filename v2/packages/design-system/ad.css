@@ -7537,3 +7537,15 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-hro-acts .ad-btn { flex: 1 1 auto; padding-inline: var(--space-3); }
 }
 @container (max-width: 359.98px) { .ad-hro-acts .ad-btn svg { display: none; } }
+
+/* ═══ جدارُ الأعمال في الرئيسيّة (محمد 2026-12-22) ═══
+   الاسمُ على صورته: يظهر بالمرور على الحاسوب الكبير، ودائمًا فيما دونه وعلى كلّ لمس، إذ لا مرورَ هناك.
+   وأرضُه من أزرق الهويّة لا سوادٌ، تذوب في الصورة بدرجاتٍ كثيرة فلا يُرى لها حدّ. */
+.ad-wk-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, color-mix(in oklab, var(--navy-950) 80%, transparent), color-mix(in oklab, var(--navy-950) 10%, transparent) 50%, transparent); transition: opacity .3s; }
+.ad-wk-cap { position: absolute; inset-inline: 0; inset-block-end: 0; padding: var(--space-16) var(--space-4) var(--space-4); color: var(--ad-white); text-align: start; text-shadow: 0 0 var(--space-2) var(--steel-800); background: linear-gradient(to top, color-mix(in oklab, var(--steel-800) 90%, transparent) 0%, color-mix(in oklab, var(--steel-800) 87%, transparent) 20%, color-mix(in oklab, var(--steel-800) 80%, transparent) 40%, color-mix(in oklab, var(--steel-800) 71%, transparent) 50%, color-mix(in oklab, var(--steel-800) 57%, transparent) 60%, color-mix(in oklab, var(--steel-800) 41%, transparent) 70%, color-mix(in oklab, var(--steel-800) 24%, transparent) 80%, color-mix(in oklab, var(--steel-800) 9%, transparent) 90%, color-mix(in oklab, var(--steel-800) 0%, transparent) 100%); opacity: 0; translate: 0 var(--space-2); transition: opacity .3s, translate .3s; }
+/* التصنيفُ يلتصق باسمه، أهدأَ منه وزنًا لا وضوحًا */
+.ad-wk-cap > span { display: block; font-size: var(--ad-t-badge); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-tight); color: var(--steel-100); }
+:is(.group:hover, .group:focus-visible) > .ad-wk-cap { opacity: 1; translate: none; }
+:is(.group:hover, .group:focus-visible) > .ad-wk-shade { opacity: 0; }
+@media (hover: none), (max-width: 1023.98px) { .ad-wk-cap { opacity: 1; translate: none; } .ad-wk-shade { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ad-wk-cap, .ad-wk-shade { transition: none; } }

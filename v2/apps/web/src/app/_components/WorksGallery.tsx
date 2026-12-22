@@ -1,5 +1,7 @@
-import Link from "next/link";
 import { createAdeebServerClient } from "@adeeb/core";
+import { AdButton } from "@/app/_ad/primitives";
+import { Images } from "@phosphor-icons/react/dist/ssr";
+import { ICON_WEIGHT } from "@/lib/iconWeight";
 import { WorksWall } from "./WorksWall";
 import type { Work } from "./WorkLightbox";
 
@@ -28,9 +30,9 @@ export async function WorksGallery() {
     <>
       <WorksWall works={data} />
       <div className="mt-10 flex justify-center">
-        <Link href="/works" className="abtn abtn-ghost abtn-lg">
+        <AdButton size="lg" href="/works" icon={<Images weight={ICON_WEIGHT} />}>
           تصفّح كل الأعمال
-        </Link>
+        </AdButton>
       </div>
     </>
   );

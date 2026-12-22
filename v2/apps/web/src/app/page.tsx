@@ -42,7 +42,7 @@ export default async function Home() {
         <section id="works" className="py-20 md:py-28">
           <Container>
             <Reveal>
-              <LandingHeading eyebrow="معرض" title="أعمال وإبداعات" deck="نعرض ما تصنعه مواهبنا، من القصّة إلى اللوحة والتصميم." />
+              <LandingHeading eyebrow="معرض" title="أعمال وإبداعات" deck="ورش ومعارض وأفلام ومبادرات من صنع أهل أدِيب." />
               <WorksGallery />
             </Reveal>
           </Container>
