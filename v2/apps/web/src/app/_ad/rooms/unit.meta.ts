@@ -7,5 +7,5 @@ import type { RoomMeta } from "./meta";
  * وأكثرُ من يدخلها قائدٌ يبلغ إدارتَه وحدها، فلا مبدّلَ في هيكل التحميل (`flat`).
  */
 export const UNIT_ROOM: RoomMeta = {
-  title: "الإدارات", navPath: "/dashboard/unit", viewKey: "unit-view", cols: 1, stub: true, flat: true, what: "أعضاء الإدارة",
+  title: "الإدارات", navPath: "/dashboard/unit", viewKey: "unit-view", cols: 1, stub: true, flat: true, what: "لجان الإدارة",
 };

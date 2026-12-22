@@ -36,10 +36,13 @@ const SIDE: Record<Door, { big: string; small: string }> = {
   leaving: { big: "ننتظر بقاءك", small: "حسابُك في مهلة الحذف، والبابُ مفتوحٌ حتى يومها." },
   // بابُ السجلّ (١١-٢٤): عضوٌ بلا سجلّ يُكمله مرّةً، ثمّ يدخل بوّابته
   record: { big: "سجلُّك في أدِيب", small: "دقيقتان، ثمّ إلى بوّابتك." },
+  // بابُ «مبروك قبولك» (١٢-١٣): قولُه باسم صاحبه من صفحته (`say`)، وهذا احتياطُه
+  welcome: { big: "مبروك قبولك", small: "صرت عضو أدِيب." },
 };
 
 /** `say`: قولُ اللوح لحالٍ بعينها داخل الباب (المتطوّعُ في بابه يعيد ترتيب رغباته، لا يخطو إلى التطوّع) */
-export function DoorShell({ door, children, say }: { door: Door; children: ReactNode; say?: { big: string; small: string } }) {
+/** `out`: «العودة إلى الموقع». بابُ التهنئة بلا هو (محمد ٢٠٢٦-١٢-٢٠): لا يأتيه أحدٌ من الموقع، بل من الجرس والبريد وواتساب و«مسيرتي» */
+export function DoorShell({ door, children, say, out = true }: { door: Door; children: ReactNode; say?: { big: string; small: string }; out?: boolean }) {
   const side = say ?? SIDE[door];
   return (
     <div className="door">
@@ -62,10 +65,12 @@ export function DoorShell({ door, children, say }: { door: Door; children: React
         <div className="door-thread">
           {children}
           {/* العودةُ إلى الموقع (المالك): زرُّ الهويّة الصغير بإطاره، في الوسط */}
-          <Link href="/" className="ad-btn ad-btn-line ad-btn-sm door-out">
-            <House size={17} weight={ICON_WEIGHT} aria-hidden />
-            العودة إلى الموقع
-          </Link>
+          {out ? (
+            <Link href="/" className="ad-btn ad-btn-line ad-btn-sm door-out">
+              <House size={17} weight={ICON_WEIGHT} aria-hidden />
+              العودة إلى الموقع
+            </Link>
+          ) : null}
         </div>
       </main>
     </div>

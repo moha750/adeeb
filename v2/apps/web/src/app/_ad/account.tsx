@@ -511,7 +511,7 @@ export function AdLine({ icon, k, v, sub, tone, toneAt = "v", act, href, externa
     </>
   );
   return (
-    <li className="ad-line" data-danger={danger || undefined}>
+    <li className="ad-line" data-danger={danger || undefined} data-ltr={ltr || undefined}>
       {href && !disabled && external ? (
         // بلا `aria-label`: اسمُ الرابط سطرُه كلُّه (المكانُ نفسُه) ثمّ «يُفتح في نافذةٍ جديدة» — كان الوسمُ يُسقط اسمَ المكان
         <a href={href} className="ad-line-hit" target="_blank" rel="noopener noreferrer">{body}<span className="ad-sr">، يُفتح في نافذةٍ جديدة</span></a>

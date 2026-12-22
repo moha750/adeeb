@@ -12,7 +12,7 @@ import { greetNow } from "@/lib/timeGreeting";
  * الوجوهُ كلُّها مكدَّسةٌ يظهر منها واحد: تُحمَّل مرّةً ويتبدّل الوجهُ بلا وميض. وهي من مجموعة
  * البطل (`/deebo/hero/`، 1024px) لأنّه يقف بطولِ الشاشة — `scripts/deebo-art.mjs --hero`.
  */
-export type Door = "login" | "signup" | "forgot" | "reset" | "denied" | "volunteer" | "leaving" | "record";
+export type Door = "login" | "signup" | "forgot" | "reset" | "denied" | "volunteer" | "leaving" | "record" | "welcome";
 
 const BASE: Record<DeeboMood, string> = {
   idle: "waving", email: "listening-carefully", password: "meditating", busy: "thinking",
@@ -31,6 +31,8 @@ const OWN: Record<Door, Partial<Record<DeeboMood, string>>> = {
   leaving: { idle: "waiting", success: "celebrating" },
   // بابُ السجلّ: يرحّب بالعضو، ويكتب ما يُمليه عليه، ويهنّئه حين يكتمل
   record: { idle: "welcome", email: "writing", success: "congratulations" },
+  // بابُ «مبروك قبولك» (٢٠٢٦-١٢-١٣): يحتفل مع من أُهديت له العضويّة
+  welcome: { idle: "celebrating" },
 };
 
 export function DeeboFace({ door }: { door: Door }) {

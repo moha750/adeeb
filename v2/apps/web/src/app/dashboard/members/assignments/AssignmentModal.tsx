@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Button, Field, IconButton, Modal, ModalSectionHeading, Select, type SelectOption } from "@adeeb/design-system";
+import { Alert, Button, Field, IconButton, Modal, ModalSectionHeading, Select, type SelectOption } from "@adeeb/design-system";
 import { ArrowsLeftRight, Briefcase, CalendarBlank, CalendarCheck, Gavel, IdentificationBadge, ListChecks, NotePencil, UserPlus, UserSwitch } from "@phosphor-icons/react";
 import { ArrowLeft, Plus, Trash } from "@/app/_components/glyphs";
 import { positionLine, positionParts } from "@/lib/positionLabel";
@@ -12,6 +12,7 @@ import { COUNCIL_AR } from "./positionLabels";
 import { loadLiveCandidacies } from "@/app/dashboard/elections/actions";
 import type { LiveCandidacy } from "@/app/dashboard/elections/data";
 import { FormChoice } from "@/app/_ad/form";
+import { DestinationField, destinationClause, useRemovalDestination } from "../structure/RemovalDestination";
 
 export type MemberOption = { id: string; name: string; avatar?: string | null; gender?: "male" | "female" | null; held?: string | null; heldRole?: string | null };
 
@@ -150,9 +151,12 @@ export function AssignmentModal({
   onClose: () => void;
   onAssign: (v: AssignSubmit) => void;
   /** `onRequest`: جوابُ «أهذه الإزالةُ بطلبه؟» لمن له ترشّحٌ قائم (المادة ١٧) */
-  onRemove: (onRequest?: boolean) => void;
+  onRemove: (onRequest?: boolean, toCommittee?: number | null) => void;
 }) {
   const [pick, setPick] = useState("");
+  // الإزالة: أين يرجع صاحبُ المقعد، ولعضو الإدارة حقلٌ يغيّرها أو يختارها (`RemovalDestination`، محمد ٢٠٢٦-١٢-٠٧)
+  const back = useRemovalDestination(state?.kind === "remove"
+    ? { userId: state.holder.userId, roleName: state.holder.roleName, committeeId: state.holder.committeeId } : null);
   // «وأين ينتقل؟»: لكلّ من يُزاح من مقعده مقعدُه الجديد (معرّفُ العضو ← مفتاحُ المقعد)
   const [dest, setDest] = useState<Record<string, string>>({});
   const [extras, setExtras] = useState<Extra[]>([]);
@@ -282,7 +286,7 @@ export function AssignmentModal({
 
   const canSubmit = isAssign && pick !== "" && ready;
   const submit = () => {
-    if (isRemove) return onRemove(state?.kind === "remove" ? reqOf(state.holder.userId) : undefined);
+    if (isRemove) return state?.kind === "remove" && back.ready ? onRemove(reqOf(state.holder.userId), back.toCommittee) : undefined;
     if (!canSubmit) return;
     onAssign({
       moves: plan.rows.map((r) => ({ userId: r.userId, roleName: r.seat!.roleName, committeeId: r.seat!.committeeId, departmentId: r.seat!.departmentId, onRequest: reqOf(r.userId) })),
@@ -334,15 +338,18 @@ export function AssignmentModal({
       onClose={onClose}
       busy={busy}
       className={tone ? `mdl-tone-${tone}` : undefined}
-      title={p ? `${verb} ${positionParts(p.roleAr, p.scope).title}` : verb}
-      description={p && positionParts(p.roleAr, p.scope).scope ? `«${p.scope}»` : undefined}
+      // **الإزالةُ على قالب أختها «سحب الإشراف»** (محمد ٢٠٢٦-١٢-٢١): المنصبُ كاملًا في العنوان، ومن يُزال سطرُ اللوح تحته.
+      // كان اسمُه في الجسم تحت كلمة «الشاغل»، والمنصبُ مقسومًا بين العنوان والسطر
+      title={p ? (state?.kind === "remove" ? `${verb} ${positionLine(p.roleAr, p.scope) ?? p.roleAr}` : `${verb} ${positionParts(p.roleAr, p.scope).title}`) : verb}
+      description={state?.kind === "remove" ? state.holder.name : p && positionParts(p.roleAr, p.scope).scope ? `«${p.scope}»` : undefined}
       // الإسنادُ أعرض: حقلا القرار يتجاوران ويبقى التاريخُ مقروءًا كاملًا. والإزالةُ تأكيدٌ ضيّق
       size={isRemove ? "sm" : "md"}
       footer={
         isRemove ? (
+          // الأساسيُّ أوّلًا ثمّ «تراجع»، كأخواتها على قالب النافذة
           <>
-            <Button variant="ghost-danger" size="md" onClick={onClose} disabled={busy}>إلغاء</Button>
-            <Button variant="danger" size="md" loading={busy} onClick={submit}>إزالة</Button>
+            <Button variant="danger" size="md" loading={busy} disabled={!back.ready} onClick={submit}>إزالة</Button>
+            <Button variant="ghost-danger" size="md" onClick={onClose} disabled={busy}>تراجع</Button>
           </>
         ) : (
           <>
@@ -354,12 +361,16 @@ export function AssignmentModal({
     >
       {p ? (
         <>
-          {holder ? (
+          {holder && !isRemove ? (
             <div className="org-modal-cur">
-              <span className="org-sublbl">{isRemove ? "الشاغل" : "الشاغل الحاليّ"}</span>
+              <span className="org-sublbl">الشاغل الحاليّ</span>
               <span className="asgm-holder"><Avatar name={holder.name} src={holder.avatar ?? undefined} gender={holder.gender} size="sm" /><span>{holder.name}</span></span>
             </div>
           ) : null}
+          {/* الوجهةُ حقلُها حين يُختار، وجملتُها في شريط العاقبة أسفلَ النافذة كما في «الإخراج» من الإدارة */}
+          {state?.kind === "remove" && back.dest?.options.length
+            ? <DestinationField state={back} female={state.holder.gender === "female"} tone="danger" />
+            : null}
 
           {isAssign ? (
             <>
@@ -456,12 +467,15 @@ export function AssignmentModal({
                 />
               </div>
             </>
-          ) : (
+          ) : state?.kind === "remove" ? (
             <>
-              <p className="org-modal-warn">سيُلغى تفعيل هذا المنصب. لا يُحذف السجلّ نهائيًّا.</p>
               {asks}
+              {/* العاقبةُ شريطٌ مضاءٌ فوق الزرّ (كانت جملةً رماديّةً سائبة) */}
+              <Alert tone="danger" title={`${state.holder.gender === "female" ? "تغادر" : "يغادر"} ${positionLine(p.roleAr, p.scope, state.holder.gender) ?? p.roleAr}`}>
+                {`ويُطوى ${state.holder.gender === "female" ? "منصبها" : "منصبه"} في السجلّ ولا يُحذف${destinationClause(back, state.holder.gender === "female")}.`}
+              </Alert>
             </>
-          )}
+          ) : null}
         </>
       ) : null}
     </Modal>

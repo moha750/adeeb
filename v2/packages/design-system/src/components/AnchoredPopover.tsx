@@ -13,6 +13,25 @@ export type PopoverSide = "below" | "above";
 /** سبب الإغلاق: نقرٌ خارجيّ أم Escape — يُملي على المستهلك إعادة التركيز للمُطلِق من عدمها. */
 export type PopoverDismissReason = "pointer" | "escape";
 
+/**
+ * **نغمةُ المكان** (قاعدةُ «كلُّ نافذةٍ بنغمةٍ واحدة»، محمد ٢٠٢٦-١٢-٢١): اللوحةُ تُنقل إلى body فلا ترث ألوانَ النافذة أو القسم
+ * الذي فُتحت منه، فكانت قائمةُ «إخراج» الحمراء و«نقل» الكهرمانيّة مختارُها ومرورُها وحدُّها بالأزرق. فتقرأ اللوحةُ نغمةَ أقرب
+ * مكانٍ منغّمٍ حول مُطلِقها وتحملها في `data-ctx-tone`، و`ad.css` يصبغها بها. مكانٌ واحد يقرّر، فلا تمرّر غرفةٌ نغمةً بيدها.
+ */
+const CTX_TONES: [string, "bad" | "warn" | "ok"][] = [
+  ['.mdl-tone-danger, .ad-sec[data-tone="bad"], .ad-sec[data-stamp="bad"]', "bad"],
+  ['.mdl-tone-warning, .ad-sec[data-stamp="warn"]', "warn"],
+  ['.mdl-tone-success, .ad-sec[data-stamp="ok"]', "ok"],
+];
+const CTX_ANY = CTX_TONES.map(([sel]) => sel).join(", ");
+type CtxTone = { tone: "bad" | "warn" | "ok"; win: boolean };
+/** `win`: المكانُ نافذة — ورقتُها في الليل سوداءُ محايدة لا كحليّة، فتلبسها اللوحةُ كذلك (والقسمُ على أرض الصفحة يبقى على كحليّه) */
+function contextTone(el: HTMLElement | null): CtxTone | undefined {
+  const host = el?.closest(CTX_ANY);
+  const tone = host && CTX_TONES.find(([sel]) => host.matches(sel))?.[1];
+  return host && tone ? { tone, win: host.classList.contains("mdl") } : undefined;
+}
+
 export interface AnchoredPopoverProps {
   open: boolean;
   /** المُطلِق: تُحاذيه اللوحة وتُقاس منه، وما خرج عنه وعن اللوحة = نقرٌ خارجيّ. */
@@ -75,6 +94,7 @@ export function AnchoredPopover({
 }: AnchoredPopoverProps) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number; width?: number; below: boolean } | null>(null);
+  const [ctx, setCtx] = useState<CtxTone | undefined>(undefined);
 
   // أحدث onDismiss في ref: يقرؤه المستمعون وقت الحدث، فلا يُعاد اشتراكهم مع كلّ إعادة رسم (بحث/تصفية)
   const onDismissRef = useRef(onDismiss);
@@ -139,6 +159,7 @@ export function AnchoredPopover({
       sideLock.current = null;
       return;
     }
+    setCtx(contextTone(anchorRef.current));
     place();
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
@@ -146,7 +167,7 @@ export function AnchoredPopover({
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, place]);
+  }, [open, place, anchorRef]);
 
   // إعادة تموضع عند تبدّل الارتفاع (تصفية البحث) كي يبقى انقلاب اللوحة متّسقًا مع المُطلِق
   useLayoutEffect(() => {
@@ -187,6 +208,8 @@ export function AnchoredPopover({
       tabIndex={tabIndex}
       className={"apop" + (className ? " " + className : "")}
       data-side={pos ? (pos.below ? "below" : "above") : undefined}
+      data-ctx-tone={ctx?.tone}
+      data-ctx-win={ctx?.win || undefined}
       style={{
         top: pos?.top ?? 0,
         left: pos?.left ?? 0,

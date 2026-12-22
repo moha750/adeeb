@@ -10,6 +10,7 @@
  * إيصالًا بما أُرسل، وبإغلاقها يكون السطرُ «قيّمت» أمام عينك. ورُدّ «ألف»: كلُّ مقيَّمٍ قسمٌ تنفتح ورقتُه في جسمه — «تنفتح قائمةٌ طويلة فتحسّ الصفحةَ تضيع منك».
  * والمقياسُ **المبدّلُ نفسُه** (`.ad-switch`) خمسةَ أجزاءٍ برقمٍ فوق كلمته (كلماتُ اللائحة م٦/1 حرفًا)، والحقولُ حقولُ قالب النماذج.
  */
+import { SayItem } from "../say";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Button, Modal, Textarea } from "@adeeb/design-system";
 import { ChatCircleText, Compass, Lightbulb, NotePencil, PaperPlaneTilt, Scales, StarHalf, ThumbsUp, UsersThree } from "@phosphor-icons/react";
@@ -120,22 +121,7 @@ function SheetBody({ sheet, s }: { sheet: SheetRow; s: SheetState }) {
   );
 }
 
-/**
- * **السؤالُ وجوابُه** (`SayItem`، محمد ٢٠٢٦-١١-٢٠: «جيم بأيقونة»): الإجابةُ **بندٌ في قائمة البنود نفسِها** لا قطعةٌ تحتها — رمزُها على المربّع
- * المصبوغ، والسؤالُ عنوانُها، والجوابُ تحته، والفارغُ «لم تكتب شيئًا» خافتًا. اعتُمد بعد اثني عشر شكلًا رُدّت: النصُّ السائب، والفقاعة،
- * وخطُّ الاقتباس، والشريطُ المضاء، وعلامةُ الاقتباس، والورقة، والمنقوش، ولسانُ اللوح، والمعلَّقُ المصبوغ، ثمّ من البحث «سطرُ الملخّص»
- * (GOV.UK) و«كلامُك أوّلًا» (Typeform)، و«امتدادُ البنود» بلا رمز. والرمزان: الإبهامُ لما يستمرّ، والمصباحُ لما يتغيّر (اقتراحٌ لا عيب).
- */
-function SayItem({ q, a, icon }: { q: string; a: string | null; icon: ReactNode }) {
-  // الفارغُ قد يأتي نصًّا خاليًا لا `null` (حقلٌ لُمس ثمّ مُسح)، فالحكمُ على ما بعد التشذيب
-  const said = a?.trim() ? a.trim() : null;
-  return (
-    <li className="ad-rate-v ad-rate-say" data-empty={said ? undefined : ""}>
-      <span className="ad-rate-say-ic" aria-hidden>{icon}</span>
-      <span className="ad-rate-qt"><b>{q}</b><span className="ad-rate-say-a">{said ?? "لم تكتب شيئًا"}</span></span>
-    </li>
-  );
-}
+// **السؤالُ وجوابُه** (`SayItem`) صار قطعةً مشتركة في `_ad/say.tsx` (محمد ٢٠٢٦-١٢-٠٤)، ومنها يُقرأ هنا وفي المهامّ.
 
 /** الورقةُ في نافذةٍ باسم صاحبها، والإرسالُ في تذييلها، ثمّ تُغلق. */
 function WindowSheet({ sheet, onSubmit, onSent, onClose, draftKey }: { sheet: SheetRow; onSubmit: SubmitFn; onSent: () => void; onClose: () => void; draftKey: string | null }) {

@@ -59,9 +59,11 @@ export interface CursorProps {
 }
 
 /* ما يُعدّ «هدفًا» — ما تحته يدٌ أو كتابة. `[data-cursor]` مِقبضٌ يُدخل عنصرًا غير
-   تفاعليٍّ في حساب المؤشّر (غلافُ كتابٍ مثلًا) دون أن يصير زرًّا. */
+   تفاعليٍّ في حساب المؤشّر (غلافُ كتابٍ مثلًا) دون أن يصير زرًّا. **وخيارُ القائمة المنسدلة
+   هدفٌ** (`role='option'`، محمد ٢٠٢٦-١٢-٢١): كان خارجَها، فالريشةُ فوق خيارات نافذةٍ حمراء
+   أو كهرمانيّة لا تقرأ نغمتَها وترتدّ إلى كحليّ العلامة. */
 const HOT =
-  "a,button,[role='button'],summary,select,input,textarea,[contenteditable='true'],[data-cursor]";
+  "a,button,[role='button'],[role='option'],summary,select,input,textarea,[contenteditable='true'],[data-cursor]";
 const TEXT = "input:not([type='button']):not([type='checkbox']):not([type='radio']),textarea,[contenteditable='true']";
 
 /** نقاطُ أثر الحبر وعمرُها وأعرضُ ما يبلغه عند الرأس (يتناقص إلى صفرٍ عند الذيل). */

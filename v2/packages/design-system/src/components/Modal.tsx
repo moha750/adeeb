@@ -31,13 +31,18 @@ type ModalProps = {
   busy?: boolean;
   /** وضع الغلاف: يستبدل الترويسة بغلاف منقوش (مع زرّ الإغلاق)، ويعرض هذا العنصر (الأفتار) متراكبًا عليه. العنوان يصير مخفيًّا للقارئ الصوتيّ. */
   hero?: React.ReactNode;
+  /**
+   * **نافذةٌ تحلّ محلَّ أخرى** (٢٠٢٦-١٢-٢١، «إخراج» من نافذة الشخص): الستارُ قائمٌ بلا حركة دخول، فلا تنكشف الصفحةُ لحظةً بين
+   * النافذتين (محمد: «تظهر نافذة ثم تغلق وتفتح نافذة أخرى»).
+   */
+  swap?: boolean;
 };
 
 /**
  * نافذة حواريّة — سلوك يدويّ كامل عبر بدائيّة {@link Dialog} (فخّ تركيز · قفل تمرير الخلفية · ESC ·
  * ARIA · إرجاع التركيز · حركة دخول/خروج) بمظهر Aurora المعتمد (بادئة .mdl). واجهةٌ مُتحكَّم بها كما كانت.
  */
-export function Modal({ open, onClose, title, description, children, footer, size = "md", className, busy, hero }: ModalProps) {
+export function Modal({ open, onClose, title, description, children, footer, size = "md", className, busy, hero, swap }: ModalProps) {
   const titleId = useId();
   const descId = useId();
   const hasDesc = !!description;
@@ -47,6 +52,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       open={open}
       onClose={onClose}
       busy={busy}
+      scrimClassName={swap ? "mdl-scrim mdl-swap" : undefined}
       contentClassName={"mdl mdl-" + size + (className ? " " + className : "")}
       labelledBy={titleId}
       describedBy={hasDesc ? descId : undefined}

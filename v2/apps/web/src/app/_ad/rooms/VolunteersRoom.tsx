@@ -28,6 +28,7 @@ import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { endVolunteering, grantMembership } from "@/app/dashboard/volunteering/actions";
 import type { VolunteerRow } from "@/app/dashboard/volunteering/data";
 import { VolunteerHero, VolunteerRecord } from "@/app/dashboard/volunteering/volunteers/VolunteerRecord";
+import { GiftWelcomeWindow, type Gifted } from "@/app/dashboard/volunteering/volunteers/GiftWelcomeWindow";
 import { ExportWindow, type ExportOpen } from "@/app/dashboard/volunteering/volunteers/ExportWindow";
 import { exportVolunteers, type ExportResult } from "@/app/dashboard/volunteering/volunteers/export";
 import { participated, promoted, timesOf, type ExportSpec } from "@/lib/volunteersExport";
@@ -59,13 +60,15 @@ const POSITIONS: Position<VolunteerRow>[] = [
  * `canGrant`: يملك `manage_membership_applications` (الصفحة)، وبلاها لا يظهر الإهداء. و`serverNow` يمرّره كلُّ مسارٍ على القالب.
  * و`exporter`: طريقُ ملفّ التصدير — إجراءُ الخادم الحقيقيّ إن لم يُمرَّر، ومختبرُ التطوير (`/export-lab`) يمرّر طريقَه ببياناته الوهميّة.
  */
-export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
+export function VolunteersRoom({ rows, committees, canGrant, view, exporter, granter }: {
   rows: VolunteerRow[];
   committees: { id: number; name: string }[];
   canGrant: boolean;
   serverNow: number;
   view?: RoomView;
   exporter?: (spec: ExportSpec) => Promise<ExportResult>;
+  /** طريقُ الإهداء — الحقيقيُّ إن لم يُمرَّر، ومختبرُ التطوير يمرّر طريقَه الوهميّ. و`welcome` رمزُ صفحة «مبروك قبولك» إن صُنعت */
+  granter?: (userId: string, committeeId: number) => Promise<{ ok: boolean; message: string; welcome?: { token: string } }>;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -75,6 +78,7 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
   const [committee, setCommittee] = useState("");
   const [reason, setReason] = useState("");
   const [exp, setExp] = useState<ExportOpen | null>(null);
+  const [gifted, setGifted] = useState<Gifted | null>(null);
   // **`?f=dry` في التطوير وحده**: الملفُّ يخرج ولا يُسجَّل التصدير — للفحص بلا كتابةٍ في القاعدة الحيّة. والإنتاجُ يُهمله (والخادمُ كذلك)
   const sp = useSearchParams();
   const dry = process.env.NODE_ENV !== "production" && sp.get("f") === "dry";
@@ -91,12 +95,17 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
   const confirm = async () => {
     if (!ask) return;
     setBusy(ask.row.userId);
-    const r = ask.kind === "grant"
-      ? await grantMembership(ask.row.userId, Number(committee))
+    const r: { ok: boolean; message: string; welcome?: { token: string } } = ask.kind === "grant"
+      ? await (granter ?? grantMembership)(ask.row.userId, Number(committee))
       : await endVolunteering(ask.row.userId, reason);
     setBusy(null);
     if (!r.ok) { toast.error(r.message); return; }
-    toast.success(r.message);
+    // الإهداءُ بصفحة تهنئةٍ لا يُختم بنخب: نافذتُه تقول ما حدث وفيها «تواصل» و«نسخ الرابط»
+    if (ask.kind === "grant" && r.welcome) {
+      const row = ask.row;
+      setGifted({ name: row.name, female: row.gender === "female", phone: row.phone,
+        committee: committees.find((c) => String(c.id) === committee)?.name ?? "", token: r.welcome.token });
+    } else toast.success(r.message);
     setAsk(null);
     router.refresh();
   };
@@ -246,6 +255,8 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter }: {
       >
         {record ? <VolunteerRecord v={record} /> : null}
       </Modal>
+
+      <GiftWelcomeWindow g={gifted} onClose={() => setGifted(null)} />
 
       <ExportWindow open={exp} rows={rows} committees={committees} onClose={() => setExp(null)} run={run} />
 

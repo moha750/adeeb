@@ -139,7 +139,7 @@ export function buildRoster(
  * مقاعد الإشراف — مقعدُ إدارتك في كلّ لجنةٍ تنفيذيّة، مشغولًا كان أو فارغًا؛ فيُرى ما لم
  * يُغطَّ. تُبنى هنا لا في `buildPositions`: الإشراف ليس منصبًا في تلك اللجنة.
  *
- * شكلُها `Position` لأنّ كرت المقعد واحدٌ في اللوحة (`PositionCard`) — والمقعد مفردٌ
+ * شكلُها `Position` كمقاعد «تعيين المناصب» — والمقعد مفردٌ
  * بحكم فهرس `committee_supervision` (لجنة + إدارة).
  */
 export function buildSeats(
@@ -187,4 +187,23 @@ export function buildSeats(
       prerequisiteAr: null,
       requiresMembership: false,
     }));
+}
+
+/** عمودُ «بلا مشرف» في لوحة التوزيع، وخيارُه في نافذة المقعد: الإفلاتُ عليه أو اختيارُه سحبٌ للإشراف (٢٠٢٦-١٢-٢١) */
+export const NONE = "__none";
+
+/** «٣ لجان» لا «3 لجنة» — التمييز العربيّ يفرّق المفرد والمثنّى وجمعَي القلّة والكثرة. */
+export function committeesLabel(n: number): string {
+  if (n === 0) return "بلا لجان";
+  if (n === 1) return "لجنة واحدة";
+  if (n === 2) return "لجنتان";
+  if (n <= 10) return `${n} لجان`;
+  return `${n} لجنة`;
+}
+
+/** العددُ بعد «على» مجرورًا: «على لجنةٍ واحدة»، «على لجنتين»، ثمّ «على 3 لجان» كما هي (كان «على لجنتان») */
+export function committeesAfterAla(n: number): string {
+  if (n === 1) return "لجنةٍ واحدة";
+  if (n === 2) return "لجنتين";
+  return committeesLabel(n);
 }
