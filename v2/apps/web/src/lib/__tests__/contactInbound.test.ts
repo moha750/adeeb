@@ -6,6 +6,13 @@ const ID = "3f2a9c1e-4b7d-4e2a-9c1e-0a1b2c3d4e5f";
 const D = "reply.adeeb.club";
 
 describe("ردُّ المُرسِل على ردّنا", () => {
+  // كان البريدُ «adeab» منذ النسخة الأولى، فذهب «ردَّ على هذا البريد» في ردّين إلى عنوانٍ ليس لنا (٢٠٢٦-١٢-٢٠).
+  // فيُثبَّت هنا حرفًا حرفًا: تغييرُه بعد اليوم قرارٌ يُكتب في الاختبار، لا خطأُ طباعةٍ يمرّ صامتًا.
+  it("بريدُ النادي هو adeeb.kfu@gmail.com بياءين", () => {
+    expect(CLUB_EMAIL).toBe("adeeb.kfu@gmail.com");
+    expect(replyAddressFor(ID, null)).toBe("adeeb.kfu@gmail.com");
+  });
+
   it("العنوانُ خاصٌّ بالرسالة إن ضُبط النطاق، وإلّا بريدُ النادي", () => {
     expect(replyAddressFor(ID, D)).toBe(`r+${ID}@${D}`);
     expect(replyAddressFor(ID, null)).toBe(CLUB_EMAIL);
