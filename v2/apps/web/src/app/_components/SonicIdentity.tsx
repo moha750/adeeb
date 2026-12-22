@@ -1,9 +1,9 @@
-import { Container, LandingHeading, Reveal, SoundStage } from "@adeeb/design-system";
-import { SONIC_DURATION, SONIC_PEAKS, SONIC_PRINT, SONIC_SRC } from "./sonicData";
+import { Container, LandingHeading, Reveal, Turntable } from "@adeeb/design-system";
+import { SONIC_DURATION, SONIC_PEAKS, SONIC_SRC } from "./sonicData";
 
 /**
  * قسمُ «الهويّة الموسيقيّة» في صفحة الهبوط (طلبُ المالك ٢٠٢٦-١٠-٠٨): الأسطوانة على مسرحٍ
- * كحليّ، فيلبس الرأسُ فوقه ثوبَه المعكوس (`data-head-skin`). وسجلُّ اختيارها `/ui/sound-stage`.
+ * كحليّ، فيلبس الرأسُ فوقه ثوبَه المعكوس (`data-head-skin`).
  */
 export function SonicIdentity({ id = "sound" }: { id?: string }) {
   return (
@@ -12,18 +12,17 @@ export function SonicIdentity({ id = "sound" }: { id?: string }) {
         <Reveal>
           <LandingHeading
             eyebrow="لحن"
-            title="الهويّة الموسيقيّة"
-            deck="لحنٌ وُلد من دندنة، فصار صوتَ أدِيب."
+            title="الهوية الموسيقية"
+            deck="لحن وُلد من دندنة، فصار صوت أدِيب."
             align="center"
             tone="onDark"
           />
-          <SoundStage
+          <Turntable
             src={SONIC_SRC}
-            name="الهويّة الموسيقيّة"
+            name="الهوية الموسيقية"
             peaks={SONIC_PEAKS}
-            print={SONIC_PRINT}
             duration={SONIC_DURATION}
-            seal="/brand/pattern-circular.svg"
+            seal="/brand/pattern-white.svg"
           />
         </Reveal>
       </Container>

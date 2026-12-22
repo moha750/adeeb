@@ -54,8 +54,8 @@ export { AuthShell, type AuthShellProps } from "./components/AuthShell";
 export { LogoLoader, type LogoLoaderProps } from "./components/LogoLoader";
 export { Reveal } from "./components/Reveal";
 export { Ambient } from "./components/Ambient";
-/* مسرحُ اللحن — الأسطوانة في قسم «الهويّة الموسيقيّة» (معرضُه `/ui/sound-stage`). */
-export { SoundStage, type SoundStageProps } from "./components/SoundStage";
+/* جهازُ الأسطوانة في قسم «الهوية الموسيقية» من الرئيسية. */
+export { Turntable, type TurntableProps } from "./components/Turntable";
 export { BurgerIcon } from "./components/BurgerIcon";
 export { Header } from "./components/Header";
 export { Footer } from "./components/Footer";
