@@ -12,8 +12,8 @@ export function SonicIdentity({ id = "sound" }: { id?: string }) {
         <Reveal>
           <LandingHeading
             eyebrow="لحن"
-            title="الهويّة الموسيقيّة"
-            deck="لحنٌ وُلد من دندنة، فصار صوتَ أدِيب."
+            title="الهوية الموسيقية"
+            deck="لحن وُلد من دندنة، فصار صوت أدِيب."
             align="center"
             tone="onDark"
           />

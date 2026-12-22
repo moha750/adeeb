@@ -13401,8 +13401,9 @@ html:has(.stn)::-webkit-scrollbar { display: none; }
 }
 
 /* ── القرص ── */
+/* والقرصُ يصغر مع الشاشة القصيرة فيُرى هو وشريطُ وقته معًا (محمد 2026-12-22) */
 .snd-orb {
-  position: relative; inline-size: min(100%, 560px); aspect-ratio: 1;
+  position: relative; inline-size: min(100%, 560px, max(320px, calc(100svh - 370px))); aspect-ratio: 1;
   margin-inline: auto; border-radius: 50%;
 }
 /* وهجٌ خلف القرص يشتدّ مع الضربة: المسرحُ كلُّه يتنفّس بالإيقاع */
