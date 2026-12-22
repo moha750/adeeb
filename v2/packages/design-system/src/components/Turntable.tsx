@@ -372,7 +372,6 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         if (stamp.complete && stamp.naturalWidth) {
           // وحدةٌ واحدةٌ كبيرة تغطّي الرقعة شفيفةً: تُقرأ من أوّل نظرة، وبها يُرى الدوران (محمد ٢٠٢٦-١٢-٢٢)
           c.clip();
-          c.filter = "brightness(0) invert(1)";
           c.globalAlpha = 0.38;
           const w = L * 10.4;
           const h = (w * stamp.naturalHeight) / stamp.naturalWidth;
