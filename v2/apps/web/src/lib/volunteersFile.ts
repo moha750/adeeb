@@ -26,7 +26,7 @@ export function buildVolunteersFile(
     ok: true,
     name: exportFileName(spec, committees, today),
     type: XLSX_MIME,
-    bytes: xlsx(sheets),
+    bytes: xlsx(sheets, today),
     count: list.length,
     sheets: sheets.map((s) => s.name),
   };

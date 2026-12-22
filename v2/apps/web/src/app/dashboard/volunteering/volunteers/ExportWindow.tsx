@@ -6,15 +6,19 @@
  * الاختياراتُ القصيرة، ثمّ ما يُكتب. والسطرُ على لوحها يقول ما سيخرج وأنت تختار («سيخرج 42 متطوّعًا في 9 أوراق»)، والخادمُ يعيد
  * الحسابَ كلَّه ولا يأخذ العددَ منها (`volunteers/export.ts`).
  *
+ * **والملفُّ يُرى قبل أن ينزل** (محمد ٢٠٢٦-١٢-٢٢: «النافذة تحتاج إلى توضيح المحتوى الذي بداخلها»): على الحاسوب عمودٌ بجانب الأسئلة يبقى
+ * ظاهرًا وأنت تختار، وفي الضيّق بعدها. و«الأوراق» صارت «تقسيم الملف» و«جدول»: مصطلحُ Excel لم يُفهم إلّا بعد فتح الملفّ.
+ *
  * **والأسئلةُ آبارٌ** بلا خطوط (محمد ٢٠٢٦-١١-٢٤ بعد ثلاثة أشكال: صفوفُ لوحة التصفية بخطّين، ثمّ خطوتان، ثمّ قوائمُ منسدلةٌ كلُّها):
  * ما يقبل أكثرَ من اختيارٍ بئرُ الاختيار ومربّعاتُه ظاهرة (`AdCheckWell`: الحال، والجنس، والرغبة، وترتيبُها، والأعمدة)، وما هو
  * اختيارٌ واحدٌ قائمةٌ منسدلة (`Select`: من الجدول، وبدايةُ التطوّع، والأوراق). والمدّةُ حقلا التاريخ المعتمدان.
  */
 import { useMemo, useState } from "react";
 import { Button, Field, Modal, Select } from "@adeeb/design-system";
-import { CalendarBlank, CalendarCheck, CheckSquare, GenderIntersex, IdentificationCard, ListNumbers, Stack, Table, UsersThree } from "@phosphor-icons/react";
+import { CalendarBlank, CalendarCheck, CheckSquare, GenderIntersex, IdentificationCard, ListNumbers, MicrosoftExcelLogo, Stack, Table, UsersThree } from "@phosphor-icons/react";
 import { ArrowCounterClockwise, Checks } from "@/app/_components/glyphs";
 import { AdCheckWell } from "@/app/_ad/checks";
+import { AdFilePreview } from "@/app/_ad/filePreview";
 import { AdButton } from "@/app/_ad/primitives";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { AdSection } from "@/app/_ad/account";
@@ -29,7 +33,7 @@ import type { ExportResult } from "./export";
 /** ما تراه الغرفةُ لحظةَ فتح النافذة: ما فيها الآن بترتيبه، والمحدَّدون إن كان تحديد، والنطاقُ الذي فُتحت عليه */
 export type ExportOpen = { initial: ExportScope; room: string[]; picked: string[] };
 
-/** «ترتيبها عنده»: تُختار معًا (الأولى والثالثة بلا الثانية)، ولا اختيارَ = بأيّ ترتيب */
+/** «ترتيب اللجنة عند المتطوّع»: تُختار معًا (الأولى والثالثة بلا الثانية)، ولا اختيارَ = بأيّ ترتيب */
 const RANKS: { value: string; label: string }[] = [
   { value: "1", label: "الأولى" },
   { value: "2", label: "الثانية" },
@@ -94,11 +98,11 @@ function ExportBody({ at, rows, committees, onClose, run }: {
   const wrongRange = badRange(full);
   const allCols = ALL_COLUMNS.every((k) => spec.columns.includes(k));
   const anyGender = rows.some((v) => v.gender !== null);
-  // **«ورقة لكلّ لجنة» مع لجنةٍ واحدة لا معنى لها** (محمد ٢٠٢٦-١١-٢٤): تُخرج ورقةً واحدةً باسم اللجنة كأنّها «ورقة واحدة»، فتغيب
+  // **«جدول لكلّ لجنة» مع لجنةٍ واحدة لا معنى لها** (محمد ٢٠٢٦-١١-٢٤): يُخرج جدولًا واحدًا باسم اللجنة كأنّه «جدول واحد»، فتغيب
   const splits = [
-    { value: "one", label: "ورقة واحدة" },
-    ...(spec.committees.length === 1 ? [] : [{ value: "committee", label: "ورقة لكلّ لجنة" }]),
-    ...(anyGender ? [{ value: "gender", label: "ورقة لكلّ جنس" }] : []),
+    { value: "one", label: "جدول واحد للجميع" },
+    ...(spec.committees.length === 1 ? [] : [{ value: "committee", label: "جدول لكل لجنة" }]),
+    ...(anyGender ? [{ value: "gender", label: "جدول لكل جنس" }] : []),
   ];
   const setCommittees = (v: string[]) =>
     set({ committees: v, ranks: v.length ? spec.ranks : [], ...(v.length === 1 && spec.split === "committee" ? { split: "one" as const } : {}) });
@@ -123,19 +127,19 @@ function ExportBody({ at, rows, committees, onClose, run }: {
       busy={busy}
       title="تصدير المتطوّعين"
       description={exportLine(list.length, sheets.length)}
-      // عريضةٌ لتجتمع الحقولُ اثنين في صفّ، فتُقرأ النافذةُ كلُّها بلا تمرير على الحاسوب
+      // عريضةٌ لتقف المعاينةُ بجانب الأسئلة (`.ad-xp` في `ad.css`)
       size="lg"
       className="ad-evd ad-xp"
       footer={
         <>
           <Button variant="ghost" size="md" onClick={onClose}>إلغاء</Button>
-          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0 || wrongRange} onClick={go}>تنزيل الملفّ</Button>
+          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0 || wrongRange} onClick={go}>تنزيل ملف Excel</Button>
         </>
       }
     >
       <AdSection
         icon={<UsersThree />}
-        title="من في الملفّ؟"
+        title="من في الملف؟"
         media={
           <div className="form-grid">
             {at.picked.length > 0 && (
@@ -156,7 +160,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
             </div>
             <div className="form-full">
               {/* حاضرٌ دائمًا ومعطَّلٌ بلا لجنة: لا تقفز الآبارُ حين يظهر، ويُعرف أنّ الرغبة تُحصر بترتيبها */}
-              <AdCheckWell label="ترتيبها عنده" icon={<ListNumbers />} all="بأيّ ترتيب" options={RANKS} disabled={!spec.committees.length}
+              <AdCheckWell label={spec.committees.length ? "ترتيب اللجنة عند المتطوّع" : "ترتيب اللجنة عند المتطوّع، بعد أن تختار لجنة"} icon={<ListNumbers />} all="بأيّ ترتيب" options={RANKS} disabled={!spec.committees.length}
                 values={spec.ranks.map(String)} onChange={(v) => set({ ranks: v.map(Number).sort() as ExportRank[] })} />
             </div>
             <Select className="form-full" label="بداية التطوّع" icon={<CalendarBlank />} value={spec.since} onValueChange={(v) => set({ since: v as ExportSpec["since"] })} options={SINCE} />
@@ -174,7 +178,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
 
       <AdSection
         icon={<Table />}
-        title="كيف يخرج؟"
+        title="ماذا في الملف؟"
         media={
           <div className="form-grid">
             <div className="form-full">
@@ -186,9 +190,17 @@ function ExportBody({ at, rows, committees, onClose, run }: {
                 }
                 onChange={(v) => set({ columns: v as ExportSpec["columns"] })} />
             </div>
-            <Select className="form-full" label="الأوراق" icon={<Stack />} value={spec.split} onValueChange={(v) => set({ split: v as ExportSpec["split"] })} options={splits} />
+            <Select className="form-full" label="تقسيم الملف" icon={<Stack />} value={spec.split} onValueChange={(v) => set({ split: v as ExportSpec["split"] })} options={splits}
+              helper={spec.split === "one" ? undefined : "كل جدول في صفحة مستقلة داخل الملف نفسه، تتنقّل بينها من أسفله."} />
           </div>
         }
+      />
+
+      <AdSection
+        icon={<MicrosoftExcelLogo />}
+        title="معاينة الملف"
+        sub="ملف Excel، ويفتح في Google Sheets أيضًا."
+        media={<AdFilePreview sheets={sheets} issued={today} empty="لا أحد يطابق اختيارك، فلا ملف." />}
       />
     </Modal>
   );

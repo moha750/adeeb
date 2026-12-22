@@ -106,9 +106,10 @@ describe("planSheets", () => {
   it("ورقةٌ لكلّ لجنة: المتطوّعُ في كلّ لجنةٍ رغبها بترتيبها، ثمّ «بلا رغبات»", () => {
     const sheets = planSheets(ROWS, spec({ split: "committee", columns: ["name"] }), C);
     expect(sheets.map((s) => s.name)).toEqual(["لجنة التأليف", "لجنة التصوير", "لجنة الفعاليات", "بلا رغبات"]);
-    expect(sheets[0].columns.map((c) => c.title)).toEqual(["الاسم", "ترتيبها عنده"]);
+    expect(sheets[0].columns.map((c) => c.title)).toEqual(["الاسم", "ترتيب اللجنة عنده"]);
     expect(sheets[0].rows).toEqual([["نورة", 1], ["علي", 2]]);
     expect(sheets[1].rows).toEqual([["علي", 1], ["نورة", 2]]);
+    expect([sheets[0].title, sheets[0].note]).toEqual(["متطوّعو أدِيب: لجنة التأليف", "متطوّعان"]);
     expect(sheets[3].rows.map((r) => r[0])).toEqual(["بلا جنس", "سابقة", "عضوة"]);
   });
   it("مرشّحُ اللجنة يحصر أوراقها فيها", () => {
@@ -124,9 +125,9 @@ describe("planSheets", () => {
 describe("exportLine و exportFileName", () => {
   it("العددُ بصيغته العربيّة", () => {
     expect(exportLine(0, 0)).toBe("لا أحد يطابق اختيارك");
-    expect(exportLine(1, 1)).toBe("سيخرج متطوّعٌ واحد في ورقة واحدة");
-    expect(exportLine(2, 2)).toBe("سيخرج متطوّعان في ورقتين");
-    expect(exportLine(42, 9)).toBe("سيخرج 42 متطوّعًا في 9 أوراق");
+    expect(exportLine(1, 1)).toBe("سيخرج متطوّعٌ واحد في جدول واحد");
+    expect(exportLine(2, 2)).toBe("سيخرج متطوّعان في جدولين");
+    expect(exportLine(42, 9)).toBe("سيخرج 42 متطوّعًا في 9 جداول");
   });
   it("الاسمُ يقول ما فيه وتاريخَه", () => {
     expect(exportFileName(spec(), C, TODAY)).toBe("متطوّعو أدِيب، 2026-11-24.xlsx");

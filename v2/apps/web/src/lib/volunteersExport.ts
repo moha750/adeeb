@@ -1,6 +1,6 @@
 /**
  * **تصديرُ سجلّ المتطوّعين** (مسارُ «التصدير»، اعتمده محمد ٢٠٢٦-١١-٢٤): ما يدخل الملفّ ومن يدخله وكيف يُقسَم — مصدرٌ واحدٌ يقرؤه
- * المتصفّحُ (نافذةُ التصدير تعدّ «سيخرج 42 متطوّعًا في 9 أوراق» وأنت تختار) والخادمُ (يعيد الاختيارَ كلَّه على ما يقرؤه هو، ولا
+ * المتصفّحُ (نافذةُ التصدير تعدّ «سيخرج 42 متطوّعًا في 9 جداول» وأنت تختار) والخادمُ (يعيد الاختيارَ كلَّه على ما يقرؤه هو، ولا
  * يثق بعددٍ جاء من المتصفّح). فلا إطارَ ولا قاعدةَ هنا: حسابٌ على صفوفٍ مقروءةٍ سلفًا.
  *
  * **والحقولُ قرارُ محمد** (٢٠٢٦-١١-٢٤): لا يخرج إلّا ما تعرضه الغرفةُ أو سجلُّ المتطوّع لصاحبها اليوم. فالمختارُ سلفًا ما يقوله كرتُ
@@ -200,6 +200,7 @@ export function selectVolunteers<T extends ExportVolunteer>(rows: T[], spec: Exp
 /* ── الأوراق ───────────────────────────────────────────────────────────── */
 
 export const NO_PREFS = "بلا رغبات";
+const TITLE = "متطوّعو أدِيب";
 const GENDER_SHEETS: { key: "male" | "female" | null; name: string }[] = [
   { key: "female", name: "إناث" },
   { key: "male", name: "ذكور" },
@@ -214,10 +215,10 @@ function table(list: ExportVolunteer[], keys: ColumnKey[], rankOf?: (v: ExportVo
   const prefs = Math.max(3, ...list.map((v) => v.prefs.length));
   const heads = cols.flatMap((c) => c.heads(prefs));
   const rows = list.map((v) => cols.flatMap((c) => c.cells(v, prefs)));
-  // ورقةُ اللجنة: «ترتيبها عنده» بعد الاسم مباشرةً — رقمًا يُفرز (1 الأولى)، والورقةُ مرتّبةٌ به أصلًا
+  // ورقةُ اللجنة: «ترتيب اللجنة عنده» بعد الاسم مباشرةً — رقمًا يُفرز (1 الأولى)، والورقةُ مرتّبةٌ به أصلًا
   if (!rankOf) return { columns: heads.map((title) => ({ title })), rows };
   return {
-    columns: [heads[0], "ترتيبها عنده", ...heads.slice(1)].map((title) => ({ title })),
+    columns: [heads[0], "ترتيب اللجنة عنده", ...heads.slice(1)].map((title) => ({ title })),
     rows: rows.map((r, i) => [r[0], rankOf(list[i]), ...r.slice(1)]),
   };
 }
@@ -229,12 +230,16 @@ function table(list: ExportVolunteer[], keys: ColumnKey[], rankOf?: (v: ExportVo
  */
 export function planSheets(list: ExportVolunteer[], spec: Pick<ExportSpec, "split" | "columns" | "committees">, committees: { id: number; name: string }[]): XSheet[] {
   if (list.length === 0) return [];
-  if (spec.split === "one") return [{ name: "المتطوّعون", ...table(list, spec.columns) }];
+  // اللوحُ يقول ما الملفّ، ثمّ أيُّ جدولٍ منه، وتحته عددُه
+  const sheet = (name: string, part: ExportVolunteer[], rank?: (v: ExportVolunteer) => number): XSheet => ({
+    name, title: spec.split === "one" ? TITLE : `${TITLE}: ${name}`, note: arCount(part.length, AR_VOLUNTEER), ...table(part, spec.columns, rank),
+  });
+  if (spec.split === "one") return [sheet("المتطوّعون", list)];
   if (spec.split === "gender") {
     return GENDER_SHEETS
       .map((g) => ({ g, part: list.filter((v) => v.gender === g.key) }))
       .filter((x) => x.part.length)
-      .map(({ g, part }) => ({ name: g.name, ...table(part, spec.columns) }));
+      .map(({ g, part }) => sheet(g.name, part));
   }
   const names = new Map<number, string>(committees.map((c) => [c.id, c.name]));
   const order = committees.map((c) => c.id);
@@ -245,24 +250,27 @@ export function planSheets(list: ExportVolunteer[], spec: Pick<ExportSpec, "spli
     const rank = (v: ExportVolunteer) => v.prefs.findIndex((p) => p.id === id) + 1;
     // ثابتٌ (`sort` في JS ثابت): المتساوون في الأولويّة على ترتيب النطاق
     const part = list.filter((v) => rank(v) > 0).sort((a, b) => rank(a) - rank(b));
-    if (part.length) sheets.push({ name: names.get(id) || `لجنة ${id}`, ...table(part, spec.columns, rank) });
+    if (part.length) sheets.push(sheet(names.get(id) || `لجنة ${id}`, part, rank));
   }
   if (!spec.committees.length) {
     const none = list.filter((v) => v.prefs.length === 0);
-    if (none.length) sheets.push({ name: NO_PREFS, ...table(none, spec.columns) });
+    if (none.length) sheets.push(sheet(NO_PREFS, none));
   }
   return sheets;
 }
 
 /* ── ما يُقال عن الملفّ ─────────────────────────────────────────────────── */
 
-/** «في ورقة واحدة، في ورقتين، في 3 أوراق، في 12 ورقةً» — بعد «في»، والتشكيلُ الإلزاميُّ وحده */
-const AR_IN_SHEETS: ArForms = ["ورقة واحدة", "ورقتين", "أوراق", "ورقةً"];
+/**
+ * «في جدول واحد، في جدولين، في 3 جداول، في 12 جدولًا» — بعد «في»، والتشكيلُ الإلزاميُّ وحده. وكانت «ورقة»: مصطلحُ Excel لم يفهمه
+ * محمد إلّا بعد أن نزّل الملفّ وفتحه (٢٠٢٦-١٢-٢٢)، و«الجدول» يفهمه من لم يفتحه.
+ */
+const AR_IN_TABLES: ArForms = ["جدول واحد", "جدولين", "جداول", "جدولًا"];
 
-/** سطرُ النافذة تحت عنوانها: «سيخرج 42 متطوّعًا في 9 أوراق» — أو «لا أحد يطابق اختيارك» */
+/** سطرُ النافذة تحت عنوانها: «سيخرج 42 متطوّعًا في 9 جداول» — أو «لا أحد يطابق اختيارك» */
 export function exportLine(people: number, sheets: number): string {
   if (people === 0) return "لا أحد يطابق اختيارك";
-  return `سيخرج ${arCount(people, AR_VOLUNTEER)} في ${arCount(sheets, AR_IN_SHEETS)}`;
+  return `سيخرج ${arCount(people, AR_VOLUNTEER)} في ${arCount(sheets, AR_IN_TABLES)}`;
 }
 
 /**
@@ -270,7 +278,7 @@ export function exportLine(people: number, sheets: number): string {
  * حين يكون المحدَّدين (ما في الغرفة الآن يقول نفسَه بما بعده). والتاريخُ يومُ الرياض بأرقامٍ لاتينيّة، يُفرز في مجلّد التنزيلات.
  */
 export function exportFileName(spec: ExportSpec, committees: { id: number; name: string }[], today: string): string {
-  const parts = ["متطوّعو أدِيب"];
+  const parts = [TITLE];
   if (spec.scope === "picked") parts.push("المحدَّدون");
   // لجنةٌ أو لجنتان بأسمائهما، وما زاد بعدده («3 لجان»): اسمُ الملفّ لا يطول بقائمة
   if (spec.committees.length > 2) parts.push(`${spec.committees.length} لجان`);

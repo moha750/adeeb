@@ -7164,7 +7164,37 @@ html[lang] .ad-sv-q .fld .fld-wrap .fld-area { resize: none; overflow: hidden; }
 /* ═══ END صفحة الاستبيان ═══ */
 
 /* ═══ BEGIN التصدير (مسارُ «التصدير»، `volunteers/ExportWindow.tsx`، ٢٠٢٦-١١-٢٤) — هذه الكتلةُ وحدها لهذا المسار ═══
-   لا قاعدةَ هنا: النافذةُ حقولُ النوافذ المعتمدة (`Select`) في `.form-grid`، فلا يُكتب لها شيءٌ يخصّها. */
+   الحقولُ حقولُ النوافذ المعتمدة، وما يخصّها عمودُ المعاينة وحده (محمد ٢٠٢٦-١٢-٢٢): بجانب الأسئلة على الحاسوب، ثابتًا وهي تُمرَّر */
+@media (min-width: 64rem) {
+  html[lang] .mdl.ad-xp { max-inline-size: 70rem; }
+  .ad-xp .mdl-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--space-3) calc(var(--win-pad) * 2); }
+  .ad-xp .mdl-body > .ad-sec:first-child { grid-area: 1 / 1; }
+  .ad-xp .mdl-body > .ad-sec:nth-child(2) { grid-area: 2 / 1; }
+  .ad-xp.ad-evd .mdl-body > .ad-sec:nth-child(3) { grid-area: 1 / 2 / span 2; position: sticky; inset-block-start: 0; align-self: start; margin-inline: 0; padding: 0; border: 0; }
+}
+/* **معاينةُ الملفّ** (`_ad/filePreview.tsx`): ألوانُها ألوانُ قالب `lib/xlsx.ts` من السلّمين مباشرةً لا من الأدوار: الملفُّ ورقةٌ بيضاء في
+   الوضعين، فلا تنقلب داكنةً وهي فاتحةٌ في Excel */
+.ad-fp { overflow: hidden; border: 1px solid var(--ad-hair); border-radius: var(--ad-r-ctl); background: var(--ad-white); color: var(--navy-800); }
+.ad-fp-plate { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--navy-800); color: var(--ad-white); }
+.ad-fp-plate img { flex: none; block-size: var(--space-10); inline-size: auto; }
+.ad-fp-plate span { min-inline-size: 0; }
+.ad-fp-plate :is(b, small) { display: block; line-height: var(--ad-lh-ui); overflow-wrap: anywhere; }
+.ad-fp-plate b { font-size: var(--ad-t-body); font-weight: var(--ad-w-bold); }
+.ad-fp-plate small { font-size: var(--ad-t-meta); color: var(--steel-200); }
+.ad-fp-scroll { overflow-x: auto; }
+.ad-fp-scroll:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: -2px; }
+.ad-fp table { inline-size: 100%; border-collapse: collapse; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); white-space: nowrap; }
+.ad-fp :is(th, td) { padding: var(--space-2) var(--space-3); border-block-end: 1px solid var(--navy-100); text-align: start; }
+.ad-fp th { border-color: var(--steel-300); background: var(--steel-100); font-weight: var(--ad-w-bold); color: var(--navy-600); }
+.ad-fp td:first-child { font-weight: var(--ad-w-bold); }
+.ad-fp td[data-num] { text-align: center; }
+.ad-fp-rest { margin: 0; padding: var(--space-2) var(--space-3); font-size: var(--ad-t-meta); color: var(--navy-600); }
+/* ألسنةُ الجداول أسفلَ الملفّ كما في Excel: المفتوحُ من ورقته */
+.ad-fp-tabs { display: flex; gap: var(--space-1); overflow-x: auto; padding: 0 var(--space-3) var(--space-2); background: var(--steel-100); }
+.ad-fp-tabs button { flex: none; padding: var(--space-2) var(--space-3); border: 0; border-end-start-radius: var(--ad-r-sm); border-end-end-radius: var(--ad-r-sm); background: none; font: inherit; font-size: var(--ad-t-meta); line-height: var(--ad-lh-ui); color: var(--navy-600); cursor: pointer; }
+.ad-fp-tabs button[aria-pressed="true"] { background: var(--ad-white); font-weight: var(--ad-w-bold); color: var(--navy-800); }
+.ad-fp-tabs button:focus-visible { outline: 2px solid var(--steel-500); outline-offset: -2px; }
+.ad-fp-empty { margin: 0; font-size: var(--ad-t-ui); color: var(--ad-ink-3); }
 /* ═══ END التصدير ═══ */
 
 /* ═══ BEGIN بئرُ الاختيار (`AdCheckWell` في `_ad/checks.tsx`، ٢٠٢٦-١١-٢٤) ═══
@@ -7175,7 +7205,8 @@ html[lang] .fld.ad-cw > .fld-lbl { display: flex; align-items: center; gap: var(
 .ad-cw-act { margin-inline-start: auto; }
 html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: var(--space-2) var(--space-4); padding-block: var(--space-2) var(--space-3); }
 /* ‏7.5rem: عمودان في الجوّال (البئرُ نحو 280) لا عمودٌ طويلٌ من ثلاث عشرة لجنة، وثلاثةٌ في النافذة العريضة */
-.ad-cw[data-disabled] > .ad-cw-opts { opacity: .55; }
+/* الخفوتُ على المربّعات لا على وعائها: كان الوعاءُ يخفت بأرضه، ومربّعُ الرمز فوق حدّه، فيُرى خطٌّ رماديٌّ يقطع الرمز (محمد ٢٠٢٦-١٢-٢٢) */
+.ad-cw[data-disabled] > .ad-cw-opts > * { opacity: .55; }
 /* ═══ END بئرُ الاختيار ═══ */
 
 /* ══ الوجهُ في تذكرة السجلّ (الملفّ الشخصيّ، محمد ٢٠٢٦-١٢-٠٤) ══
