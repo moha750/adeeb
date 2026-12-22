@@ -6489,18 +6489,21 @@ html[lang] .fld .fld-wrap:has(.fld-dt):not(:has(.fld-in:disabled, .fld-in[readon
 .door .door-welcome .ad-btn-lg { min-block-size: var(--ad-ctl); padding-inline: var(--space-4); }
 .door .door-welcome .ad-btn-lg.ad-btn-line:has(> svg) { padding-inline: var(--space-1) var(--space-4); }
 .door .door-welcome .ad-btn-lg.ad-btn-line > svg { inline-size: var(--space-4); block-size: var(--space-4); padding: calc(var(--space-2) - 1px); }
-@media (min-width: 600px) and (max-width: 899.98px) {
+@media (min-width: 600px) {
   .door .door-welcome { --post-w: min(100%, 28rem); } /* بعرض الورقة تقريبًا كالجوّال، والزرّان بعد تمريرٍ قصير */
 }
-@media (min-width: 900px) {
-  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto; grid-template-areas: "facts post" "acts save" "note note"; column-gap: var(--space-10); row-gap: var(--space-4); }
+/* **العمودان بمقاسهما الكامل أو لا عمودان** (محمد ٢٠٢٦-١٢-٢٢: «حين يصغر السطورُ أو البوستُ بكسلٍ واحد يصير كلُّه عمودًا واحدًا»): المقاسُ الكامل
+   بوستٌ لا يقلّ عن ١٨٫٥rem عرضًا (٢٩٦ في ٥٢٦) وعمودُ سطورٍ لا يقلّ عن ٢٠٫٥rem (يسع «قبولك في نادي أدِيب» سطرًا واحدًا)، فالحاوية ٤١٫٥rem فأكثر وسطورُها بخطّها الكبير دائمًا. ويكبران مع الشاشة
+   ولا يصغران: الورقةُ ستّون في المئة من عرضها، فالعرضُ ١٢٦٤ فأكثر، والبوستُ وزرُّه بطول الورقة بلا تمرير، فالارتفاعُ ٧٧٦ فأكثر. وما دون ذلك عمودٌ واحد */
+@media (min-width: 1264px) and (min-height: 776px) {
+  .door .door-welcome { container-type: inline-size; grid-template-columns: minmax(20.5rem, 1fr) auto; grid-template-rows: 1fr auto auto; grid-template-areas: "facts post" "acts save" "note note"; column-gap: var(--space-10); row-gap: var(--space-4); }
   .door .door-welcome > .door-head { display: none; } /* السطورُ تقول ما يقوله */
   .door .door-welcome-acts { margin-block-start: 0; }
   .door .door-welcome-facts { align-self: stretch; display: grid; }
   .door .door-welcome-facts > .ad-lines { grid-auto-rows: 1fr; }
   .door .door-welcome-facts .ad-line-hit { block-size: 100%; }
-  /* بطول الورقة بلا تمرير والزرُّ تحته، ولا يضيق عمودُ السطور عن سطرٍ واحد */
-  .door .door-welcome-post { inline-size: min(calc(100cqi - var(--space-24) * 2.5 - var(--space-2) - var(--space-10)), calc((100dvh - var(--space-24) * 2 - var(--ad-ctl) - var(--space-4)) * 9 / 16), calc(44rem * 9 / 16)); }
+  /* بطول الورقة بلا تمرير والزرُّ تحته، ولا يأخذ من عمود السطور ما دون مقاسه */
+  .door .door-welcome-post { inline-size: min(calc(100cqi - 20.5rem - var(--space-10)), calc((100dvh - var(--space-24) * 2 - var(--ad-ctl) - var(--space-4)) * 9 / 16), calc(44rem * 9 / 16)); }
 }
 /* وحين يتّسع عمودُ السطور تكبر السطورُ معه: الرمزُ ختمٌ أكبر، والقيمةُ بخطّ العرض، فيملأ العمودُ طولَ البوست بما يُقرأ لا بفراغ */
 @container (min-width: 40rem) {
