@@ -22,7 +22,7 @@ export function SonicIdentity({ id = "sound" }: { id?: string }) {
             name="الهوية الموسيقية"
             peaks={SONIC_PEAKS}
             duration={SONIC_DURATION}
-            seal="/brand/pattern-circular.svg"
+            seal="/brand/pattern-white.svg"
           />
         </Reveal>
       </Container>

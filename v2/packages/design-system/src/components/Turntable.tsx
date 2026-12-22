@@ -12,7 +12,8 @@ import { cn } from "../lib/cn";
  *  - **الزرّ** وحده يشغّل ويوقف، فلا تفعله نقرةٌ شاردةٌ على الأسطوانة. وهو في ركن القاعدة لا في ثقب الأسطوانة: الثقبُ للمحور الذي تدور حوله.
  *  - **الوقت** رقمٌ على القاعدة: الجاري يمينًا والمدّةُ بعده. وتحته المِزلاقُ الأصليّ لا يُرى إلا حين تبلغه لوحةُ المفاتيح.
  *
- * والأخدودُ من غلاف الطاقة المقيس (`peaks`)، وتوهّجُه تحت الإبرة من الطيف الحيّ: كلُّ ما يُرسَم صوتٌ حقيقيّ.
+ * والأخدودُ من غلاف الطاقة المقيس (`peaks`) بعدد لفّاته الحقيقيّ. وما سُمع منه أثرٌ هادئٌ ثابت لا يتوهّج مع اللحن:
+ * الأسطوانةُ لا تضيء، والأثرُ عملُه أن يقول كم مضى (محمد ٢٠٢٦-١٢-٢٢).
  * الألوانُ من رموز `.snd` (`--snd-*`) لا تُكتب هنا.
  */
 
@@ -22,10 +23,11 @@ declare global {
   }
 }
 
-const FFT = 2048;
 /** دورةٌ كاملةٌ = هذه الثواني من اللحن، سواءٌ دارت وحدها أو باليد. */
 const SPIN_SECONDS = 6;
 const DEG_PER_SEC = 360 / SPIN_SECONDS;
+/** درجاتُ دورة الظهور. */
+const INTRO = 110;
 /** دون هذه السرعة لا يُسمَع شيء. */
 const V_MIN = 0.12;
 const TAU = Math.PI * 2;
@@ -39,7 +41,8 @@ const G = {
   first: 0.452,
   last: 0.196,
   label: 0.168,
-  turns: 30,
+  /** لفّاتُ دقيقتين وأربع ثوانٍ على سرعة ٣٣⅓ في الدقيقة: عددُها على أسطوانةٍ حقيقيّة. */
+  turns: 69,
   P: { x: 1.205, y: 0.2 },
   arm: 0.7,
   rest: 1.555,
@@ -69,13 +72,13 @@ export type TurntableProps = {
   peaks: number[];
   /** المدّة بالثواني، تُعرَض قبل أن يُجلَب الملفّ. */
   duration: number;
-  /** نقشُ أدِيب الدائريّ على اللصاقة. */
+  /** نقشُ أدِيب الأبيض: وحدةٌ واحدةٌ كبيرة تملأ وسطَ الأسطوانة. */
   seal: string;
   className?: string;
 };
 
 type Palette = Record<"ink" | "track" | "played" | "glow" | "base" | "deep" | "labelA" | "labelB", string>;
-type Graph = { ctx: AudioContext; gain: GainNode; an: AnalyserNode; bins: Uint8Array<ArrayBuffer> };
+type Graph = { ctx: AudioContext; gain: GainNode };
 
 function alpha(color: string, a: number): string {
   const c = color.trim();
@@ -93,40 +96,71 @@ function circle(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
 /** طبقةٌ تُرسَم مرّةً وتُدار كلَّ إطار، فلا يُعاد رسمُ ألفَي قطعةٍ ستّين مرّةً في الثانية. */
 function layer(D: number, dpr: number, paint: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   const cv = document.createElement("canvas");
-  cv.width = cv.height = Math.ceil(D * 1.04 * dpr);
+  // ضِعفُ الدقّة على الأقلّ: الأخاديدُ أدقُّ من نقطة الشاشة العاديّة، فتتموّج حين تدور
+  const k = Math.max(2, dpr);
+  cv.width = cv.height = Math.ceil(D * 1.04 * k);
   const g = cv.getContext("2d");
   if (g) {
-    g.scale(dpr, dpr);
+    g.scale(k, k);
     g.translate(D * 0.52, D * 0.52);
     paint(g);
   }
   return cv;
 }
 
+/**
+ * الأخاديد: لولبٌ واحدٌ متّصل بعدد لفّاته الحقيقيّ. ولا فواصلَ عريضةً فيه لأنّه لحنٌ واحد.
+ * والأسطوانةُ الحقيقيّةُ يُقرأ لحنُها من لمعانها: حيث يشتدّ يتّسع الأخدودُ فيلمع، وحيث يهدأ يعتم. فكذلك هنا من `peaks`.
+ */
 function paintGrooves(g: CanvasRenderingContext2D, D: number, peaks: number[], color: string, lo: number, hi: number) {
-  const LEVELS = 7;
+  const LEVELS = 9;
   const paths = Array.from({ length: LEVELS }, () => new Path2D());
-  const segs = G.turns * 90;
+  const per = 120;
+  const segs = Math.round(G.turns * per);
+  // متوسّطُ لفّةٍ تقريبًا: يُرى الهدوءُ والشدّةُ حلقاتٍ لا نقاطًا
+  const loud = peaks.map((_, i) => {
+    const near = peaks.slice(Math.max(0, i - 2), i + 3);
+    return near.reduce((a, b) => a + b, 0) / near.length / 100;
+  });
   let px = D * G.first;
   let py = 0;
   for (let k = 1; k <= segs; k++) {
     const u = k / segs;
-    const a = -u * G.turns * TAU;
+    const a = (-k / per) * TAU;
     const r = D * radiusAt(u);
     const x = Math.cos(a) * r;
     const y = Math.sin(a) * r;
-    const e = peaks[Math.min(peaks.length - 1, Math.floor(u * peaks.length))] / 100;
-    const p = paths[Math.min(LEVELS - 1, Math.floor(e * LEVELS))];
+    const e = loud[Math.min(loud.length - 1, Math.floor(u * loud.length))];
+    const p = paths[Math.min(LEVELS - 1, Math.floor(e * e * LEVELS))];
     p.moveTo(px, py);
     p.lineTo(x, y);
     px = x;
     py = y;
   }
-  g.lineWidth = Math.max(0.7, D / 560);
+  // على الشاشة العاديّة ما بين لفّتين أقلُّ من نقطتين: يُعرَّض الخطُّ فتصير لمعةً متّصلةً بدل تموّجٍ كاذب
+  const gap = ((G.first - G.last) / G.turns) * D;
+  g.lineWidth = gap * (gap * (window.devicePixelRatio || 1) < 2 ? 0.88 : 0.5);
   paths.forEach((p, i) => {
     g.strokeStyle = alpha(color, lo + ((hi - lo) * i) / (LEVELS - 1));
     g.stroke(p);
   });
+}
+
+/** أخدودا الدخول والخروج: لفّةٌ واسعةٌ تقود الإبرةَ من الحافّة، وأخرى تنتهي بها في حلقةٍ مغلقة قرب الورقة. */
+function paintLeads(g: CanvasRenderingContext2D, D: number, color: string) {
+  g.strokeStyle = color;
+  g.lineWidth = D * 0.0014;
+  for (const [from, to] of [[G.disc - 0.004, G.first], [G.last, G.label + 0.011]]) {
+    g.beginPath();
+    for (let k = 0; k <= 180; k++) {
+      const a = (-k / 180) * TAU;
+      const r = D * (from + ((to - from) * k) / 180);
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.stroke();
+  }
+  circle(g, 0, 0, D * (G.label + 0.011));
+  g.stroke();
 }
 
 const PLAY_EVENT = "adeeb:sound-play";
@@ -154,7 +188,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     /** المحرّكُ يريد، والسرعةُ `v` تلحق به (١ = الطبيعيّة). */
     motor: false,
     v: 0,
-    spin: 0,
+    /** تبدأ متأخّرةً بقدر دورة الظهور، فتستقرّ والنقشُ معتدل. */
+    spin: -INTRO,
     /** يدٌ على الأسطوانة. */
     held: false,
     handV: 0,
@@ -163,8 +198,6 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     arm: G.rest,
     lift: 1,
     armMoving: false,
-    bassAvg: 0,
-    pulse: 0,
     introStart: -1,
     intro: 0,
     inView: false,
@@ -187,19 +220,16 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const a = audioRef.current;
     const s = st.current;
     if (!a) return;
-    /* السياقُ الصوتيّ لا يفتحه المتصفّحُ إلا داخل نقرة، فيُبنى هنا مرّة. وإن تعذّر سُمع اللحنُ بلا توهّجٍ حيّ. */
+    /* السياقُ الصوتيّ لا يفتحه المتصفّحُ إلا داخل نقرة، فيُبنى هنا مرّة. وإن تعذّر سُمع اللحنُ بعلوّ العنصر نفسِه. */
     if (!graphRef.current) {
       try {
         const Ctx = window.AudioContext ?? window.webkitAudioContext;
         if (Ctx) {
           const ctx = new Ctx();
-          const an = ctx.createAnalyser();
-          an.fftSize = FFT;
           const gain = ctx.createGain();
-          ctx.createMediaElementSource(a).connect(an);
-          an.connect(gain);
+          ctx.createMediaElementSource(a).connect(gain);
           gain.connect(ctx.destination);
-          graphRef.current = { ctx, an, gain, bins: new Uint8Array(new ArrayBuffer(an.frequencyBinCount)) };
+          graphRef.current = { ctx, gain };
         }
       } catch {
         graphRef.current = null;
@@ -331,7 +361,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         circle(c, 0, 0, R);
         c.fillStyle = pal.deep;
         c.fill();
-        paintGrooves(c, D, peaks, pal.track, 0.1, 0.5);
+        paintGrooves(c, D, peaks, pal.track, 0.1, 0.52);
+        paintLeads(c, D, alpha(pal.track, 0.4));
         const lab = c.createLinearGradient(-L, -L, L, L);
         lab.addColorStop(0, pal.labelA);
         lab.addColorStop(1, pal.labelB);
@@ -339,17 +370,16 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         c.fillStyle = lab;
         c.fill();
         if (stamp.complete && stamp.naturalWidth) {
-          // النقشُ يملأ الرقعة: حلقتُه نفسُها تتداخل حتى المحور، شفيفةً فلا تزاحم الأخاديد (محمد ٢٠٢٦-١٢-٢٢)
+          // وحدةٌ واحدةٌ كبيرة تغطّي الرقعة شفيفةً: تُقرأ من أوّل نظرة، وبها يُرى الدوران (محمد ٢٠٢٦-١٢-٢٢)
           c.clip();
           c.filter = "brightness(0) invert(1)";
-          c.globalAlpha = 0.4;
-          for (let k = L * 2.04; k > L * 0.5; k *= 0.76) {
-            c.drawImage(stamp, -k / 2, -k / 2, k, k);
-            c.rotate(TAU / 16);
-          }
+          c.globalAlpha = 0.38;
+          const w = L * 10.4;
+          const h = (w * stamp.naturalHeight) / stamp.naturalWidth;
+          c.drawImage(stamp, -w / 2, -h / 2, w, h);
         }
       });
-      played = layer(D, dpr, (c) => paintGrooves(c, D, peaks, pal.played, 0.2, 0.68));
+      played = layer(D, dpr, (c) => paintGrooves(c, D, peaks, pal.played, 0.08, 0.36));
       base = still(paintBase);
       light = still(paintLight);
     };
@@ -407,16 +437,6 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         g.clip();
         spun(played);
         g.restore();
-      }
-      // الأخدودُ تحت الإبرة يتوهّج بضربة الصوت نفسِه
-      if (s.pulse > 0.01) {
-        circle(g, 0, 0, r);
-        g.lineWidth = D * (0.006 + 0.016 * s.pulse);
-        g.strokeStyle = alpha(pal.track, 0.4 * s.pulse);
-        g.stroke();
-        g.lineWidth = D * (0.0025 + 0.004 * s.pulse);
-        g.strokeStyle = alpha(pal.ink, 0.85 * s.pulse);
-        g.stroke();
       }
       g.restore();
       lay(light);
@@ -563,7 +583,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     };
 
     const busy = () =>
-      s.inView && (s.motor || s.held || s.armTo !== null || s.armMoving || s.v !== 0 || s.pulse > 0.004 || s.intro < 1);
+      s.inView && (s.motor || s.held || s.armTo !== null || s.armMoving || s.v !== 0 || s.intro < 1);
 
     const frame = (now: number) => {
       raf = 0;
@@ -571,24 +591,12 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       s.last = now;
       turn(dt);
 
-      // الضربة: ما زاد به الأخفضُ على متوسّطه القريب
-      const gr = graphRef.current;
-      let hit = 0;
-      if (gr && !a.paused && s.v > V_MIN && s.armTo === null && !s.reduced) {
-        gr.an.getByteFrequencyData(gr.bins);
-        let bass = 0;
-        for (let i = 2; i < 12; i++) bass += gr.bins[i];
-        bass /= 10 * 255;
-        s.bassAvg += (bass - s.bassAvg) * (1 - Math.exp(-dt / 700));
-        hit = clamp01((bass - s.bassAvg) * 7 + 0.18);
-      }
-      s.pulse += (hit - s.pulse) * (1 - Math.exp(-dt / (hit > s.pulse ? 35 : 240)));
-
       // تستقرّ أوّلَ ما تُرى من ربع دورة: يُفهم أنّها تدور
       if (s.introStart >= 0 && s.intro < 1) {
         const was = easeOut(s.intro);
+        if (s.reduced) s.spin = 0;
         s.intro = s.reduced ? 1 : Math.min(1, (now - s.introStart) / 1800);
-        if (!s.reduced) s.spin += 110 * (easeOut(s.intro) - was);
+        if (!s.reduced) s.spin += INTRO * (easeOut(s.intro) - was);
       }
 
       const prog = s.dur > 0 ? s.t / s.dur : 0;
