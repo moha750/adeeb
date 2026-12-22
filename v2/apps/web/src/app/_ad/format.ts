@@ -1,3 +1,5 @@
+import { clubDayKey, daysBetweenKeys } from "@/lib/dates";
+
 /**
  * أرقامُ الأساس الجديد وتواريخه — لاتينيّةٌ دائمًا (`nu-latn`) بقرار محمد، فلا يُحوَّل رقمٌ إلى
  * الهنديّ في أيّ موضع. (أحدَ عشر ملفًّا قديمًا يفعل ذلك، والسقّاطةُ تعدّها حتى تخرج.)
@@ -59,6 +61,15 @@ export const endOfClubDay = (day: string): number => +new Date(`${day}T23:59:59+
 
 /** «6 مايو 2026» بسنته دائمًا — لسطر موعدٍ هو التاريخُ الكامل للسجلّ (الكعبُ لمحةٌ تتبع قاعدةَ `fmtDay`). */
 export const fmtDayFull = (iso: string): string => DAY_Y.format(new Date(iso));
+
+/**
+ * **يومُ آخر نشاط**: «اليوم»، «أمس»، ثمّ التاريخُ كاملًا — بعد «آخر نشاط:» في رأس الملفّ الشخصيّ. اليومُ بتوقيت الرياض، ولا ساعةَ معه:
+ * الجلسةُ تُجدَّد كلَّ ساعةٍ تقريبًا فلا تُصدَّق دقيقتُها. وكانت «نشط اليوم» فقُرئت «متّصلٌ الآن» (محمد ٢٠٢٦-١٢-٢٢).
+ */
+export function lastActiveDay(iso: string, now: number): string {
+  const days = daysBetweenKeys(clubDayKey(iso), clubDayKey(new Date(now).toISOString()));
+  return days <= 0 ? "اليوم" : days === 1 ? "أمس" : fmtDayFull(iso);
+}
 
 /** الأيامُ الكاملة بين تاريخين. */
 export const daysSince = (iso: string, now: number): number => Math.floor((now - new Date(iso).getTime()) / 86_400_000);

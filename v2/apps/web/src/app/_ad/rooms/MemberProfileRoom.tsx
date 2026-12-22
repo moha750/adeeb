@@ -45,8 +45,7 @@ import { AdLog, type AdLogEvent } from "../log";
 import { AdActs, AdBadge, AdButton, AdConfirm, AdNote, AdRoom, PlateCrumb, cutOf, type AdFigure, type AdMeta, type AdOp, type AdTone } from "../primitives";
 import { useRoomCrumb } from "../crumb";
 import type { RoomMeta } from "./meta";
-import { fmtDayFull, fmtNum, relTime } from "../format";
-import { clubDayKey, daysBetweenKeys } from "@/lib/dates";
+import { fmtDayFull, fmtNum, lastActiveDay } from "../format";
 import { BADGE_FEMININE, BADGE_ICON, memberOps } from "./memberVocab";
 import { CandidacyBanModal } from "./CandidacyBanModal";
 import type { MemberRow } from "@/app/dashboard/members/data";
@@ -68,8 +67,6 @@ const cnt = (n: number, f: ArForms) => arCount(n, f).replace(String(n), fmtNum(n
 
 /** ما يبقى من الأفعال حين يكون الحسابُ في طور الحذف: التواصلُ معه، وسببُ إنهاء عضويّته لمن خرج — وما سواهما يعمل على حسابٍ يزول */
 const LEAVING_OPS = new Set(["wa", "reason"]);
-
-const WEEK = 7 * 86_400_000;
 
 /**
  * **لونٌ مشبعٌ واحدٌ في السطح الواحد** (DESIGN §١ب؛ المدير السابع ٢٠٢٦-١٢-٠٤): كان قسمُ «العمل» يجمع في سطحٍ واحدٍ الأخضرَ («لا إنذارات
@@ -119,16 +116,6 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
 
   const copy = (text: string, done: string) => async () => {
     try { await copyText(text); toast.success(done); } catch { toast.error("تعذّر النسخ"); }
-  };
-  /*
-   * **يومُ النشاط لا ساعتُه** (٢٠٢٦-١٢-٢٢): الجلسةُ تُجدَّد كلَّ ساعةٍ تقريبًا فلا تُصدَّق دقيقتُها («منذ 50 دقيقة» لمن هو في الموقع الآن)،
-   * والسؤالُ «أنشطٌ هو؟» يجيبه اليوم: «نشط اليوم»، «نشط أمس»، ثمّ «آخر نشاط قبل 5 أيّام»، ثمّ تاريخُه كاملًا.
-   */
-  const activeLine = (iso: string) => {
-    const days = daysBetweenKeys(clubDayKey(iso), clubDayKey(new Date(serverNow).toISOString()));
-    if (days <= 0) return g("نشط اليوم", "نشطت اليوم");
-    if (days === 1) return g("نشط أمس", "نشطت أمس");
-    return `آخر نشاط ${serverNow - +new Date(iso) < WEEK ? relTime(iso, serverNow) : `في ${fmtDayFull(iso)}`}`;
   };
 
   /* ── الأفعال: «التواصل» ثمّ «تعديل البيانات» ظاهران، والبقيّةُ «المزيد» بشروط الكشف نفسِها (`memberOps`) ── */
@@ -184,7 +171,7 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
     // ما لم يُقرأ لا يُقال: فشلُ القراءة يُغيّب السطر، لا يدّعي «لم يدخل». والنشاطُ لا تسجيلُ الدخول: من بقي داخلًا أسبوعين كان يُقال عنه
     // «آخر دخول قبل أسبوعين» وهو يتصفّح الآن
     ...(!p.lastActive ? [] : p.lastActive.at
-      ? [{ icon: <Pulse />, text: activeLine(p.lastActive.at) }]
+      ? [{ icon: <Pulse />, text: `آخر نشاط: ${lastActiveDay(p.lastActive.at, serverNow)}` }]
       : [{ icon: <SignIn />, text: g("لم يدخل حسابه بعد", "لم تدخل حسابها بعد"), tone: "warn" as const }]),
   ];
   // سطورُ الرأس سطحٌ واحد: «انتهت عضويّته» حمراءُ وحدها، و«لم يدخل حسابه» بجانبها بحبر الورقة (مساعدُ النغمة الواحدة أعلاه)
