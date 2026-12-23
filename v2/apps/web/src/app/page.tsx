@@ -16,7 +16,7 @@ import { getHeroTicker } from "./_components/heroTicker";
 import { STRUCTURE_PATH } from "@/lib/structurePage";
 import { AdButton } from "@/app/_ad/primitives";
 import { ICON_WEIGHT } from "@/lib/iconWeight";
-import { TreeStructure } from "@phosphor-icons/react/dist/ssr";
+import { CalendarDots, TreeStructure } from "@phosphor-icons/react/dist/ssr";
 
 // يُعاد توليد الصفحة كل 60 ثانية بأحدث البيانات من Supabase (ISR)
 export const revalidate = 60;
@@ -73,8 +73,11 @@ export default async function Home() {
         <section id="activities" className="py-20 md:py-28">
           <Container>
             <Reveal>
-              <LandingHeading eyebrow="فعاليات" title="برامجنا وأنشطتنا" deck="ورشٌ وبرامجُ نوعيّة على مدار العام." />
               <LatestActivities />
+              {/* الشريطُ لا يُري الكلَّ، وصفحةُ الفعاليّات تُريه */}
+              <div className="ad-tkt-all">
+                <AdButton size="lg" href="/activities" icon={<CalendarDots weight={ICON_WEIGHT} />}>كل الفعاليات</AdButton>
+              </div>
             </Reveal>
           </Container>
         </section>

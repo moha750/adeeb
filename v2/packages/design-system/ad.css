@@ -7604,3 +7604,87 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .bc-slide:has(.ad-bd-accs) .ad-bd-cap { padding-block-end: var(--space-6); }
 .ad-bd-nav { position: relative; margin-block-start: -18px; }
 @media (prefers-reduced-motion: reduce) { .ad-bd-cap, .ad-bd-accs { transition: none; } }
+
+/* ═══ برامجنا وأنشطتنا في الرئيسيّة: شريطُ تذاكر (محمد 2026-12-23) ═══
+   الواحدةُ كاملةٌ في الوسط وطرفا جارتيها ظاهران. والحشوةُ تسع ظلَّها وميلَ كعبها فلا يُقصّان، والقناعُ يُذيب الطرفين */
+.ad-tkt-stage { --gap: var(--space-8); --ease: var(--ad-ease-io); display: grid; justify-items: center; padding-block: var(--space-6) var(--space-12); overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, black var(--space-16), black calc(100% - var(--space-16)), transparent); mask-image: linear-gradient(to right, transparent, black var(--space-16), black calc(100% - var(--space-16)), transparent); user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab; }
+.ad-tkt-slide { grid-area: 1 / 1; display: grid; inline-size: min(80%, 46rem); opacity: var(--o); transform: translateX(calc(var(--d) * -1 * (100% + var(--gap)))) scale(calc(.94 + .06 * var(--c))); transition: transform var(--ad-dur-sheen) var(--ease), opacity var(--ad-dur-sheen) var(--ease); }
+.ad-tkt-slide[data-off] { visibility: hidden; transition: transform var(--ad-dur-sheen) var(--ease), opacity var(--ad-dur-sheen) var(--ease), visibility 0s var(--ad-dur-sheen); }
+/* ومن أفلتها بيده تُكمل بسرعة يده ولا تبدأ من سكون */
+.ad-tkt-stage[data-flick] { --ease: var(--ad-ease-out); }
+.ad-tkt-stage[data-drag] { cursor: grabbing; }
+.ad-tkt-stage[data-drag] :is(.ad-tkt-slide, .ad-tkt-stub) { transition: none; visibility: visible; }
+.ad-tkt-nav { position: relative; }
+.ad-tkt-tx > .ad-badge { justify-self: start; align-self: flex-start; }
+.ad-tkt-name { margin: var(--space-3) 0 0; font-family: var(--font-display); font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-ink-head); text-wrap: balance; }
+.ad-tkt-name[data-long] { font-size: var(--ad-t-section); }
+.ad-tkt-name a::before { content: ""; position: absolute; inset: 0; }
+.ad-tkt-hit { position: absolute; inset: 0; }
+.ad-tkt-name a:focus-visible { outline: none; }
+.ad-tkt:has(.ad-tkt-name a:focus-visible) { outline: 2px solid var(--ad-ring); outline-offset: 2px; border-radius: var(--ad-r-plate); }
+@media (prefers-reduced-motion: reduce) { .ad-tkt-slide, .ad-tkt-slide .ad-tkt-stub { transition: none; } }
+
+/* التذكرة: كعبُها من مادّة كعب التذكرة، والثلمتان على خطّ القطع */
+.ad-tkt { --hole: var(--space-3); position: relative; display: grid; grid-template-columns: 11rem minmax(0, 1fr); filter: var(--ad-lift-drop); }
+.ad-tkt-stub, .ad-tkt-body { -webkit-mask: radial-gradient(circle at var(--cut) 0, transparent var(--hole), black calc(var(--hole) + 1px)) top / 100% 51% no-repeat, radial-gradient(circle at var(--cut) 100%, transparent var(--hole), black calc(var(--hole) + 1px)) bottom / 100% 51% no-repeat; mask: radial-gradient(circle at var(--cut) 0, transparent var(--hole), black calc(var(--hole) + 1px)) top / 100% 51% no-repeat, radial-gradient(circle at var(--cut) 100%, transparent var(--hole), black calc(var(--hole) + 1px)) bottom / 100% 51% no-repeat; }
+.ad-tkt-stub { --cut: 0; position: relative; isolation: isolate; display: grid; grid-template-rows: 1fr 1fr; gap: 0; padding: 0 var(--space-3); text-align: center; background: var(--ad-plate); color: var(--ad-plate-ink); border-start-start-radius: var(--ad-r-plate); border-end-start-radius: var(--ad-r-plate); }
+.ad-tkt-stub::before { content: ""; position: absolute; inset: 0; z-index: var(--ad-z-under); }
+/* الكعبُ نصفان متساويان بينهما شعرة: التاريخُ كتلةٌ في وسط نصفه، والحالُ كتلةٌ في وسط نصفها. و`text-box` يقصّ فراغَ الخطّ فوق الحرف وتحته،
+   فالمسافةُ والمنتصفُ من الحبر نفسِه */
+.ad-tkt-date, .ad-tkt-state { display: grid; align-content: center; justify-items: center; white-space: nowrap; color: var(--ad-plate-ink); }
+.ad-tkt-date { gap: var(--space-4); }
+.ad-tkt-date > *, .ad-tkt-state > span:last-child { text-box: trim-both cap alphabetic; }
+.ad-tkt-state { margin: 0; gap: var(--space-3); border-block-start: 1px solid var(--ad-plate-hair); font-size: var(--ad-t-title); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); }
+/* **لا لونَ حالةٍ على اللوح** (محمد 2026-12-23): الحالاتُ كلُّها بزجاجه وحبره، والفرقُ في الرمز والكلمة. وقلّةُ المقاعد يقولها رقمُها: أكبرُ وأثقل */
+.ad-tkt-state b { font-size: var(--ad-t-section); font-weight: var(--ad-w-black); }
+.ad-tkt-body { --cut: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; gap: var(--space-5); padding: var(--space-3); padding-inline-start: var(--space-6); background: var(--ad-sheet); color: var(--ad-ink); border-start-end-radius: var(--ad-r-plate); border-end-end-radius: var(--ad-r-plate); border-inline-start: 1px dashed var(--ad-edge-ctl); }
+.ad-tkt-tx { display: flex; flex-direction: column; min-inline-size: 0; }
+/* الملصقُ يحكم ارتفاعَ الجسم، فحشوتُه من جهاته واحدة. والخانتان تتقاسمان ما بقي بعد العنوان: فلا فجوةَ في موضعٍ واحدٍ مهما قصر */
+.ad-tkt-cells { flex: 1; grid-template-columns: minmax(0, 1fr); align-content: stretch; margin-block: var(--space-3) 0; }
+.ad-tkt-cells > div.ad-tkt-cell { align-content: center; padding-block: var(--space-1); border-block-start: 1px solid var(--ad-rule); }
+/* الزرُّ كما هو بمربّعه، يمتدّ عرضُه وحده كفعل القسم (`.ad-sec-act`)، ورمزُه واسمُه معًا في الوسط */
+.ad-tkt-act > .ad-btn { inline-size: 100%; justify-content: center; }
+.ad-tkt-post { display: grid; place-items: center; align-self: start; aspect-ratio: 9 / 16; border-radius: var(--ad-r-sm); overflow: hidden; background: var(--ad-plate); color: var(--ad-plate-ink-3); }
+.ad-tkt-post > svg { inline-size: var(--space-10); block-size: var(--space-10); }
+.ad-tkt-post img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+/* المقطوع: انفصل الكعبُ على ثقوبه ومال، كتذكرةٍ دخلتَ بها */
+/* والحشوةُ تسع ميلَ الكعب فلا يخرج عن حدّ القسم */
+.ad-tkt[data-torn] { column-gap: var(--space-3); padding-inline-start: var(--space-3); }
+.ad-tkt[data-torn] :is(.ad-tkt-stub, .ad-tkt-body) { --hole: var(--space-1); border-inline-start: 0; -webkit-mask: radial-gradient(circle at var(--cut) 50%, transparent var(--hole), black calc(var(--hole) + 1px)) 0 0 / 100% var(--space-4); mask: radial-gradient(circle at var(--cut) 50%, transparent var(--hole), black calc(var(--hole) + 1px)) 0 0 / 100% var(--space-4); }
+/* وينفصل حين تبلغ الوسط: عند الجارتين ملتصقٌ على ثقوبه */
+.ad-tkt[data-torn] .ad-tkt-stub { transform: translateX(calc((var(--c) - 1) * var(--space-2))) rotate(calc(2deg * var(--c))); transform-origin: 0 100%; transition: transform var(--ad-dur-sheen) var(--ease); }
+@media (max-width: 1099px) { .ad-tkt-stage { --gap: var(--space-6); -webkit-mask-image: linear-gradient(to right, transparent, black var(--space-8), black calc(100% - var(--space-8)), transparent); mask-image: linear-gradient(to right, transparent, black var(--space-8), black calc(100% - var(--space-8)), transparent); } .ad-tkt { grid-template-columns: 9.5rem minmax(0, 1fr); } .ad-tkt-slide { inline-size: 88%; } .ad-tkt-body { grid-template-columns: minmax(0, 1fr) 11.5rem; } }
+
+/* التذكرةُ في الجوّال: كعبُها فوق كما في «تذكرتك»، والثلمتان على جانبيه، والملصقُ والنصُّ متجاوران */
+@media (max-width: 819px) {
+  .ad-tkt { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+  .ad-tkt-stub.ad-tkt-stub { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(7.5rem, 1fr); justify-items: stretch; align-content: stretch; gap: 0; padding: 0; border-radius: var(--ad-r-plate) var(--ad-r-plate) 0 0; }
+  /* والنصفان متجاوران: اليومُ وشهرُه كتلة، والرمزُ وكلمتُه كتلة */
+  .ad-tkt-stub .ad-ticket-day { font-size: calc(var(--ad-t-room) * 1.75); }
+  .ad-tkt-date { gap: var(--space-3); }
+  .ad-tkt-state { position: relative; gap: var(--space-2); border: 0; }
+  .ad-tkt-state::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: var(--space-6); inline-size: 1px; background: var(--ad-plate-hair); }
+  .ad-tkt-body { grid-template-columns: minmax(0, 1fr) 8.5rem; padding: var(--space-3); border-inline-start: 0; border-block-start: 1px dashed var(--ad-edge-ctl); border-radius: 0 0 var(--ad-r-plate) var(--ad-r-plate); }
+  .ad-tkt-stub, .ad-tkt-body { -webkit-mask: radial-gradient(circle at 0 var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) left / 51% 100% no-repeat, radial-gradient(circle at 100% var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) right / 51% 100% no-repeat; }
+  .ad-tkt-stub { --cut: 100%; }
+  .ad-tkt-body { --cut: 0; }
+  .ad-tkt[data-torn] { row-gap: var(--space-2); padding-inline-start: 0; }
+  .ad-tkt[data-torn] :is(.ad-tkt-stub, .ad-tkt-body) { border-block-start: 0; -webkit-mask: radial-gradient(circle at 50% var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) 0 0 / var(--space-4) 100%; mask: radial-gradient(circle at 50% var(--cut), transparent var(--hole), black calc(var(--hole) + 1px)) 0 0 / var(--space-4) 100%; }
+  .ad-tkt[data-torn] .ad-tkt-stub { transform: translateY(calc((1 - var(--c)) * var(--space-1))) rotate(calc(-1.25deg * var(--c))); }
+}
+@media (max-width: 819px) {
+  .ad-tkt-stage { --gap: var(--space-1); margin-inline: calc(var(--space-6) * -1); -webkit-mask-image: none; mask-image: none; }
+  .ad-tkt-slide { inline-size: min(87%, 24rem); }
+  /* العنوانُ بعرض التذكرة، وتحته الملصقُ والخانتان على ارتفاعه، ثمّ الزرّ: وبين كلٍّ وما يليه المسافةُ نفسُها. والتذكرةُ القصيرةُ العنوان يمتدّ كعبُها لا فراغُها */
+  .ad-tkt-name.ad-tkt-name { grid-column: 1 / -1; margin-block-start: var(--space-2); font-size: var(--ad-t-section); }
+  .ad-tkt-body { grid-template-columns: minmax(0, 1fr) 36.5%; grid-template-rows: repeat(4, auto); gap: 0 var(--space-3); }
+  .ad-tkt-tx { display: contents; }
+  .ad-tkt-tx > .ad-badge { grid-column: 1 / -1; }
+  .ad-tkt-post { grid-column: 2; grid-row: 3; margin-block: var(--space-3); }
+  .ad-tkt-cells { grid-row: 3; margin-block: var(--space-3); }
+  .ad-tkt-cells > div.ad-tkt-cell:first-child { border-block-start: 0; }
+  .ad-tkt-act { grid-column: 1 / -1; grid-row: 4; }
+}
+@media (max-width: 359px) { .ad-tkt-cells > div.ad-tkt-cell { padding-block: 0; } .ad-tkt-cells dd { font-size: var(--ad-t-body); line-height: var(--ad-lh-tight); } }
+.ad-tkt-all { margin-block-start: var(--space-10); display: flex; justify-content: center; }
+.ad-tkt-none { margin: 0; color: var(--ad-ink-3); }

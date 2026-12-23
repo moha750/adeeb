@@ -60,6 +60,8 @@ type BtnBase = { variant?: BtnVariant; size?: "sm" | "lg"; icon?: ReactNode; ico
    * الالتزام في النماذج — فيُكتب ذلك على الزرّ نفسه لا يُسكت عنه. لا أثرَ له في الرسم
    */
   plain?: boolean;
+  /** يكرّر رابطَ بطاقته: يُنقر ولا يُقرأ مرّتين ولا يقف عنده المفتاح. لا أثرَ له في الرسم */
+  echo?: boolean;
   /** زرُّ شريطٍ يُبقي حالته (العريضُ والقائمتان في المحرّر المرئيّ): يُعلن أنّه مضغوط، ويُرى كذلك */
   pressed?: boolean };
 type BtnProps = BtnBase &
@@ -73,7 +75,7 @@ type BtnProps = BtnBase &
 const btnClass = (v: BtnVariant, size?: "sm" | "lg", end?: boolean) => `ad-btn ad-btn-${v}${size ? ` ad-btn-${size}` : ""}${end ? " ad-btn-end" : ""}`;
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `plain` علامةٌ للحارس لا للرسم، فتُنزع من الخصائص
-export function AdButton({ variant = "line", size, icon, iconEnd, children, done, first, busy, held, external, plain: _plain, pressed, ...rest }: BtnProps) {
+export function AdButton({ variant = "line", size, icon, iconEnd, children, done, first, busy, held, external, plain: _plain, echo, pressed, ...rest }: BtnProps) {
   if ("href" in rest && rest.href && external) {
     return (
       <a href={rest.href} target="_blank" rel="noopener noreferrer" className={btnClass(variant, size, iconEnd)}>
@@ -95,7 +97,7 @@ export function AdButton({ variant = "line", size, icon, iconEnd, children, done
   }
   if ("href" in rest && rest.href) {
     return (
-      <Link href={rest.href} className={btnClass(variant, size, iconEnd)} data-done={done || undefined}>
+      <Link href={rest.href} className={btnClass(variant, size, iconEnd)} data-done={done || undefined} tabIndex={echo ? -1 : undefined} aria-hidden={echo || undefined}>
         {!iconEnd && icon}
         {children}
         {iconEnd && icon}

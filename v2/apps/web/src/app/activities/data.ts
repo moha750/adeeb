@@ -122,7 +122,12 @@ export async function getPublicActivities(): Promise<PublicActivity[]> {
   const sb = anon();
   const { data, error } = await sb.rpc("get_published_activities_with_seats");
   if (error || !data) return [];
-  return (data as RawPublic[]).map(mapPublic);
+  const rows = data as RawPublic[];
+  if (!rows.length) return [];
+  // موعدُ إغلاق التسجيل ليس في الدالّة، فيُقرأ من الجدول. وإن فشلت قراءتُه بقيت مفتوحةً هنا، وصفحةُ الفعاليّة تقرؤه بنفسها
+  const { data: ends } = await sb.from("activities").select("id, booking_closes_at").in("id", rows.map((a) => a.id)).not("booking_closes_at", "is", null);
+  const shut = new Set((ends ?? []).filter((x) => Date.now() > new Date(x.booking_closes_at as string).getTime()).map((x) => x.id as string));
+  return rows.map((a) => ({ ...mapPublic(a), closed: shut.has(a.id) }));
 }
 
 /**
