@@ -522,57 +522,6 @@
   color: rgba(255, 255, 255, 0.92);
   letter-spacing: 0.04em;
 }
-.bc-grad {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(15, 22, 33, 0.55), transparent 55%);
-}
-.bc-info {
-  position: absolute;
-  inset-inline: 12px;
-  bottom: 12px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  background: rgba(18, 30, 46, 0.5);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.bc-nm {
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  line-height: 1.2;
-}
-.bc-rl {
-  font-size: 12px;
-  color: #cfe0f2;
-  font-weight: 700;
-}
-.bc-socs {
-  display: flex;
-  gap: 8px;
-}
-.bc-socs a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.2);
-  transition: 0.2s;
-  flex: 0 0 auto;
-}
-.bc-socs a:hover {
-  background: var(--color-surface);
-  color: var(--navy-700);
-}
 /* (أسهم الكاروسيل هنا كانت نسخةً خاصّة — حلّ محلّها `.anav` المعتمد.) */
 @media (prefers-reduced-motion: reduce) {
   .bc-slide {

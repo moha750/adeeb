@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { XLogo, LinkedinLogo, User } from "@phosphor-icons/react";
+import { LinkedinLogo, User, XLogo } from "@phosphor-icons/react";
 import { CarouselNav, useInView, useNearView } from "@adeeb/design-system";
 import { toLatinDigits } from "@adeeb/core/digits";
 import { personTitle } from "@/lib/positionLabel";
+import { socialLabelOf, socialUrl } from "@/lib/membershipFields";
 import { avatarFace } from "@/lib/avatarFace";
 import { REDUCE_MOTION, useMediaFlag } from "@/lib/useMediaFlag";
 
@@ -29,11 +30,12 @@ export type Member = {
   is_acting?: boolean;
 };
 
-function socialUrl(v: string | null, kind: "tw" | "in"): string | null {
-  if (!v) return null;
-  if (/^https?:\/\//i.test(v)) return v;
-  const h = v.replace(/^@/, "").trim();
-  return kind === "tw" ? `https://x.com/${h}` : `https://www.linkedin.com/in/${h}`;
+/** المنصّتان الرسميّتان وحدهما (محمد 2026-12-22)، وبقيّةُ حساباته في صفحته. والمخزَّنُ معرّفٌ مجرّد (`membershipFields`). */
+function accountsOf(m: Member) {
+  return [
+    { key: "twitter" as const, handle: m.twitter_account, icon: <XLogo aria-hidden /> },
+    { key: "linkedin" as const, handle: m.linkedin_account, icon: <LinkedinLogo aria-hidden /> },
+  ].flatMap(({ handle, ...s }) => (handle ? [{ ...s, handle }] : []));
 }
 
 /* ══ ما يقوله المتصفّح عن نفسه: يُقرأ بـ`useSyncExternalStore` لا بحالةٍ في أثر ══
@@ -60,9 +62,14 @@ function slideStyle(rel: number, spacing: number, visible: number) {
     transform: `translateX(calc(-50% + ${AXIS * rel * spacing}px)) scale(${scale.toFixed(3)})`,
     opacity,
     zIndex: 100 - Math.round(a),
+    /** اسمُ من في الوسط وحده يُقرأ: بطاقةُ الجانب يحجبها ما قبلها، فاسمُها كان يظهر مبتورًا. */
+    name: Number(Math.max(0, 1 - a * 1.6).toFixed(2)),
     dim: Number(Math.min(0.42, a * 0.2).toFixed(2)),
   };
 }
+
+/** ما تحتاجه حلبةُ الشريط تحت البطاقة: زرّا الحسابين نصفُهما خارجها، والحلبةُ تقصّ ما جاوزها. */
+const EDGE = 60;
 
 /** أهل الدفّة — كاروسيل تركيز المركز، سحب حيّ سلس، ودوران لا نهائيّ. */
 export function BoardCarousel({ members }: { members: Member[] }) {
@@ -140,6 +147,8 @@ export function BoardCarousel({ members }: { members: Member[] }) {
       el.style.pointerEvents = st.opacity > 0.05 ? "auto" : "none";
       const dim = el.querySelector<HTMLElement>(".bc-dim");
       if (dim) dim.style.opacity = String(st.dim);
+      // حضورُ الاسم والحسابين معًا من قيمةٍ واحدةٍ على البطاقة
+      el.style.setProperty("--nm", String(st.name));
     }
   };
 
@@ -198,7 +207,7 @@ export function BoardCarousel({ members }: { members: Member[] }) {
       <div
         ref={stageRef}
         className="bc-stage"
-        style={{ height: stageH }}
+        style={{ height: stageH + EDGE }}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         onPointerDown={onDown}
@@ -211,8 +220,7 @@ export function BoardCarousel({ members }: { members: Member[] }) {
             const a = Math.abs(rel);
             const st = slideStyle(rel, SPACING, VISIBLE);
             const face = avatarFace(m.avatar_url, m.gender);
-            const tw = socialUrl(m.twitter_account, "tw");
-            const li = socialUrl(m.linkedin_account, "in");
+            const accounts = accountsOf(m);
             const roleLine = personTitle(m.role_ar, m.unit_name, m.gender, m.is_acting);
             return (
               <div
@@ -224,7 +232,8 @@ export function BoardCarousel({ members }: { members: Member[] }) {
                   opacity: st.opacity,
                   zIndex: st.zIndex,
                   pointerEvents: st.opacity > 0.05 ? "auto" : "none",
-                }}
+                  "--nm": st.name,
+                } as React.CSSProperties}
                 aria-hidden={st.opacity < 0.5}
               >
                 <div className="bc-card" style={{ width: CARD }}>
@@ -235,48 +244,53 @@ export function BoardCarousel({ members }: { members: Member[] }) {
                   ) : (
                     <div className="bc-mono" style={{ fontSize: monoSize }}><User /></div>
                   )}
-                  <div className="bc-grad" />
-                  <div className="bc-info">
+                  <div className="ad-bd-cap" inert={a !== 0}>
                     <div>
                       {/* الاسمُ يقود إلى صفحته العلنيّة — اسمٌ بلا مقصدٍ لا يُنقَر.
                           والنقرُ يُوقَف عن الشريط فلا يُحسَب سحبًا للبطاقة. */}
                       {m.public_slug ? (
                         <a
-                          className="bc-nm"
+                          className="ad-bd-nm"
                           href={`/m/${encodeURIComponent(m.public_slug)}`}
                           onClick={(e) => e.stopPropagation()}
-                          style={{ pointerEvents: a === 0 ? "auto" : "none" }}
                         >
                           {toLatinDigits(m.full_name)}
                         </a>
                       ) : (
-                        <div className="bc-nm">{toLatinDigits(m.full_name)}</div>
+                        <div className="ad-bd-nm">{toLatinDigits(m.full_name)}</div>
                       )}
-                      {roleLine ? <div className="bc-rl">{roleLine}</div> : null}
+                      {roleLine ? <div className="ad-bd-rl">{roleLine}</div> : null}
                     </div>
-                    {(tw || li) && (
-                      <div className="bc-socs" style={{ pointerEvents: a === 0 ? "auto" : "none" }}>
-                        {tw && (
-                          <a href={tw} target="_blank" rel="noopener noreferrer" aria-label={`${m.full_name} على X`} onClick={(e) => e.stopPropagation()}>
-                            <XLogo size={16} aria-hidden />
-                          </a>
-                        )}
-                        {li && (
-                          <a href={li} target="_blank" rel="noopener noreferrer" aria-label={`${m.full_name} على LinkedIn`} onClick={(e) => e.stopPropagation()}>
-                            <LinkedinLogo size={16} aria-hidden />
-                          </a>
-                        )}
-                      </div>
-                    )}
                   </div>
                   <div className="bc-dim" style={{ opacity: st.dim }} />
                 </div>
+                {accounts.length ? (
+                  <div className="ad-bd-accs" inert={a !== 0}>
+                    {accounts.map((s) => (
+                      <a
+                        key={s.key}
+                        href={socialUrl(s.key, s.handle)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        draggable={false}
+                        aria-label={`${m.full_name} في ${socialLabelOf(s.key)}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // سحبٌ بدأ من الأيقونة ليس ضغطًا عليها
+                          if (moved.current) { e.preventDefault(); moved.current = false; }
+                        }}
+                      >
+                        {s.icon}
+                      </a>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             );
           })}
         </div>
       </div>
-      <CarouselNav className="mt-2" onPrev={() => go(-1)} onNext={() => go(1)} />
+      <CarouselNav className="mt-4 ad-bd-nav" onPrev={() => go(-1)} onNext={() => go(1)} />
     </div>
   );
 }
