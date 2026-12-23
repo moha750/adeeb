@@ -19,9 +19,12 @@ export const ROOM_PATH: Record<MembersRoomKey, Section> = {
   committee: "/dashboard/committee",
 };
 
-/** «أعضاء أدِيب»: السابقون لا يُرسَلون إلى من لا يراهم (`view_suspended_members`) */
+/**
+ * «أعضاء أدِيب»: السابقون لا يُرسَلون إلى من لا يراهم (`view_suspended_members`). **ومن ليس في أحد موضعيها («أعضاء»، «سابقون») لا يخرج في
+ * ملفّها**: حالُ `inactive` لا موضعَ لها في الصفحة، وكان «الكلّ» يكتب صاحبَها «عضوًا» (٢٠٢٦-١٢-٢٣، واحدٌ في السجلّ)
+ */
 export const visibleMembers = (members: MemberRow[], caps: readonly string[]) =>
-  caps.includes("view_suspended_members") ? members : members.filter((m) => m.status !== "suspended");
+  members.filter((m) => m.status === "active" || (m.status === "suspended" && caps.includes("view_suspended_members")));
 
 export async function supervisedPeople(userId: string) {
   const [{ members, warningLimit, moveTargets, error }, org, departed] = await Promise.all([getMembers(), getOrgData(), getDepartedInMyWatch(userId)]);

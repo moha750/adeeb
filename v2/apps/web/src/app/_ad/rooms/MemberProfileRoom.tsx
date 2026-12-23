@@ -45,7 +45,7 @@ import { AdLog, type AdLogEvent } from "../log";
 import { AdActs, AdBadge, AdButton, AdConfirm, AdNote, AdRoom, PlateCrumb, cutOf, type AdFigure, type AdMeta, type AdOp, type AdTone } from "../primitives";
 import { useRoomCrumb } from "../crumb";
 import type { RoomMeta } from "./meta";
-import { fmtDayFull, fmtNum, lastActiveDay } from "../format";
+import { fmtDayFull, fmtNum, isOnline, lastActiveDay } from "../format";
 import { BADGE_FEMININE, BADGE_ICON, memberOps } from "./memberVocab";
 import { CandidacyBanModal } from "./CandidacyBanModal";
 import type { MemberRow } from "@/app/dashboard/members/data";
@@ -170,7 +170,8 @@ export function MemberProfileRoom({ profile: p, room, viewerId, canBan, serverNo
     }] : []),
     // ما لم يُقرأ لا يُقال: فشلُ القراءة يُغيّب السطر، لا يدّعي «لم يدخل». والنشاطُ لا تسجيلُ الدخول: من بقي داخلًا أسبوعين كان يُقال عنه
     // «آخر دخول قبل أسبوعين» وهو يتصفّح الآن
-    ...(!p.lastActive ? [] : p.lastActive.at
+    // و«متصل الآن» مكانَ «آخر نشاط» لا فوقه: سؤالٌ واحدٌ وجوابُه الأدقّ (محمد ٢٠٢٦-١٢-٢٣)
+    ...(isOnline(p.seenAt, serverNow) ? [{ icon: <Pulse />, text: g("متصل الآن", "متصلة الآن"), tone: "ok" as const }] : !p.lastActive ? [] : p.lastActive.at
       ? [{ icon: <Pulse />, text: `آخر نشاط: ${lastActiveDay(p.lastActive.at, serverNow)}` }]
       : [{ icon: <SignIn />, text: g("لم يدخل حسابه بعد", "لم تدخل حسابها بعد"), tone: "warn" as const }]),
   ];

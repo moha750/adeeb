@@ -71,6 +71,13 @@ export function lastActiveDay(iso: string, now: number): string {
   return days <= 0 ? "اليوم" : days === 1 ? "أمس" : fmtDayFull(iso);
 }
 
+/**
+ * **«متصل الآن»**: ظهرت أمامه صفحةٌ من أدِيب قبل أقلَّ من دقيقتين ونصف. النبضةُ كلَّ دقيقة (`PresencePing`)، فتسقط واحدةٌ ولا ينقطع،
+ * ومن أغلق الصفحةَ غاب بعدها بدقيقتين أو ثلاث (قَبِلها محمد ٢٠٢٦-١٢-٢٣).
+ */
+const ONLINE_MS = 150_000;
+export const isOnline = (seenAt: string | null, now: number): boolean => !!seenAt && now - +new Date(seenAt) < ONLINE_MS;
+
 /** الأيامُ الكاملة بين تاريخين. */
 export const daysSince = (iso: string, now: number): number => Math.floor((now - new Date(iso).getTime()) / 86_400_000);
 

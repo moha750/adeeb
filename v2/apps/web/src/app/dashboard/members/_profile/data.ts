@@ -75,6 +75,8 @@ export type MemberProfile = {
    * و`null` حين تعذّرت القراءة: يغيب السطرُ ولا يُدّعى «لم يدخل»
    */
   lastActive: { at: string | null } | null;
+  /** آخرُ نبضةٍ له (`member_presence`): منها «متصل الآن». و`null` من لم ينبض، أو لم تُطبَّق ترحيلتُها بعد، أو تعذّرت: يبقى «آخر نشاط» */
+  seenAt: string | null;
   /** **الحسابُ في طور الحذف** (`profiles.deletion_requested_at` / `deleted_at`، كما يقرؤه كشفُ المتطوّعين): سطرٌ بنغمة التحذير في الرأس، وتغيب الأفعالُ التي لا معنى لها */
   leaving: { requestedAt: string | null; deletedAt: string | null } | null;
   push: PushDevice[] | null;
@@ -179,13 +181,14 @@ export async function getMemberProfile(
   const count = (table: string, col = "user_id") => sb.from(table).select("id", { count: "exact", head: true }).eq(col, id);
 
   const [
-    base, activeRes, std, prof, seatsRes, badgeRes, awardRes, logRes, taskRes,
+    base, activeRes, seenRes, std, prof, seatsRes, badgeRes, awardRes, logRes, taskRes,
     warnRes, expCapRes, volCertRes, evalRes, resRes, appRes, candRes, survRes, osoolRes, darbRes, nlRes, clRes, ncRes,
   ] = await Promise.all([
     // الصفُّ نفسُه الذي يبنيه سجلُّ الأعضاء (السلطةُ على كلّ فعلٍ من القاعدة)، لهذا الشخص وحده — ومعه وصولُ الإشعار وأسماءُ المفردات،
     // فلا يُقرأ `push_subscriptions` ولا الأدوارُ واللجانُ والأقسامُ مرّةً ثانية هنا
     getMembers(id),
     sb.rpc("member_last_active", { p_user: id }),
+    sb.from("member_presence").select("seen_at").eq("user_id", id).maybeSingle(),
     sb.rpc("adeeb_standing", { p_user: id }),
     sb.from("profiles").select("public_slug, account_status, deletion_requested_at, deleted_at").eq("id", id).maybeSingle(),
     sb.from("user_roles").select("id, role_name, committee_id, department_id, is_active, is_acting, frozen_by, assigned_at, assigned_by, ended_at").eq("user_id", id),
@@ -484,6 +487,7 @@ export async function getMemberProfile(
       row,
       standing,
       lastActive: activeRes.error ? null : { at: (activeRes.data as string | null) ?? null },
+      seenAt: (seenRes.data as { seen_at: string } | null)?.seen_at ?? null,
       leaving,
       push: row.push ?? null,
       seats,

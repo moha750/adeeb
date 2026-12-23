@@ -10,6 +10,7 @@ import "./globals.css";
 import "@adeeb/design-system/components.base.css";
 import { BootSplash } from "./_components/BootSplash";
 import { IconDefaults } from "./_components/IconDefaults";
+import { PresencePing } from "./_components/PresencePing";
 import { VisitTracker } from "./_components/VisitTracker";
 import { SiteCursor } from "./_components/SiteCursor";
 import { SmoothScroll } from "./_components/SmoothScroll";
@@ -81,6 +82,8 @@ export default function RootLayout({
             يُنازَع عليه. وهي `pointer-events: none` فلا تحجب نقرةً ولا تمنع تحديدًا. */}
         {/* تتبّعُ الزيارات — بعد المحتوى، ولا يرسم شيئًا. يتخطّى غرفَ اللوحة والتطوير. */}
         <VisitTracker />
+        {/* نبضةُ «متصل الآن» للداخل وحده، والصفحةُ ظاهرة. لا ترسم شيئًا. */}
+        <PresencePing />
         {/* عاملُ الخدمة للإشعارات، وربطُ اشتراك الجهاز بصاحب الجلسة. لا يرسم شيئًا. */}
         <PwaRegister />
         <SiteCursor />
