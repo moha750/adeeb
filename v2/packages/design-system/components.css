@@ -100,135 +100,6 @@
 }
 
 /* ============================================================
-   برامجنا وأنشطتنا — إطلالة جانبية (Peek) ببطاقات تسجيل (CTA).
-   ============================================================ */
-/* لا سحب: التنقّل بالأزرار وحدها. فلا مقبض يَعِد بما لا يقع، ولا تحديدَ نصّ
-   يجرّ الحاوية تمريرًا حين يُسحب خارجها (الحاوية تبقى قابلة للتمرير لأن الأزرار
-   تحرّكها بـscrollBy). */
-.act-peek {
-  display: flex;
-  gap: 22px;
-  overflow-x: auto;
-  padding: 6px 2px 22px;
-  scrollbar-width: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.act-peek::-webkit-scrollbar {
-  display: none;
-}
-.act-card {
-  /* ٣ بطاقات على الحاسب (فاصلان ×22px) */
-  flex: 0 0 calc((100% - 44px) / 3);
-  display: flex;
-  flex-direction: column;
-  background: var(--color-surface);
-  border: var(--card-stroke-w) solid var(--card-stroke);
-  border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-  transition: transform 0.3s, box-shadow 0.3s;
-  text-decoration: none;
-  color: inherit;
-}
-@media (max-width: 1023px) {
-  /* بطاقتان */
-  .act-card {
-    flex-basis: calc((100% - 22px) / 2);
-  }
-}
-@media (max-width: 639px) {
-  /* بطاقة واحدة */
-  .act-card {
-    flex-basis: 100%;
-  }
-}
-.act-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-lg);
-}
-.act-cov {
-  position: relative;
-  height: 176px;
-  background: linear-gradient(150deg, #3a6595, #1d3049);
-  background-size: cover;
-  background-position: center;
-}
-.act-cov::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(15, 22, 33, 0.28), transparent 45%);
-}
-.act-date {
-  position: absolute;
-  top: 14px;
-  inset-inline-start: 14px;
-  z-index: 2;
-  background: var(--color-surface);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-  text-align: center;
-  line-height: 1;
-  box-shadow: var(--shadow-sm);
-}
-.act-d {
-  font-family: var(--font-latin);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--navy-700);
-}
-.act-m {
-  font-size: 12px;
-  color: var(--steel-600);
-  font-weight: 700;
-  margin-top: 3px;
-}
-.act-bd {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.act-title {
-  font-weight: 800;
-  color: var(--navy-700);
-  font-size: 18px;
-  line-height: 1.35;
-  margin: 10px 0 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  /* سطر واحد ثابت لتوحيد ارتفاع البطاقات (الطويل يُقتطع بـ …) */
-  min-height: 1.35em;
-}
-.act-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: #5a6675;
-  font-size: 13px;
-  margin-top: 10px;
-}
-.act-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.act-meta svg {
-  width: 14px;
-  height: 14px;
-  color: var(--steel-600);
-}
-/* (أسهم الكاروسيل هنا كانت نسخةً خاصّة — حلّ محلّها `.anav` المعتمد.) */
-@media (prefers-reduced-motion: reduce) {
-  .act-card {
-    transition: none;
-  }
-}
-
-/* ============================================================
    آخر الأخبار — عرض تحريريّ متحرّك (مقال مميّز يتبدّل + قائمة/شريط).
    الطبقتان تُدارَان بالـ opacity عبر JS (لا className) لتفادي تصادم React.
    ============================================================ */
@@ -1983,7 +1854,7 @@ input::-webkit-datetime-edit-year-field { unicode-bidi: isolate !important; }
    ولا يُحلّ بـ`scrollbar-gutter: stable` (يحجز الفراغَ دائمًا فيدفع الفراغَ لا يُلغيه)
    ولا بتنحيفه (الاقتطاعُ يبقى، وعرضُ «الرفيع» يختلف بين المحرّكات فلا يُعوَّض بحساب).
 
-   **والجوابُ مكتوبٌ في المكتبة مرّتين** (`.act-peek` · `.ns-rail`): يُخفى الشريطُ فلا
+   **والجوابُ مكتوبٌ في المكتبة** (`.ns-rail`): يُخفى الشريطُ فلا
    يقتطع شيئًا، ويحلّ محلّه **تلاشي الحافّة** — ويُفعَّل حين يفيض المحتوى فقط.
    وهنا **باتّجاهٍ**: يتلاشى الأعلى إن كان فوقَك مزيد، والأسفلُ إن كان تحتَك مزيد —
    فلا يبهت أوّلُ عنوانٍ وأنت في رأس القائمة. الطرفان رمزان يضبطهما JS بـ0 أو 18px،
@@ -1991,7 +1862,7 @@ input::-webkit-datetime-edit-year-field { unicode-bidi: isolate !important; }
 
    ⚖️ الثمنُ المعلوم: من لا يملك عجلةَ فأرةٍ يفقد مقبضَ السحب — يبقى له التمريرُ
    بلوحة المفاتيح (البنودُ روابطُ تُبلَغ بـTab فتُمرَّر معها). وهو الثمنُ نفسُه الذي
-   قبلته المكتبةُ في الموضعين السابقين. */
+   قبلته المكتبةُ هناك. */
 .ash-nav {
   flex: 1;
   display: flex;
