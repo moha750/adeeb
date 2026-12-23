@@ -7584,11 +7584,21 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 
 /* ═══ أهلُ الدفّة في الرئيسيّة (محمد 2026-12-22) ═══
    الاسمُ على الصورة كما في جدار الأعمال: أزرقُ الهويّة يذوب فيها، بلا صندوقٍ داخل البطاقة ولا سواد. ولمن في الوسط وحده. */
-.ad-bd-cap { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); padding: var(--space-20) var(--space-5) var(--space-5); color: var(--ad-white); text-shadow: 0 0 var(--space-2) var(--steel-800); background: linear-gradient(to top, color-mix(in oklab, var(--steel-800) 90%, transparent) 0%, color-mix(in oklab, var(--steel-800) 87%, transparent) 20%, color-mix(in oklab, var(--steel-800) 80%, transparent) 40%, color-mix(in oklab, var(--steel-800) 71%, transparent) 50%, color-mix(in oklab, var(--steel-800) 57%, transparent) 60%, color-mix(in oklab, var(--steel-800) 41%, transparent) 70%, color-mix(in oklab, var(--steel-800) 24%, transparent) 80%, color-mix(in oklab, var(--steel-800) 9%, transparent) 90%, color-mix(in oklab, var(--steel-800) 0%, transparent) 100%); transition: opacity .35s; }
+.ad-bd-cap { opacity: var(--nm); position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); padding: var(--space-20) var(--space-5) var(--space-5); color: var(--ad-white); text-shadow: 0 0 var(--space-2) var(--steel-800); background: linear-gradient(to top, color-mix(in oklab, var(--steel-800) 90%, transparent) 0%, color-mix(in oklab, var(--steel-800) 87%, transparent) 20%, color-mix(in oklab, var(--steel-800) 80%, transparent) 40%, color-mix(in oklab, var(--steel-800) 71%, transparent) 50%, color-mix(in oklab, var(--steel-800) 57%, transparent) 60%, color-mix(in oklab, var(--steel-800) 41%, transparent) 70%, color-mix(in oklab, var(--steel-800) 24%, transparent) 80%, color-mix(in oklab, var(--steel-800) 9%, transparent) 90%, color-mix(in oklab, var(--steel-800) 0%, transparent) 100%); transition: opacity .35s; }
 .bc-dragging .ad-bd-cap { transition: none; }
 .ad-bd-nm { display: block; font-size: var(--ad-t-title); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-tight); color: inherit; }
 .ad-bd-rl { margin-block-start: var(--space-1); font-size: var(--ad-t-meta); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-tight); color: var(--steel-100); }
-.ad-bd-socs { display: flex; flex: none; gap: var(--space-2); }
-.ad-bd-socs a { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: var(--ad-r-full, 50%); color: var(--ad-white); background: color-mix(in oklab, var(--ad-white) 18%, transparent); transition: background-color .2s, color .2s; }
-.ad-bd-socs a:hover { color: var(--navy-800); background: var(--ad-white); }
-@media (prefers-reduced-motion: reduce) { .ad-bd-cap { transition: none; } }
+/* الحسابان على حافّة البطاقة السفلى، نصفُهما فيها ونصفُهما خارجها (محمد 2026-12-23): لا شيء يغطّي
+   الوجه مهما كانت الصورة. الشكلُ 38 واللمسُ 46 في 44. */
+.ad-bd-accs { opacity: var(--nm); position: absolute; display: flex; inset-inline-end: var(--space-4); inset-block-end: -22px; transition: opacity .35s; }
+.bc-dragging .ad-bd-accs { transition: none; }
+.ad-bd-accs a { position: relative; display: grid; place-items: center; inline-size: 46px; block-size: 44px; font-size: var(--ad-t-body); color: var(--ad-brand); transition: color .2s; }
+.ad-bd-accs a::before { content: ""; position: absolute; inline-size: 38px; block-size: 38px; border-radius: var(--ad-r-sm); background: var(--ad-sheet); box-shadow: var(--ad-lift); transition: background-color .2s; }
+.ad-bd-accs svg { position: relative; }
+.ad-bd-accs a:hover { color: var(--ad-on-fill); }
+.ad-bd-accs a:hover::before { background: var(--ad-brand); }
+.ad-bd-accs a:focus-visible { outline: none; }
+.ad-bd-accs a:focus-visible::before { outline: 2px solid var(--ad-ring); outline-offset: 2px; }
+.bc-slide:has(.ad-bd-accs) .ad-bd-cap { padding-block-end: var(--space-6); }
+.ad-bd-nav { position: relative; margin-block-start: -18px; }
+@media (prefers-reduced-motion: reduce) { .ad-bd-cap, .ad-bd-accs { transition: none; } }
