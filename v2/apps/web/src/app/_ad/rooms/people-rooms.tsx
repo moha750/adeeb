@@ -1,9 +1,8 @@
 import "server-only";
-import { getMembers } from "@/app/dashboard/members/data";
-import { getOrgData } from "@/app/dashboard/members/structure/orgData";
-import { buildStructure, committeeNodes } from "@/app/dashboard/members/structure/model";
-import { myCommittees } from "@/app/dashboard/members/supervised/model";
-import { getDepartedInMyWatch } from "@/lib/mySupervision";
+import { committeePeople, departmentPeople, supervisedPeople, unitTitle } from "@/app/dashboard/members/rooms";
+import { getCurrentAdmin } from "@/lib/auth";
+import { issuerOf } from "@/lib/exportLog";
+import { buildStructure } from "@/app/dashboard/members/structure/model";
 import { getMyScope } from "@/lib/myScope";
 import { unitIconNode } from "@/lib/unitIconCatalog";
 import { AdRoomError } from "../states";
@@ -24,19 +23,17 @@ import { COMMITTEE_ROOM } from "./committee.meta";
 /** رمزُ الوحدة من عمودها (`icon`) يرسمه الخادم — رمزُ مجموعتها في خريطة «القيادات»؛ وبلا رمزٍ معروفٍ يرسم الكشفُ رمزَه العامّ */
 const iconOf = (key: string | null | undefined) => (key ? unitIconNode(key) ?? undefined : undefined);
 
+/** من يفتح الغرفة، باسمه في ملفّ التصدير */
+const issuer = async () => { const me = await getCurrentAdmin(); return me && issuerOf(me); };
+
 /** في المختبر وحده: «لجنة الفعاليات (كما يراها ريان، القائد)» — فيُعرف بعين من تُرى الغرفة */
 const labTitle = (title: string, as?: string) => (as ? `${title} (كما يراها ${as})` : title);
 
 /** «من أشرف عليهم» — لجانُ المشرف مواضع، ومن غادرها أثناء ولايته «السابقون»؛ والأفعالُ بسلطة القاعدة على كلّ صفّ، والتواصلُ ظاهر. */
 export async function SupervisedRoomFor({ userId, as }: { userId: string; as?: string }) {
-  const [{ members, warningLimit, moveTargets, error }, org, departed] = await Promise.all([
-    getMembers(), getOrgData(), getDepartedInMyWatch(userId),
-  ]);
-  const failed = error ?? org.error ?? departed.error;
-  if (failed) return <AdRoomError {...SUPERVISED_ROOM} message={failed} />;
-  const { unit, list } = myCommittees(userId, org.committees, org.departments, org.roles, org.userRoles, org.supervision, org.profiles);
-  // والقائدُ ونائبُه كرتان بين أعضاء لجنتهما بشارة دورهما (كانا في كرت اللجنة وحده) — وسلطةُ المشرف عليهما ما تقوله القاعدة لكلّ صفّ
-  const ids = new Set(list.flatMap((c) => [c.leader?.userId, c.deputy?.userId, ...c.members.map((m) => m.userId)].filter(Boolean) as string[]));
+  const d = await supervisedPeople(userId);
+  if (d.failed !== null) return <AdRoomError {...SUPERVISED_ROOM} message={d.failed} />;
+  const { rows, members, warningLimit, moveTargets, org, unit, list } = d;
   // المشرفُ نفسُه مقعدُ إدارته في صفّ كلّ لجنة («أنت»)
   const meRow = members.find((m) => m.id === userId);
   const self = unit && meRow
@@ -47,10 +44,6 @@ export async function SupervisedRoomFor({ userId, as }: { userId: string; as?: s
         since: (cid: number) => org.supervision.find((x) => x.committee_id === cid && x.supervisor_id === userId)?.assigned_at ?? null,
       }
     : undefined;
-  const rows = [
-    ...members.filter((m) => ids.has(m.id) && m.status !== "suspended"),
-    ...members.filter((m) => departed.ids.has(m.id)),
-  ];
   return (
     <MembersRoom
       members={rows}
@@ -58,6 +51,7 @@ export async function SupervisedRoomFor({ userId, as }: { userId: string; as?: s
       contact
       committees={list.map((c) => ({ ...leadFromMine(c, self), icon: iconOf(org.committees.find((x) => x.id === c.id)?.icon) }))}
       title={labTitle(SUPERVISED_ROOM.title, as)}
+      exportAs={{ room: "supervised", title: SUPERVISED_ROOM.title, issuer: await issuer() }}
       viewerId={userId}
       seatRows={members}
       navPath={SUPERVISED_ROOM.navPath}
@@ -94,25 +88,20 @@ export async function DepartmentRoomFor({ userId, as }: { userId: string; as?: s
       />
     );
   }
-  const [org, { members, error }] = await Promise.all([getOrgData(), getMembers()]);
-  const failed = org.error ?? error;
-  if (failed) return <AdRoomError {...DEPARTMENT_ROOM} title={scope.department.name} message={failed} />;
-  const nodes = committeeNodes(org.committees, org.roles, org.userRoles, org.profiles, org.supervision);
-  const committees = org.committees
-    .filter((c) => c.department_id === scope.department?.id)
-    .sort((a, b) => a.id - b.id)
-    .flatMap((c) => { const n = nodes.get(c.id); return n ? [n] : []; });
+  const d = await departmentPeople(scope.department);
+  if (d.failed !== null) return <AdRoomError {...DEPARTMENT_ROOM} title={scope.department.name} message={d.failed} />;
+  const { rows, members, org, committees } = d;
   const link = org.departments.find((d) => d.id === scope.department?.id)?.group_link ?? null;
   // منسّقُ القسم — رأسُ صفّ القيادة (عقدةُ القسم من الهيكلة نفسِها)
   const dnode = buildStructure(org.councils, org.departments, org.committees, org.roles, org.userRoles, org.profiles, org.supervision)
     .executive.departments.find((d) => d.id === scope.department?.id);
-  const mine = new Set(committees.flatMap((c) => [c.leader?.userId, c.deputy?.userId, ...c.members.map((m) => m.userId)].filter(Boolean) as string[]));
   return (
     <MembersRoom
       {...base}
-      members={members.filter((m) => mine.has(m.id) && m.status !== "suspended")}
+      members={rows}
       committees={committees.map((c) => ({ ...leadFromNode(c, scope.department?.name), icon: iconOf(org.committees.find((x) => x.id === c.id)?.icon) }))}
       title={labTitle(scope.department.name, as)}
+      exportAs={{ room: "department", title: unitTitle(scope.department.name), issuer: await issuer() }}
       unitHead={{ title: "منسّق القسم", person: seatOf(dnode?.head), unit: scope.department.name, icon: iconOf(org.departments.find((d) => d.id === scope.department?.id)?.icon) }}
       viewerId={userId}
       seatRows={members}
@@ -138,10 +127,9 @@ export async function CommitteeRoomFor({ userId, as }: { userId: string; as?: st
       />
     );
   }
-  const [org, { members, error }] = await Promise.all([getOrgData(), getMembers()]);
-  const failed = org.error ?? error;
-  if (failed) return <AdRoomError {...COMMITTEE_ROOM} title={scope.committee.name} message={failed} />;
-  const node = committeeNodes(org.committees, org.roles, org.userRoles, org.profiles, org.supervision).get(scope.committee.id);
+  const d = await committeePeople(scope.committee);
+  if (d.failed !== null) return <AdRoomError {...COMMITTEE_ROOM} title={scope.committee.name} message={d.failed} />;
+  const { rows, members, org, node } = d;
   if (!node) {
     return (
       <MembersRoom
@@ -154,13 +142,13 @@ export async function CommitteeRoomFor({ userId, as }: { userId: string; as?: st
     );
   }
   const link = org.committees.find((c) => c.id === node.id)?.group_link ?? null;
-  const mine = new Set([node.leader?.userId, node.deputy?.userId, ...node.members.map((m) => m.userId)].filter(Boolean) as string[]);
   return (
     <MembersRoom
       {...base}
-      members={members.filter((m) => mine.has(m.id) && m.status !== "suspended")}
+      members={rows}
       committees={[leadFromNode(node, org.departments.find((d) => d.id === org.committees.find((c) => c.id === node.id)?.department_id)?.name_ar)]}
       title={labTitle(node.name, as)}
+      exportAs={{ room: "committee", title: unitTitle(node.name), issuer: await issuer() }}
       viewerId={userId}
       seatRows={members}
       groupLink={link ? { label: "قروب اللجنة", href: link } : undefined}

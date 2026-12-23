@@ -56,7 +56,9 @@ function Body<T>({ at, title, kind, rows, issuer, run, onClose }: {
   const today = useMemo(() => clubDayKey(new Date().toISOString()), []);
   const list = selectRows(kind, rows, full);
   const sheets = tableSheets(kind, list, full);
-  const allCols = kind.columns.every((c) => spec.columns.includes(c.key));
+  // عمودٌ لا معنى له في هذه القائمة (عمودا السابقين بلا سابقين) لا يُعرض خيارًا
+  const offered = kind.columns.filter((c) => c.when?.(list) ?? true);
+  const allCols = offered.every((c) => spec.columns.includes(c.key));
   // لا يُسأل عمّا لا يفرّق: مرشّحٌ كلُّ الصفوف فيه على خيارٍ واحد (فعاليّةٌ للنساء وحدهنّ) لا يظهر، ولا تقسيمُه
   const wells = kind.filters
     .map((f) => ({ f, options: f.options.filter((o) => rows.some((r) => f.of(r) === o.value)) }))
@@ -95,7 +97,8 @@ function Body<T>({ at, title, kind, rows, issuer, run, onClose }: {
         title="من في الملف؟"
         media={
           <div className="form-grid">
-            <Select className="form-full" label="من القائمة" icon={<CheckSquare />} value={spec.scope} onValueChange={(v) => set({ scope: v as TableScope })} options={scopes} />
+            {/* خيارٌ واحدٌ لا يُسأل عنه، إلّا أن يخلو القسمُ بدونه */}
+            {(scopes.length > 1 || !wells.length) && <Select className="form-full" label="من القائمة" icon={<CheckSquare />} value={spec.scope} onValueChange={(v) => set({ scope: v as TableScope })} options={scopes} />}
             {spec.scope === "all" && wells.map(({ f, options }) => (
               <div key={f.key} className="form-full">
                 <AdCheckWell label={f.label} icon={f.key === "gender" ? <GenderIntersex /> : <IdentificationCard />} all="الكلّ" options={options}
@@ -111,7 +114,7 @@ function Body<T>({ at, title, kind, rows, issuer, run, onClose }: {
         media={
           <div className="form-grid">
             <div className="form-full">
-              <AdCheckWell label="الأعمدة" icon={<Table />} options={kind.columns.map((c) => ({ value: c.key, label: c.label, fixed: c.fixed }))} values={spec.columns}
+              <AdCheckWell label="الأعمدة" icon={<Table />} options={offered.map((c) => ({ value: c.key, label: c.label, fixed: c.fixed }))} values={spec.columns}
                 act={
                   allCols
                     ? <AdButton variant="soft" size="sm" icon={<ArrowCounterClockwise />} onClick={() => set({ columns: base })}>الأساسيّة</AdButton>

@@ -5,10 +5,10 @@ import { arCount } from "./arabicCount";
 import { clubDayKey } from "./dates";
 import type { FileResult } from "./download";
 import { issuerOf, logExport, NOT_LOGGED } from "./exportLog";
-import { selectRows, tableFileName, tableSheets, type TableKind, type TableSpec } from "./tableExport";
+import { columnsOf, selectRows, tableFileName, tableSheets, type TableKind, type TableSpec } from "./tableExport";
 import { sheetName, xlsx, XLSX_MIME } from "./xlsx";
 
-const keys = z.array(z.string().max(40)).max(40);
+const keys = z.array(z.string().max(120)).max(60);
 /** ما يأتي من المتصفّح يُفحص شكلُه وحدُّه هنا، وقيمُه في الحساب: عمودٌ أو مرشّحٌ لا تعرفه القائمةُ لا أثرَ له */
 const specSchema = z.object({
   scope: z.enum(["room", "picked", "all"]),
@@ -34,7 +34,7 @@ export function buildTableFile<T>(kind: TableKind<T>, rows: T[], raw: unknown, b
     file: { name: tableFileName(kind.title, day), type: XLSX_MIME, data: xlsx(sheets, { day, by }).toString("base64") },
     // المعرّفاتُ لا تُكتب كلُّها: عددُها يكفي. والأعمدةُ ما في الملفّ لا ما طُلب
     log: {
-      count: list.length, sheets: sheets.map((s) => s.name), columns: kind.columns.filter((c) => c.fixed || spec.columns.includes(c.key)).map((c) => c.key),
+      count: list.length, sheets: sheets.map((s) => s.name), columns: columnsOf(kind, list, spec.columns).map((c) => c.key),
       scope: spec.scope, filters: spec.scope === "all" ? spec.filters : null, split: spec.split,
     },
   };

@@ -26,6 +26,8 @@ export type TableColumn<T> = {
   base?: boolean;
   /** لا يُلغى (الاسم) */
   fixed?: boolean;
+  /** لا يُكتب ولا يُعرض خيارًا إلّا إن قالت القائمةُ إنّ له معنى (عمودُ السابقين بلا سابقين) */
+  when?: (list: T[]) => boolean;
   cell: (item: T) => XCell;
 };
 export type TableFilter<T> = { key: string; label: string; options: { value: string; label: string }[]; of: (item: T) => string };
@@ -46,6 +48,9 @@ export type TableKind<T> = {
 
 export const baseColumns = <T,>(k: TableKind<T>) => k.columns.filter((c) => c.base || c.fixed).map((c) => c.key);
 
+/** أعمدةُ هذا الملفّ بترتيب `columns` لا بترتيب الاختيار، والاسمُ فيها دائمًا */
+export const columnsOf = <T,>(k: TableKind<T>, list: T[], keys: string[]) => k.columns.filter((c) => (c.fixed || keys.includes(c.key)) && (c.when?.(list) ?? true));
+
 /** **من يخرج**: معرّفٌ لا يقابله صفٌّ مقروءٌ يسقط — المعرّفاتُ تختار من المقروء ولا تضيف إليه */
 export function selectRows<T>(kind: TableKind<T>, rows: T[], spec: TableSpec): T[] {
   if (spec.scope !== "all") {
@@ -57,8 +62,7 @@ export function selectRows<T>(kind: TableKind<T>, rows: T[], spec: TableSpec): T
 
 export function tableSheets<T>(kind: TableKind<T>, list: T[], spec: TableSpec): XSheet[] {
   if (list.length === 0) return [];
-  // بترتيب `columns` لا بترتيب الاختيار، والاسمُ فيها دائمًا
-  const cols = kind.columns.filter((c) => c.fixed || spec.columns.includes(c.key));
+  const cols = columnsOf(kind, list, spec.columns);
   const sheet = (name: string, title: string, part: T[]): XSheet => ({
     name, title,
     note: [kind.note, arCount(part.length, kind.noun)].filter(Boolean).join("، "),

@@ -10,6 +10,9 @@ import type { TableSpec } from "@/lib/tableExport";
 import { buildTableFile } from "@/lib/tableFile";
 import { COMMITTEES, ROWS } from "./data";
 import { EVENT } from "./event";
+import { APPS, MEMBERS, OPP, TEAM } from "./people";
+import { membersExport } from "@/app/dashboard/members/exportTable";
+import { opportunityExport } from "@/app/dashboard/volunteering/exportTable";
 
 /** الملفُّ نفسُه بطريقه نفسِه، من بياناتٍ خياليّة وحدها: لا قاعدةَ ولا تسجيل */
 export async function labExport(spec: ExportSpec): Promise<ExportResult> {
@@ -18,7 +21,10 @@ export async function labExport(spec: ExportSpec): Promise<ExportResult> {
   return { ok: true, message: `جُهّز الملفّ: ${arCount(f.count, AR_VOLUNTEER)}.`, file: { name: f.name, type: f.type, data: f.bytes.toString("base64") } };
 }
 
-export async function labEvent(spec: TableSpec): Promise<FileResult> {
-  const f = buildTableFile(eventExport(EVENT), EVENT.reservations, spec, "محمد الخيالي");
-  return f.ok ? { ok: true, message: f.message, file: f.file } : f;
-}
+const BY = "محمد الخيالي";
+const out = (f: ReturnType<typeof buildTableFile>): FileResult => (f.ok ? { ok: true, message: f.message, file: f.file } : f);
+
+export async function labEvent(spec: TableSpec) { return out(buildTableFile(eventExport(EVENT), EVENT.reservations, spec, BY)); }
+export async function labMembers(spec: TableSpec) { return out(buildTableFile(membersExport("أعضاء أدِيب", MEMBERS), MEMBERS, spec, BY)); }
+export async function labCommittee(spec: TableSpec) { return out(buildTableFile(membersExport("أعضاء لجنة التصوير", TEAM), TEAM, spec, BY)); }
+export async function labOpportunity(spec: TableSpec) { return out(buildTableFile(opportunityExport(OPP), APPS, spec, BY)); }

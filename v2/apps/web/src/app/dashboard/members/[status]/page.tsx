@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { denyUnless } from "@/app/dashboard/_shell/guard";
 import type { Section } from "@/lib/capabilities";
 import { getCurrentAdmin } from "@/lib/auth";
+import { issuerOf } from "@/lib/exportLog";
 import { getMembers, type MemberStatus } from "../data";
+import { visibleMembers } from "../rooms";
 import { MembersRoom } from "@/app/_ad/rooms/MembersRoom";
 import { AdRoomError } from "@/app/_ad/states";
 import { MEMBERS_ROOM } from "@/app/_ad/rooms/members.meta";
@@ -57,7 +59,8 @@ export default async function MembersByStatusPage({
     <MembersRoom
       // **السابقون لا يُرسَلون إلى من لا يراهم** (٢٠٢٦-١١-٠٣): كانت بياناتُ إنهائهم (السببُ ومن أنهى) تصل المتصفّحَ لكلّ من يفتح
       // الصفحة ثمّ يُخفيها المبدّل؛ فالآن لا تخرج من الخادم أصلًا إلّا لصاحب `view_suspended_members`.
-      members={formerTab ? members : members.filter((m) => m.status !== "suspended")}
+      members={visibleMembers(members, caps)}
+      exportAs={{ room: "members", title: MEMBERS_ROOM.title, issuer: me && issuerOf(me) }}
       lockedStatus={locked.status}
       // «إضافة عضو» في الفراغ يتبع مفتاحَ صاحبه (`manage_member_data`)، وبنودُ القائمة تتبع سلطةَ كلّ صفّ
       warningLimit={warningLimit}

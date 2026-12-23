@@ -11,14 +11,14 @@
  * - **المراحلُ المبدّلُ نفسُه** (كانت عمودًا جانبيًّا بشارات «بانتظارك»): وما ينتظرك فيها تنبيهٌ فوق القائمة بفعلٍ ينقل إليه.
  * - **المتطوّعون جدولٌ بوجوههم** تحت رؤوس فتراتهم، وحالُ كلٍّ شارتُه، وأسبابُه وملاحظتُك سطورُه.
  */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, LogoLoader, Modal, Textarea, matchesSearch, overBy } from "@adeeb/design-system";
 import {
   CalendarBlank, ChatCenteredText, Clock, FlagCheckered, LockSimpleOpen, NotePencil, SealCheck, Sparkle, UserCircle, UserMinus, UsersThree,
   WhatsappLogo,
 } from "@phosphor-icons/react";
-import { CheckCircle, PencilSimple, Prohibit, SignOut, XCircle } from "@/app/_components/glyphs";
+import { CheckCircle, DownloadSimple, PencilSimple, Prohibit, SignOut, XCircle } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { DISTINCTION_NOTE_MAX } from "@/lib/volunteerNotes";
 import { AR_VOLUNTEER, arCount, arCounted, type ArForms } from "@/lib/arabicCount";
@@ -31,7 +31,12 @@ import {
 import type { AppRow, OppDetail, VolunteerRow } from "@/app/dashboard/volunteering/data";
 import { stagesOf, type OppCard, type Stage } from "@/app/dashboard/volunteering/OpportunityCard";
 import { VolunteerHero, VolunteerRecord } from "@/app/dashboard/volunteering/volunteers/VolunteerRecord";
-import { CollectionRoom, type Position } from "../collection";
+import { exportOpportunity } from "@/app/dashboard/volunteering/export";
+import { opportunityExport } from "@/app/dashboard/volunteering/exportTable";
+import type { FileResult } from "@/lib/download";
+import type { TableSpec } from "@/lib/tableExport";
+import { AdExportWindow, type ExportAt } from "../exportWindow";
+import { CollectionRoom, type Position, type RoomScope } from "../collection";
 import { RecordTicket } from "../record";
 import { AdActs, AdBadge, AdButton, AdConfirm, AdGroupHead, AdNote, AdRow, type AdAction, type AdMeta, type AdOp, type AdTone } from "../primitives";
 import { fmtNum } from "../format";
@@ -45,13 +50,23 @@ const OTHER: Partial<Record<AppRow["status"], string>> = { rejected: "لم يُ�
 const OTHERS = "~others";
 const EXCUSED = "~excused";
 
-export function OpportunityRecordRoom({ opp, rows, now }: { opp: OppDetail; rows: AppRow[]; now: ClubNow }) {
+export function OpportunityRecordRoom({ opp, rows, now, issuer = null, exporter }: {
+  opp: OppDetail;
+  rows: AppRow[];
+  now: ClubNow;
+  /** من يفتح الصفحة: يُكتب في ملفّ التصدير */
+  issuer?: string | null;
+  /** طريقُ ملفّ التصدير — إجراءُ الخادم الحقيقيّ إن لم يُمرَّر */
+  exporter?: (spec: TableSpec) => Promise<FileResult>;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
   const [text, setText] = useState("");
   const [ending, setEnding] = useState(false);
+  const [exp, setExp] = useState<ExportAt | null>(null);
+  const kind = useMemo(() => opportunityExport(opp), [opp]);
   // ملفُّ المتطوّع: نافذةُ سجلّ المتطوّعين نفسُها، تُجلَب عند الضغط على اسمه
   const [profileOf, setProfileOf] = useState<AppRow | null>(null);
   const [profile, setProfile] = useState<VolunteerRow | null>(null);
@@ -295,7 +310,7 @@ export function OpportunityRecordRoom({ opp, rows, now }: { opp: OppDetail; rows
     ...oppInfo(card),
     ...(hours && attended.length ? [{ icon: <Clock />, text: `${fmtNum(hours)} ${arCounted(hours, HOURS_N)}، قدّمها ${arCount(people(attended), AR_VOLUNTEER)}` }] : []),
   ];
-  const head = (
+  const head = (scope: RoomScope) => (
     <RecordTicket
       title={opp.title}
       desc={opp.description}
@@ -305,6 +320,7 @@ export function OpportunityRecordRoom({ opp, rows, now }: { opp: OppDetail; rows
       acts={
         <>
           <AdButton variant="fill" size="sm" icon={<PencilSimple />} href={`/dashboard/volunteering/${opp.id}/edit`}>تعديل</AdButton>
+          {rows.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>تصدير</AdButton> : null}
           {canEnd ? <AdButton variant="danger" size="sm" icon={<FlagCheckered />} onClick={() => setEnding(true)}>إنهاءُ الفرصة</AdButton> : null}
         </>
       }
@@ -338,6 +354,7 @@ export function OpportunityRecordRoom({ opp, rows, now }: { opp: OppDetail; rows
         renderCard={row}
         renderRow={row}
       />
+      <AdExportWindow at={exp} title="تصدير الطلبات" kind={kind} rows={rows} issuer={issuer} run={exporter ?? ((spec) => exportOpportunity(opp.id, spec))} onClose={() => setExp(null)} />
       <Modal
         open={ask !== null}
         onClose={closeAsk}

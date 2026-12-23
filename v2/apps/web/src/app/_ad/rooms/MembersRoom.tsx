@@ -23,17 +23,20 @@ import {
 import { pushLine } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { waHref } from "@/lib/whatsapp";
-import type { ArForms } from "@/lib/arabicCount";
+import type { FileResult } from "@/lib/download";
+import type { TableSpec } from "@/lib/tableExport";
+import { exportMembers } from "@/app/dashboard/members/export";
+import { AR_MEMBER, membersExport, type MembersRoomKey } from "@/app/dashboard/members/exportTable";
+import { DownloadSimple } from "@/app/_components/glyphs";
 import type { MemberRow, MemberStatus, MoveTarget } from "@/app/dashboard/members/data";
 import { GENDERS, TERMINATION_KINDS } from "@/app/dashboard/members/vocab";
 import { useMemberDialogs } from "@/app/dashboard/members/MemberDialogs";
 import { AdActs, AdBadge, AdCard, AdConfirm, AdRow, AdSeats, type AdAction, type AdFace, type AdMeta, type AdOp, type AdSeat } from "../primitives";
 import type { CommitteeLead, HeadSeat, SeatPerson } from "./committee-lead";
-import { CollectionRoom, type FilterDef, type Position } from "../collection";
+import { AdExportWindow, type ExportAt } from "../exportWindow";
+import { CollectionRoom, type FilterDef, type Position, type RoomScope } from "../collection";
 import { CandidacyBanModal } from "./CandidacyBanModal";
 import { fmtDayFull } from "../format";
-
-const AR_MEMBER: ArForms = ["عضوٌ واحد", "عضوان", "أعضاء", "عضوًا"];
 
 /** عنوانُ الغرفة واسمُ ناسها بالحالة المثبّتة — كما في القديمة. */
 const SECTION: Record<"all" | MemberStatus, { title: string; noun: string }> = {
@@ -55,7 +58,7 @@ const uniqOpts = (vals: (string | null)[]) =>
 export function MembersRoom({
   members: input, lockedStatus, mode, readOnly = false, emptyNote, contact = false,
   warningLimit = 3, moveTargets = [], formerTab = false, initialTab = "active", navPath = MEMBERS_ROOM.navPath, view,
-  committees, title: titleProp, groupLink, emptyTitle, viewKey = MEMBERS_ROOM.viewKey, unitHead, viewerId, seatRows = [], seatContact = contact, canBan = false,
+  committees, title: titleProp, groupLink, emptyTitle, viewKey = MEMBERS_ROOM.viewKey, unitHead, viewerId, seatRows = [], seatContact = contact, canBan = false, exportAs,
 }: {
   members: MemberRow[];
   /** الحالةُ المثبّتة: كشفُ حالةٍ واحدة (`active`، أو `suspended` لكشف «من غادر» في «من أشرف عليهم»). بلاها: الكلّ بلا مواضع. */
@@ -108,6 +111,11 @@ export function MembersRoom({
   view?: RoomView;
   /** **الحرمانُ من الترشّح** لرئيس أدِيب وحده (المادة ١١ من نظام الانتخابات؛ ٢٠٢٦-١١-١٧) — من مقعده، يقرؤه الخادم */
   canBan?: boolean;
+  /**
+   * **«تصدير» على اللوح** (محمد ٢٠٢٦-١٢-٢٣): الغرفةُ التي يُقرأ منها الكشفُ في الخادم، وعنوانُ الملفّ، ومن يصدّر. وبلاها لا زرّ.
+   * و`run` طريقُ المعاينة ببياناتها الخياليّة.
+   */
+  exportAs?: { room: MembersRoomKey; title: string; issuer: string | null; run?: (spec: TableSpec) => Promise<FileResult> };
 }) {
   // منبعٌ واحد للسلطة (كما في القديمة): في العرض المحض تُقرأ صفرًا فتغيب الأفعال كلُّها من الكرت والسطر والنافذة
   const members = useMemo(
@@ -152,6 +160,16 @@ export function MembersRoom({
   // القائدُ والنائبُ في صفّ القيادة لا بين الكروت (محمد ٢٠٢٦-١١-٠٣) — إلّا في «القيادات» حيث هم الكشف
   const inSeat = (m: MemberRow) => m.status !== "suspended" && seat(m) < 2;
   const shown = committees && !multi ? items.filter((m) => !inSeat(m)) : items;
+
+  // ── التصدير: ما تراه أمامك، ومنه قائدُ اللجنة المختارة ونائبُها — في صفّ القيادة فوق الكروت لا بينها، فلا يسقطان من ملفّ لجنتهما.
+  // والبحثُ يخرج نتائجَه وحدها
+  const [exp, setExp] = useState<ExportAt | null>(null);
+  const exportTitle = exportAs?.title ?? "";
+  const exportKind = useMemo(() => membersExport(exportTitle, input), [exportTitle, input]);
+  const openExport = (scope: RoomScope) => {
+    const heads = selected && pos !== "former" && !scope.filtering ? items.filter((m) => inSeat(m) && m.committeeId === selected.id).map((m) => m.id) : [];
+    setExp({ room: { ...scope, ids: [...heads, ...scope.ids] }, picked: false });
+  };
 
   /** **صفُّ القيادة** للجنة المختارة (أو الوحيدة): رأسُ الوحدة إن كان، ثمّ القائد والنائب والمشرفون — والفارغُ مقعدٌ متقطّع */
   const people = new Map([...seatRows, ...members].map((m) => [m.id, m]));
@@ -342,6 +360,7 @@ export function MembersRoom({
         items={shown}
         positions={positions}
         notice={notice}
+        action={exportAs && items.length ? (scope) => ({ label: "تصدير", icon: <DownloadSimple />, onClick: () => openExport(scope) }) : undefined}
         extra={extra}
         defaultPosition={withFormer && initialTab === "suspended" ? posKey("suspended") : undefined}
         searchPlaceholder="ابحث بالاسم أو رقم الجوّال…"
@@ -351,7 +370,7 @@ export function MembersRoom({
         viewKey={viewKey}
         initialView={view}
         idOf={(m) => m.id}
-        // لا أفعالَ حزمةٍ ولا «إضافة عضو» (محمد ٢٠٢٦-١١-٠٣): كانت «تغيير الحالة» و«تصدير» رسالةً لا فعلًا، ونافذةُ الإضافة لا تحفظ —
+        // لا أفعالَ حزمةٍ ولا «إضافة عضو» (محمد ٢٠٢٦-١١-٠٣): كانت «تغيير الحالة» و«تصدير» القديمةُ رسالةً لا فعلًا، ونافذةُ الإضافة لا تحفظ —
         // وعودٌ كاذبة حُذفت. فلا تحديدَ في الجدول.
         table={{
           // الترتيبُ من الرأسين كما كان: بالاسم وبتاريخ الانضمام
@@ -390,6 +409,7 @@ export function MembersRoom({
           />
         )}
       />
+      {exportAs ? <AdExportWindow at={exp} title="تصدير الأعضاء" kind={exportKind} rows={items} issuer={exportAs.issuer} run={exportAs.run ?? ((spec) => exportMembers(exportAs.room, spec))} onClose={() => setExp(null)} /> : null}
       {dialogs}
       {banFor ? <CandidacyBanModal key={banFor.id} member={banFor} onClose={closeBan} /> : null}
     </>
