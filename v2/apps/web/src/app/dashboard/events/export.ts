@@ -16,7 +16,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * (المعرّفاتُ تختار ممّا قرأه الخادمُ ولا تضيف إليه). ويُسجَّل من صدّر قبل أن يخرج الملفّ (`issueTableFile`).
  */
 export async function exportEvent(eventId: string, spec: TableSpec): Promise<FileResult> {
-  if ((await denyUnless("/dashboard/events")) || !(await getEventsManager())) return { ok: false, message: "حسابك لا يملك صلاحية تصدير الحجوزات." };
+  if ((await denyUnless("/dashboard/events")) || !(await getEventsManager())) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل الحجوزات." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
   if (!UUID_RE.test(eventId)) return { ok: false, message: "الفعاليّة غير موجودة." };

@@ -88,6 +88,12 @@ export function exportLine(count: number, sheets: number, noun: ArForms, none = 
   return count === 0 ? none : `سيخرج ${arCount(count, noun)} في ${arCount(sheets, AR_IN_TABLES)}`;
 }
 
+/**
+ * **كلمةُ الزرّ في كلّ صفحة** (٢٠٢٦-١٢-٢٣: شكّ محمد أن تُفهم «تصدير» تنزيلَ ملفٍّ). و«Excel» وحدها تكفي: الناسُ يعاملون Google Sheets
+ * برنامجَ Excel في المتصفّح، فلا يُشرح لهم فرقٌ لا يهمّهم.
+ */
+export const DOWNLOAD_EXCEL = "تنزيل Excel";
+
 /** اسمُ الخيار الأوّل في «من في الملف؟»: يقول ما تراه باسم موضعه، أو أنّه نتيجةُ بحثك */
 export const seenLabel = (label: string, filtering: boolean, n: number) => `ما تراه الآن: ${filtering ? "نتائج بحثك" : label} (${n})`;
 

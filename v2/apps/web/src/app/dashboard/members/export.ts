@@ -18,7 +18,7 @@ const roomSchema = z.enum(["members", "supervised", "department", "committee"]);
 export async function exportMembers(rawRoom: MembersRoomKey, spec: TableSpec): Promise<FileResult> {
   const room = roomSchema.safeParse(rawRoom);
   if (!room.success) return { ok: false, message: "هذه الصفحة لا يُصدَّر منها." };
-  if (await denyUnless(ROOM_PATH[room.data])) return { ok: false, message: "حسابك لا يملك صلاحية تصدير هذا الكشف." };
+  if (await denyUnless(ROOM_PATH[room.data])) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل هذا الكشف." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
   const data = await membersOfRoom(room.data, admin);

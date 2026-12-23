@@ -29,7 +29,7 @@ import {
 import { exportEvent } from "@/app/dashboard/events/export";
 import { AR_BOOKING, eventExport } from "@/app/dashboard/events/exportTable";
 import type { FileResult } from "@/lib/download";
-import type { TableSpec as ExportSpec } from "@/lib/tableExport";
+import { DOWNLOAD_EXCEL, type TableSpec as ExportSpec } from "@/lib/tableExport";
 import { buildWaMessage } from "@/app/dashboard/events/waMessage";
 import { AdExportWindow, type ExportAt } from "../exportWindow";
 import { CollectionRoom, type Position, type RoomScope, type TableSpec } from "../collection";
@@ -249,7 +249,7 @@ export function EventRecordRoom({ detail, issuer = null, exporter }: {
         <>
           <AdButton variant="fill" size="sm" icon={<PencilSimple />} href={`/dashboard/events/${detail.id}/edit`}>تحرير</AdButton>
           {/* لا زرَّ بلا عمل: فعاليّةٌ بلا حجوزاتٍ لا يظهر فيها */}
-          {rs.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>تصدير</AdButton> : null}
+          {rs.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>{DOWNLOAD_EXCEL}</AdButton> : null}
           {detail.locationUrl ? <AdButton variant="soft" size="sm" icon={<MapTrifold />} href={detail.locationUrl} external>الخريطة</AdButton> : null}
         </>
       }
@@ -293,7 +293,7 @@ export function EventRecordRoom({ detail, issuer = null, exporter }: {
         idOf={(r) => r.id}
         bulk={(ids, pos, scope) => {
           // «تصدير» آخرَ ما يُفعل بالمحدَّدين: فعلُ المرحلة أوّلًا
-          const save = { key: "export", label: "تصدير", icon: <DownloadSimple />, onClick: () => setExp({ room: scope, picked: true }) };
+          const save = { key: "export", label: DOWNLOAD_EXCEL, icon: <DownloadSimple />, onClick: () => setExp({ room: scope, picked: true }) };
           return pos === "whatsapp" ? [{ key: "wa", label: "تأكيد واتساب للمحدّدين", icon: <Check />, busy: batching, onClick: () => runBatch(batchConfirmWhatsapp, ids) }, save]
             : pos === "certificates" ? [{ key: "cs", label: "تعليم المحدّدين مُرسَلة", icon: <Certificate />, busy: batching, onClick: () => runBatch(batchMarkCertificatesSent, ids) }, save]
             : [];
@@ -303,7 +303,7 @@ export function EventRecordRoom({ detail, issuer = null, exporter }: {
         renderCard={row}
         renderRow={row}
       />
-      <AdExportWindow at={exp} title="تصدير الحجوزات" kind={kind} rows={rs} issuer={issuer} run={exporter ?? ((spec) => exportEvent(detail.id, spec))} onClose={() => setExp(null)} />
+      <AdExportWindow at={exp} title="تنزيل الحجوزات" kind={kind} rows={rs} issuer={issuer} run={exporter ?? ((spec) => exportEvent(detail.id, spec))} onClose={() => setExp(null)} />
       <Modal
         open={cancelTarget !== null}
         onClose={() => setCancelTarget(null)}

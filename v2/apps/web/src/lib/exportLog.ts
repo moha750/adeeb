@@ -6,7 +6,7 @@ import { service } from "./volunteering";
 export const issuerOf = (admin: Pick<CurrentAdmin, "fullName" | "viewAs">): string | null =>
   (admin.viewAs ? admin.viewAs.realName : admin.fullName)?.trim() || null;
 
-export const NOT_LOGGED = "تعذّر تسجيلُ التصدير، فلم يُجهَّز الملفّ. حاول مرّةً أخرى.";
+export const NOT_LOGGED = "تعذّر تسجيلُ التنزيل، فلم يُجهَّز الملفّ. حاول مرّةً أخرى.";
 
 /**
  * **سجلُّ التصدير** (`activity_log`): من صدّر أيَّ ملفٍّ ومتى وما فيه — مصدرٌ واحدٌ لكلّ ملفٍّ يخرج من البوّابة (محمد ٢٠٢٦-١٢-٢٣، وكان

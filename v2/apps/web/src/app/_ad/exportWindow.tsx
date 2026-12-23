@@ -11,7 +11,7 @@ import { ArrowCounterClockwise, Checks } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { clubDayKey } from "@/lib/dates";
 import { downloadFile, type FileResult } from "@/lib/download";
-import { baseColumns, exportLine, seenLabel, selectRows, tableSheets, type TableKind, type TableScope, type TableSpec } from "@/lib/tableExport";
+import { baseColumns, DOWNLOAD_EXCEL, exportLine, seenLabel, selectRows, tableSheets, type TableKind, type TableScope, type TableSpec } from "@/lib/tableExport";
 import { AdSection } from "./account";
 import { AdCheckWell } from "./checks";
 import type { RoomScope } from "./collection";
@@ -88,7 +88,7 @@ function Body<T>({ at, title, kind, rows, issuer, run, onClose }: {
       footer={
         <>
           <Button variant="ghost" size="md" onClick={onClose}>إلغاء</Button>
-          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0} onClick={go}>تنزيل ملف Excel</Button>
+          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0} onClick={go}>{DOWNLOAD_EXCEL}</Button>
         </>
       }
     >
@@ -132,7 +132,6 @@ function Body<T>({ at, title, kind, rows, issuer, run, onClose }: {
       <AdSection
         icon={<MicrosoftExcelLogo />}
         title="معاينة الملف"
-        sub="ملف Excel، ويفتح في Google Sheets أيضًا."
         media={<AdFilePreview sheets={sheets} issued={{ day: today, by: issuer }} empty="لا شيء يطابق اختيارك، فلا ملف." />}
       />
     </Modal>

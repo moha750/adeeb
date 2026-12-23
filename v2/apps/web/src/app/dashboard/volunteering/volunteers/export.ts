@@ -46,12 +46,12 @@ const PATH = "/dashboard/volunteering/volunteers";
  */
 export async function exportVolunteers(raw: ExportSpec, opts?: { dry?: boolean }): Promise<ExportResult> {
   const denied = await denyUnless(PATH);
-  if (denied) return { ok: false, message: "حسابك لا يملك صلاحية تصدير المتطوّعين." };
+  if (denied) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل المتطوّعين." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
 
   const parsed = specSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: "اختيارُ التصدير غير مفهوم، فأعد فتح النافذة." };
+  if (!parsed.success) return { ok: false, message: "اختيارُ الملفّ غير مفهوم، فأعد فتح النافذة." };
   const spec: ExportSpec = parsed.data;
 
   const [rows, committees] = await Promise.all([listVolunteers(), activeCommittees()]);

@@ -28,7 +28,7 @@ import {
   ALL_COLUMNS, BASE_COLUMNS, COLUMNS, DEFAULT_SPEC, badRange, planSheets, selectVolunteers,
   type ExportRank, type ExportScope, type ExportSpec, type ExportStand, type ExportVolunteer,
 } from "@/lib/volunteersExport";
-import { exportLine, seenLabel } from "@/lib/tableExport";
+import { DOWNLOAD_EXCEL, exportLine, seenLabel } from "@/lib/tableExport";
 import { AR_VOLUNTEER } from "@/lib/arabicCount";
 import type { ExportResult } from "./export";
 
@@ -133,7 +133,7 @@ function ExportBody({ at, rows, committees, issuer = null, onClose, run }: {
       open
       onClose={onClose}
       busy={busy}
-      title="تصدير المتطوّعين"
+      title="تنزيل المتطوّعين"
       description={exportLine(list.length, sheets.length, AR_VOLUNTEER)}
       // عريضةٌ لتقف المعاينةُ بجانب الأسئلة (`.ad-xp` في `ad.css`)
       size="lg"
@@ -141,7 +141,7 @@ function ExportBody({ at, rows, committees, issuer = null, onClose, run }: {
       footer={
         <>
           <Button variant="ghost" size="md" onClick={onClose}>إلغاء</Button>
-          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0 || wrongRange} onClick={go}>تنزيل ملف Excel</Button>
+          <Button variant="primary" size="md" loading={busy} disabled={list.length === 0 || wrongRange} onClick={go}>{DOWNLOAD_EXCEL}</Button>
         </>
       }
     >
@@ -213,7 +213,6 @@ function ExportBody({ at, rows, committees, issuer = null, onClose, run }: {
       <AdSection
         icon={<MicrosoftExcelLogo />}
         title="معاينة الملف"
-        sub="ملف Excel، ويفتح في Google Sheets أيضًا."
         media={<AdFilePreview sheets={sheets} issued={{ day: today, by: issuer }} empty="لا أحد يطابق اختيارك، فلا ملف." />}
       />
     </Modal>

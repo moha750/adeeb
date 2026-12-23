@@ -34,7 +34,7 @@ import { VolunteerHero, VolunteerRecord } from "@/app/dashboard/volunteering/vol
 import { exportOpportunity } from "@/app/dashboard/volunteering/export";
 import { opportunityExport } from "@/app/dashboard/volunteering/exportTable";
 import type { FileResult } from "@/lib/download";
-import type { TableSpec } from "@/lib/tableExport";
+import { DOWNLOAD_EXCEL, type TableSpec } from "@/lib/tableExport";
 import { AdExportWindow, type ExportAt } from "../exportWindow";
 import { CollectionRoom, type Position, type RoomScope } from "../collection";
 import { RecordTicket } from "../record";
@@ -320,7 +320,7 @@ export function OpportunityRecordRoom({ opp, rows, now, issuer = null, exporter 
       acts={
         <>
           <AdButton variant="fill" size="sm" icon={<PencilSimple />} href={`/dashboard/volunteering/${opp.id}/edit`}>تعديل</AdButton>
-          {rows.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>تصدير</AdButton> : null}
+          {rows.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>{DOWNLOAD_EXCEL}</AdButton> : null}
           {canEnd ? <AdButton variant="danger" size="sm" icon={<FlagCheckered />} onClick={() => setEnding(true)}>إنهاءُ الفرصة</AdButton> : null}
         </>
       }
@@ -354,7 +354,7 @@ export function OpportunityRecordRoom({ opp, rows, now, issuer = null, exporter 
         renderCard={row}
         renderRow={row}
       />
-      <AdExportWindow at={exp} title="تصدير الطلبات" kind={kind} rows={rows} issuer={issuer} run={exporter ?? ((spec) => exportOpportunity(opp.id, spec))} onClose={() => setExp(null)} />
+      <AdExportWindow at={exp} title="تنزيل الطلبات" kind={kind} rows={rows} issuer={issuer} run={exporter ?? ((spec) => exportOpportunity(opp.id, spec))} onClose={() => setExp(null)} />
       <Modal
         open={ask !== null}
         onClose={closeAsk}

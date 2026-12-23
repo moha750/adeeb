@@ -13,7 +13,7 @@ import { getSurveyResponses } from "../../results-data";
 /** ملفُّ نتائج الاستبيان: حارسا صفحته نفسُهما، ثمّ قراءتُها نفسُها. ولا يأخذ من المتصفّح إلّا رقمَ الاستبيان وأرقامَ
  * ما يعرضه جدولُه بعد البحث والتصفية (`only`، وبلاها الكلّ): تختار ممّا قرأه الخادمُ ولا تضيف إليه. ويُسجَّل من صدّر قبل أن يخرج الملفّ */
 export async function exportSurveyResults(surveyId: number, only?: number[]): Promise<FileResult> {
-  if (await denyUnless("/dashboard/surveys")) return { ok: false, message: "حسابك لا يملك صلاحية تصدير النتائج." };
+  if (await denyUnless("/dashboard/surveys")) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل النتائج." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
   if (!Number.isInteger(surveyId) || surveyId <= 0) return { ok: false, message: "الاستبيان غير موجود." };
@@ -24,7 +24,7 @@ export async function exportSurveyResults(surveyId: number, only?: number[]): Pr
   if (aggRes.error || respRes.error || !aggRes.agg) return { ok: false, message: "تعذّر تجهيز الملفّ. حاول مرّةً أخرى." };
   const wanted = Array.isArray(only) ? new Set(only) : null;
   const rows = wanted ? respRes.rows.filter((r) => wanted.has(r.id)) : respRes.rows;
-  if (!rows.length) return { ok: false, message: "لا مشاركات لتصديرها." };
+  if (!rows.length) return { ok: false, message: "لا مشاركات لتنزيلها." };
   const file = buildResponsesFile(aggRes.agg, rows, clubDayKey(new Date().toISOString()), issuerOf(admin), respRes.rows.length);
   const logged = await logExport(admin, {
     action: "export_survey_results", targetType: "survey", targetId: String(surveyId),

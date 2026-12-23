@@ -24,6 +24,7 @@ import {
 import { CaretLeft, CheckCircle, DownloadSimple, Eye, MagnifyingGlass, PencilSimple, Star } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { downloadFile } from "@/lib/download";
+import { DOWNLOAD_EXCEL } from "@/lib/tableExport";
 import { exportSurveyResults } from "@/app/dashboard/surveys/[id]/results/export";
 import { deviceName } from "@/lib/devices";
 import { clubDayKey, fmtDayMonth } from "@/lib/dates";
@@ -305,7 +306,7 @@ function Data({ agg, rows, pick, setPick, open, onExport, exporting, q, setQ }: 
     <AdPanel icon={<Table />} title="البيانات" sub={shown.length !== rows.length ? `${fmtNum(shown.length)} من ${resp(rows.length)}` : resp(rows.length)}
       act={<AdButton variant="soft" size="sm" icon={<DownloadSimple />} busy={exporting} disabled={shown.length === 0}
         // الزرُّ هنا يخرج ما في هذا الجدول، وزرُّ التذكرة يخرج الكلّ (محمد ٢٠٢٦-١٢-٢٣)
-        onClick={() => onExport(shown.length < rows.length ? shown.map((r) => r.id) : undefined)}>{shown.length < rows.length ? "تصدير هذه النتائج" : "تصدير الكلّ"}</AdButton>} flush>
+        onClick={() => onExport(shown.length < rows.length ? shown.map((r) => r.id) : undefined)}>{shown.length < rows.length ? "تنزيل هذه النتائج" : DOWNLOAD_EXCEL}</AdButton>} flush>
       <div className="ad-panel-tools">
         <AdTools search={{ value: q, onChange: (v) => { setQ(v); setPage(1); }, placeholder: "ابحث بأيّ جواب: اسم، جوال، تخصّص…" }} filters={filters} count={resp(shown.length)} />
       </div>
@@ -374,7 +375,7 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
 
   const [exporting, setExporting] = useState(false);
   const onExport = async (only?: number[]) => {
-    if (!responses.length) { toast.info("لا مشاركات لتصديرها."); return; }
+    if (!responses.length) { toast.info("لا مشاركات لتنزيلها."); return; }
     setExporting(true);
     // انقطاعُ الشبكة يرمي ولا يعيد نتيجة، فلا يبقى الزرُّ يدور
     const r = await exportSurveyResults(agg.id, only).catch(() => ({ ok: false as const, message: "تعذّر تجهيز الملفّ. حاول مرّةً أخرى." }));
@@ -414,7 +415,7 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
         chips={survey ? surveyChips(survey) : <AdBadge>{status.label}</AdBadge>}
         acts={
           <>
-            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={() => onExport()}>تصدير الكلّ</AdButton>
+            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={() => onExport()}>{DOWNLOAD_EXCEL}</AdButton>
             {canEdit ? <AdButton variant="soft" size="sm" icon={<PencilSimple />} href={`/dashboard/surveys/${agg.id}/edit`}>تحرير</AdButton> : null}
           </>
         }

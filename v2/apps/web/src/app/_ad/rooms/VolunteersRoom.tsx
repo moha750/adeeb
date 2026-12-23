@@ -31,6 +31,7 @@ import { VolunteerHero, VolunteerRecord } from "@/app/dashboard/volunteering/vol
 import { GiftWelcomeWindow, type Gifted } from "@/app/dashboard/volunteering/volunteers/GiftWelcomeWindow";
 import { ExportWindow, type ExportOpen } from "@/app/dashboard/volunteering/volunteers/ExportWindow";
 import { exportVolunteers, type ExportResult } from "@/app/dashboard/volunteering/volunteers/export";
+import { DOWNLOAD_EXCEL } from "@/lib/tableExport";
 import { participated, promoted, timesOf, type ExportSpec } from "@/lib/volunteersExport";
 import { AR_VOLUNTEER } from "@/lib/arabicCount";
 import { AdActs, AdCard, AdRow, type AdAction, type AdFigure, type AdMeta, type AdOp } from "../primitives";
@@ -206,8 +207,8 @@ export function VolunteersRoom({ rows, committees, canGrant, issuer, view, expor
         initialView={view}
         idOf={(v) => v.userId}
         // **«تصدير» فعلُ اللوح** (لا زرَّ بلا عمل: لا يظهر في كشفٍ فارغ)، **وفعلُ التحديد الوحيد** في الجدول (محمد ٢٠٢٦-١١-٢٤)
-        action={rows.length ? (scope) => ({ label: "تصدير", icon: <DownloadSimple />, onClick: () => openExport(scope, "room") }) : undefined}
-        bulk={(_ids, _pos, scope) => [{ key: "export", label: "تصدير", icon: <DownloadSimple />, onClick: () => openExport(scope, "picked") }]}
+        action={rows.length ? (scope) => ({ label: DOWNLOAD_EXCEL, icon: <DownloadSimple />, onClick: () => openExport(scope, "room") }) : undefined}
+        bulk={(_ids, _pos, scope) => [{ key: "export", label: DOWNLOAD_EXCEL, icon: <DownloadSimple />, onClick: () => openExport(scope, "picked") }]}
         table={{
           // الترتيبُ بالاسم وبالعددين من رؤوسها كجداول الغرف كلّها (لم يكن للغرفة القديمة جدول)
           head: "المتطوّع",

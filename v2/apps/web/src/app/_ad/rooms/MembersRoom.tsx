@@ -24,7 +24,7 @@ import { pushLine } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { waHref } from "@/lib/whatsapp";
 import type { FileResult } from "@/lib/download";
-import type { TableSpec } from "@/lib/tableExport";
+import { DOWNLOAD_EXCEL, type TableSpec } from "@/lib/tableExport";
 import { exportMembers } from "@/app/dashboard/members/export";
 import { AR_MEMBER, membersExport, type MembersRoomKey } from "@/app/dashboard/members/exportTable";
 import { DownloadSimple } from "@/app/_components/glyphs";
@@ -360,7 +360,7 @@ export function MembersRoom({
         items={shown}
         positions={positions}
         notice={notice}
-        action={exportAs && items.length ? (scope) => ({ label: "تصدير", icon: <DownloadSimple />, onClick: () => openExport(scope) }) : undefined}
+        action={exportAs && items.length ? (scope) => ({ label: DOWNLOAD_EXCEL, icon: <DownloadSimple />, onClick: () => openExport(scope) }) : undefined}
         extra={extra}
         defaultPosition={withFormer && initialTab === "suspended" ? posKey("suspended") : undefined}
         searchPlaceholder="ابحث بالاسم أو رقم الجوّال…"
@@ -409,7 +409,7 @@ export function MembersRoom({
           />
         )}
       />
-      {exportAs ? <AdExportWindow at={exp} title="تصدير الأعضاء" kind={exportKind} rows={items} issuer={exportAs.issuer} run={exportAs.run ?? ((spec) => exportMembers(exportAs.room, spec))} onClose={() => setExp(null)} /> : null}
+      {exportAs ? <AdExportWindow at={exp} title="تنزيل الأعضاء" kind={exportKind} rows={items} issuer={exportAs.issuer} run={exportAs.run ?? ((spec) => exportMembers(exportAs.room, spec))} onClose={() => setExp(null)} /> : null}
       {dialogs}
       {banFor ? <CandidacyBanModal key={banFor.id} member={banFor} onClose={closeBan} /> : null}
     </>

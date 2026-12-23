@@ -89,6 +89,6 @@ describe("سجلُّ التصدير", () => {
   });
   it("تعذّرُ التسجيل يمنع الملفّ", async () => {
     insert.mockResolvedValue({ error: { message: "x" } });
-    expect(await go()).toEqual({ ok: false, message: "تعذّر تسجيلُ التصدير، فلم يُجهَّز الملفّ. حاول مرّةً أخرى." });
+    expect(await go()).toEqual({ ok: false, message: "تعذّر تسجيلُ التنزيل، فلم يُجهَّز الملفّ. حاول مرّةً أخرى." });
   });
 });

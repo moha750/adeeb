@@ -21,7 +21,7 @@ const specSchema = z.object({
 /** الملفُّ من صفوفٍ مقروءة — طريقٌ واحدٌ للإجراء الحقيقيّ وللمعاينة ببياناتها الخياليّة. والإذنُ والقراءةُ والتسجيلُ على من يناديه */
 export function buildTableFile<T>(kind: TableKind<T>, rows: T[], raw: unknown, by: string | null) {
   const parsed = specSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, message: "اختيارُ التصدير غير مفهوم، فأعد فتح النافذة." };
+  if (!parsed.success) return { ok: false as const, message: "اختيارُ الملفّ غير مفهوم، فأعد فتح النافذة." };
   const spec: TableSpec = parsed.data;
   const list = selectRows(kind, rows, spec);
   if (!list.length) return { ok: false as const, message: "لا شيء يطابق اختيارك، فلا ملفّ." };

@@ -12,7 +12,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** **تصديرُ طلبات الفرصة** (محمد ٢٠٢٦-١٢-٢٣): حارسُ صفحتها ثمّ قراءتُها نفسُها، ولا يُؤخذ من المتصفّح إلّا الاختيار، ويُسجَّل من صدّر أوّلًا */
 export async function exportOpportunity(id: string, spec: TableSpec): Promise<FileResult> {
-  if (await denyUnless("/dashboard/volunteering")) return { ok: false, message: "حسابك لا يملك صلاحية تصدير الطلبات." };
+  if (await denyUnless("/dashboard/volunteering")) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل الطلبات." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
   const data = UUID_RE.test(id) ? await getOpportunity(id) : null;
