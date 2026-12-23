@@ -11,7 +11,7 @@
  */
 import type { XCell, XSheet } from "./xlsx";
 import { clubDayKey, daysBetweenKeys, toClubInput } from "./dates";
-import { arCount, AR_VOLUNTEER, type ArForms } from "./arabicCount";
+import { arCount, AR_VOLUNTEER } from "./arabicCount";
 
 /** ما يحتاجه التصديرُ من صفّ المتطوّع (`VolunteerRow` يوافقه) — فلا يرتبط هذا الحسابُ بقارئ القاعدة. */
 export type ExportVolunteer = {
@@ -260,18 +260,6 @@ export function planSheets(list: ExportVolunteer[], spec: Pick<ExportSpec, "spli
 }
 
 /* ── ما يُقال عن الملفّ ─────────────────────────────────────────────────── */
-
-/**
- * «في جدول واحد، في جدولين، في 3 جداول، في 12 جدولًا» — بعد «في»، والتشكيلُ الإلزاميُّ وحده. وكانت «ورقة»: مصطلحُ Excel لم يفهمه
- * محمد إلّا بعد أن نزّل الملفّ وفتحه (٢٠٢٦-١٢-٢٢)، و«الجدول» يفهمه من لم يفتحه.
- */
-const AR_IN_TABLES: ArForms = ["جدول واحد", "جدولين", "جداول", "جدولًا"];
-
-/** سطرُ النافذة تحت عنوانها: «سيخرج 42 متطوّعًا في 9 جداول» — أو «لا أحد يطابق اختيارك» */
-export function exportLine(people: number, sheets: number): string {
-  if (people === 0) return "لا أحد يطابق اختيارك";
-  return `سيخرج ${arCount(people, AR_VOLUNTEER)} في ${arCount(sheets, AR_IN_TABLES)}`;
-}
 
 /**
  * **اسمُ الملفّ يقول ما فيه وتاريخَه**: «متطوّعو أدِيب، لجنة التأليف، إناث، 2026-11-24.xlsx». ما لم يُحصر لا يُذكر، والنطاقُ يُذكر

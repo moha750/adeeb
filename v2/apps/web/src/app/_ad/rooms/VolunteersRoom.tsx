@@ -60,10 +60,12 @@ const POSITIONS: Position<VolunteerRow>[] = [
  * `canGrant`: يملك `manage_membership_applications` (الصفحة)، وبلاها لا يظهر الإهداء. و`serverNow` يمرّره كلُّ مسارٍ على القالب.
  * و`exporter`: طريقُ ملفّ التصدير — إجراءُ الخادم الحقيقيّ إن لم يُمرَّر، ومختبرُ التطوير (`/export-lab`) يمرّر طريقَه ببياناته الوهميّة.
  */
-export function VolunteersRoom({ rows, committees, canGrant, view, exporter, granter }: {
+export function VolunteersRoom({ rows, committees, canGrant, issuer, view, exporter, granter }: {
   rows: VolunteerRow[];
   committees: { id: number; name: string }[];
   canGrant: boolean;
+  /** من يفتح الغرفة: يُكتب في ملفّ التصدير */
+  issuer?: string | null;
   serverNow: number;
   view?: RoomView;
   exporter?: (spec: ExportSpec) => Promise<ExportResult>;
@@ -84,7 +86,7 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter, gra
   const dry = process.env.NODE_ENV !== "production" && sp.get("f") === "dry";
   const run = exporter ?? ((spec: ExportSpec) => exportVolunteers(spec, { dry }));
   /** «تصدير» من اللوح يفتح على ما في الغرفة الآن، ومن شريط المحدَّد على المحدَّدين — والنافذةُ تعرض الثلاثة */
-  const openExport = (scope: RoomScope, initial: ExportOpen["initial"]) => setExp({ initial, room: scope.ids, picked: scope.picked });
+  const openExport = (scope: RoomScope, initial: ExportOpen["initial"]) => setExp({ initial, room: scope.ids, picked: scope.picked, label: scope.label, filtering: scope.filtering });
 
   const openAsk = (kind: "grant" | "end", row: VolunteerRow) => {
     setCommittee(row.prefs[0] ? String(row.prefs[0].id) : "");
@@ -258,7 +260,7 @@ export function VolunteersRoom({ rows, committees, canGrant, view, exporter, gra
 
       <GiftWelcomeWindow g={gifted} onClose={() => setGifted(null)} />
 
-      <ExportWindow open={exp} rows={rows} committees={committees} onClose={() => setExp(null)} run={run} />
+      <ExportWindow open={exp} rows={rows} committees={committees} issuer={issuer} onClose={() => setExp(null)} run={run} />
 
       {/* الإهداءُ والإنهاء : نافذةُ الغرفة القديمة كما هي — فيها اللجنةُ أو السببُ، ولا يحمل `AdConfirm` حقلًا */}
       <Modal

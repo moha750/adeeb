@@ -25,13 +25,15 @@ import { AdSection } from "@/app/_ad/account";
 import { downloadFile } from "@/lib/download";
 import { clubDayKey } from "@/lib/dates";
 import {
-  ALL_COLUMNS, BASE_COLUMNS, COLUMNS, DEFAULT_SPEC, badRange, exportLine, planSheets, selectVolunteers,
+  ALL_COLUMNS, BASE_COLUMNS, COLUMNS, DEFAULT_SPEC, badRange, planSheets, selectVolunteers,
   type ExportRank, type ExportScope, type ExportSpec, type ExportStand, type ExportVolunteer,
 } from "@/lib/volunteersExport";
+import { exportLine, seenLabel } from "@/lib/tableExport";
+import { AR_VOLUNTEER } from "@/lib/arabicCount";
 import type { ExportResult } from "./export";
 
 /** ما تراه الغرفةُ لحظةَ فتح النافذة: ما فيها الآن بترتيبه، والمحدَّدون إن كان تحديد، والنطاقُ الذي فُتحت عليه */
-export type ExportOpen = { initial: ExportScope; room: string[]; picked: string[] };
+export type ExportOpen = { initial: ExportScope; room: string[]; picked: string[]; label?: string; filtering?: boolean };
 
 /** «ترتيب اللجنة عند المتطوّع»: تُختار معًا (الأولى والثالثة بلا الثانية)، ولا اختيارَ = بأيّ ترتيب */
 const RANKS: { value: string; label: string }[] = [
@@ -56,35 +58,44 @@ const SINCE = [
 /** الأعمدةُ كما كانت مربّعاتٍ ظاهرة، والاسمُ مختارٌ لا يُلغى */
 const COLUMN_OPTIONS = COLUMNS.map((c) => ({ value: c.key as string, label: c.label, fixed: c.fixed }));
 
-export function ExportWindow({ open, rows, committees, onClose, run }: {
+export function ExportWindow({ open, rows, committees, issuer = null, onClose, run }: {
   open: ExportOpen | null;
   rows: ExportVolunteer[];
   committees: { id: number; name: string }[];
+  /** من يصدّر: يُكتب في الملفّ (والخادمُ يكتبه من الجلسة لا من هنا) */
+  issuer?: string | null;
   onClose: () => void;
   run: (spec: ExportSpec) => Promise<ExportResult>;
 }) {
   return (
     // مفتاحٌ لكلّ فتحة: النافذةُ تبدأ من اختيارها الأوّل كلَّ مرّة، ونطاقُها نطاقُ ما فُتحت عليه
-    open ? <ExportBody key={`${open.initial}-${open.room.length}-${open.picked.length}`} at={open} rows={rows} committees={committees} onClose={onClose} run={run} /> : null
+    open ? <ExportBody key={`${open.initial}-${open.room.length}-${open.picked.length}`} at={open} rows={rows} committees={committees} issuer={issuer} onClose={onClose} run={run} /> : null
   );
 }
 
-function ExportBody({ at, rows, committees, onClose, run }: {
+function ExportBody({ at, rows, committees, issuer = null, onClose, run }: {
   at: ExportOpen;
   rows: ExportVolunteer[];
   committees: { id: number; name: string }[];
+  /** من يصدّر: يُكتب في الملفّ (والخادمُ يكتبه من الجلسة لا من هنا) */
+  issuer?: string | null;
   onClose: () => void;
   run: (spec: ExportSpec) => Promise<ExportResult>;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  // يبدأ من المحدَّدين إن كان تحديد، وإلّا فالكلّ. وسقط «ما في الغرفة الآن» (٢٠٢٦-١١-٢٤): عبارةٌ لا يفهمها إلّا من بناها، ومعناها في «الحال»
-  const [spec, setSpec] = useState<ExportSpec>({ ...DEFAULT_SPEC, scope: at.picked.length > 0 ? "picked" : "all" });
+  // **يبدأ ممّا تراه أمامك** (محمد ٢٠٢٦-١٢-٢٣: كان يخرج الكلَّ ولو صُفّيت الصفحة)، أو من المحدَّدين إن فُتح منهم، و«الكلّ» خيارٌ بجانبهما.
+  // ويُسمّى بموضعه («ما تراه الآن: المتطوّعون») لا «ما في الغرفة الآن»: تلك لم تُفهم (٢٠٢٦-١١-٢٤)
+  const seen = at.room.length > 0 && at.room.length < rows.length;
+  const [spec, setSpec] = useState<ExportSpec>({ ...DEFAULT_SPEC, scope: at.initial === "picked" && at.picked.length > 0 ? "picked" : seen ? "room" : "all" });
   const set = (p: Partial<ExportSpec>) => setSpec((s) => ({ ...s, ...p }));
   const today = useMemo(() => clubDayKey(new Date().toISOString()), []);
 
   // المعرّفاتُ تتبع النطاق: الكلُّ لا يحملها (الخادمُ يقرأ الكلَّ بنفسه)
-  const full: ExportSpec = { ...spec, ids: spec.scope === "room" ? at.room : spec.scope === "picked" ? at.picked : [] };
+  // ومرشّحاتُ النافذة لـ«الكلّ» وحده: فوق ما صُفّي في الصفحة أصلًا تُخرج فراغًا لا يُفهم سببُه
+  const whole = spec.scope === "all";
+  const full: ExportSpec = whole ? { ...spec, ids: [] }
+    : { ...spec, ids: spec.scope === "room" ? at.room : at.picked, genders: [], committees: [], ranks: [], stands: [], since: "", from: "", to: "" };
   // لجانُ القائمة: النشطةُ بترتيبها، ثمّ ما رغبه أحدٌ ولم يعد نشطًا — فلا يُصدَّر من لا يجد لجنتَه في القائمة
   const choices = useMemo(() => {
     const out = committees.map((c) => ({ value: String(c.id), label: c.name }));
@@ -101,7 +112,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
   // **«جدول لكلّ لجنة» مع لجنةٍ واحدة لا معنى لها** (محمد ٢٠٢٦-١١-٢٤): يُخرج جدولًا واحدًا باسم اللجنة كأنّه «جدول واحد»، فتغيب
   const splits = [
     { value: "one", label: "جدول واحد للجميع" },
-    ...(spec.committees.length === 1 ? [] : [{ value: "committee", label: "جدول لكل لجنة" }]),
+    ...(full.committees.length === 1 ? [] : [{ value: "committee", label: "جدول لكل لجنة" }]),
     ...(anyGender ? [{ value: "gender", label: "جدول لكل جنس" }] : []),
   ];
   const setCommittees = (v: string[]) =>
@@ -123,7 +134,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
       onClose={onClose}
       busy={busy}
       title="تصدير المتطوّعين"
-      description={exportLine(list.length, sheets.length)}
+      description={exportLine(list.length, sheets.length, AR_VOLUNTEER)}
       // عريضةٌ لتقف المعاينةُ بجانب الأسئلة (`.ad-xp` في `ad.css`)
       size="lg"
       className="ad-evd ad-xp"
@@ -139,10 +150,15 @@ function ExportBody({ at, rows, committees, onClose, run }: {
         title="من في الملف؟"
         media={
           <div className="form-grid">
-            {at.picked.length > 0 && (
+            {(at.picked.length > 0 || seen) && (
               <Select className="form-full" label="من الجدول" icon={<CheckSquare />} value={spec.scope} onValueChange={(v) => set({ scope: v as ExportScope })}
-                options={[{ value: "picked", label: `المحدَّدون (${at.picked.length})` }, { value: "all", label: `الكلّ (${rows.length})` }]} />
+                options={[
+                  ...(at.picked.length > 0 ? [{ value: "picked", label: `المحدّدون (${at.picked.length})` }] : []),
+                  ...(seen ? [{ value: "room", label: seenLabel(at.label ?? "", !!at.filtering, at.room.length) }] : []),
+                  { value: "all", label: `الكلّ (${rows.length})` },
+                ]} />
             )}
+            {whole && (<>
             <div className="form-full">
               <AdCheckWell label="الحال" icon={<IdentificationCard />} all="الكلّ" options={STANDS}
                 values={spec.stands} onChange={(v) => set({ stands: v as ExportStand[] })} />
@@ -169,6 +185,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
                   value={spec.to} onChange={(e) => set({ to: e.target.value })} optional error={wrongRange ? "قبل يوم البداية" : undefined} />
               </>
             )}
+            </>)}
           </div>
         }
       />
@@ -197,7 +214,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
         icon={<MicrosoftExcelLogo />}
         title="معاينة الملف"
         sub="ملف Excel، ويفتح في Google Sheets أيضًا."
-        media={<AdFilePreview sheets={sheets} issued={today} empty="لا أحد يطابق اختيارك، فلا ملف." />}
+        media={<AdFilePreview sheets={sheets} issued={{ day: today, by: issuer }} empty="لا أحد يطابق اختيارك، فلا ملف." />}
       />
     </Modal>
   );

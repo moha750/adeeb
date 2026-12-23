@@ -10,11 +10,11 @@
  * - **التنبيهُ حين يكون ما يُفعل**: ما ينتظر في مرحلته وفعلُه ينقل إليها؛ وفي المنتهية المكتملة والقادمةِ المؤكَّدة لا تنبيه.
  * - **المرحلةُ الخالية تنزل إلى «المزيد»** في المبدّل: المنتهيةُ لا تفتح على ثلاثة أصفار.
  */
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal, Textarea, matchesSearch } from "@adeeb/design-system";
 import { Armchair, CalendarBlank, Certificate, ChatText, Copy, MapPin, MapTrifold, Phone, Ticket, UserCheck, UserCircle, UserMinus, WhatsappLogo } from "@phosphor-icons/react";
-import { ArrowUUpLeft, Check, CheckCircle, PencilSimple, Prohibit } from "@/app/_components/glyphs";
+import { ArrowUUpLeft, Check, CheckCircle, DownloadSimple, PencilSimple, Prohibit } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { waHref } from "@/lib/whatsapp";
 import { copyText } from "@/lib/clipboard";
@@ -26,8 +26,13 @@ import { AUDIENCE_LABEL, STAGE_META, STATUS_META, TYPE_META, reservationStage } 
 import {
   batchConfirmWhatsapp, batchMarkCertificatesSent, cancelReservation, confirmWhatsapp, markAttendance, markCertificateSent, type EventResult,
 } from "@/app/dashboard/events/actions";
+import { exportEvent } from "@/app/dashboard/events/export";
+import { AR_BOOKING, eventExport } from "@/app/dashboard/events/exportTable";
+import type { FileResult } from "@/lib/download";
+import type { TableSpec as ExportSpec } from "@/lib/tableExport";
 import { buildWaMessage } from "@/app/dashboard/events/waMessage";
-import { CollectionRoom, type Position, type TableSpec } from "../collection";
+import { AdExportWindow, type ExportAt } from "../exportWindow";
+import { CollectionRoom, type Position, type RoomScope, type TableSpec } from "../collection";
 import { RecordTicket } from "../record";
 import { AdActs, AdBadge, AdButton, AdNote, AdRow, type AdFigure, type AdMeta, type AdOp, type AdTone } from "../primitives";
 import { dayParts, fmtClock, fmtDayFull, fmtNum } from "../format";
@@ -35,7 +40,6 @@ import { dayParts, fmtClock, fmtDayFull, fmtNum } from "../format";
 type Phase = "draft" | "cancelled" | "upcoming" | "today" | "ended";
 type StageKey = "whatsapp" | "attendance" | "certificates" | "completed" | "dropped" | "all";
 
-const BOOKING: ArForms = ["حجزٌ واحد", "حجزان", "حجوزات", "حجزًا"];
 const PEOPLE: ArForms = ["مشاركٌ واحد", "مشاركان", "مشاركين", "مشاركًا"];
 const TONE: Record<string, AdTone> = { neutral: "neutral", info: "info", success: "ok", warning: "warn", danger: "bad" };
 
@@ -66,7 +70,7 @@ const whenOf = (d: EventDetail) => {
 const seatsOf = (d: EventDetail): string | null => {
   const s = d.seats;
   if (!s) return null;
-  if (d.unlimited) return `التسجيلُ بلا حدّ، ${arCount(s.total_booked, BOOKING)}`;
+  if (d.unlimited) return `التسجيلُ بلا حدّ، ${arCount(s.total_booked, AR_BOOKING)}`;
   if (d.splitByGender) return `رجال ${fmtNum(s.male_booked)} / ${fmtNum(s.male_seats ?? 0)}، نساء ${fmtNum(s.female_booked)} / ${fmtNum(s.female_seats ?? 0)}`;
   return `مقاعدُ مشتركةٌ للجنسين، ${fmtNum(s.total_booked)} / ${fmtNum(s.total_seats)}`;
 };
@@ -100,7 +104,13 @@ function figuresOf(d: EventDetail, phase: Phase): AdFigure[] {
   ];
 }
 
-export function EventRecordRoom({ detail }: { detail: EventDetail }) {
+export function EventRecordRoom({ detail, issuer = null, exporter }: {
+  detail: EventDetail;
+  /** من يفتح الصفحة: يُكتب في ملفّ التصدير */
+  issuer?: string | null;
+  /** طريقُ ملفّ التصدير — إجراءُ الخادم الحقيقيّ إن لم يُمرَّر */
+  exporter?: (spec: ExportSpec) => Promise<FileResult>;
+}) {
   const toast = useToast();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -108,6 +118,8 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
   const [batching, setBatching] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<ReservationRow | null>(null);
   const [reason, setReason] = useState("");
+  const [exp, setExp] = useState<ExportAt | null>(null);
+  const kind = useMemo(() => eventExport(detail), [detail]);
   const phase = phaseOf(detail);
   const rs = detail.reservations;
   const countIn = (k: StageKey) => rs.filter(STAGES.find((s) => s.key === k)!.match).length;
@@ -220,7 +232,7 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
     ...(seats ? [{ icon: <Armchair />, text: seats }] : []),
     ...(drop ? [{ icon: <UserMinus />, text: drop, tone: "warn" as const }] : []),
   ];
-  const head = (
+  const head = (scope: RoomScope) => (
     <RecordTicket
       title={detail.name}
       seed={detail.id}
@@ -236,6 +248,8 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
       acts={
         <>
           <AdButton variant="fill" size="sm" icon={<PencilSimple />} href={`/dashboard/events/${detail.id}/edit`}>تحرير</AdButton>
+          {/* لا زرَّ بلا عمل: فعاليّةٌ بلا حجوزاتٍ لا يظهر فيها */}
+          {rs.length ? <AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={() => setExp({ room: scope, picked: false })}>تصدير</AdButton> : null}
           {detail.locationUrl ? <AdButton variant="soft" size="sm" icon={<MapTrifold />} href={detail.locationUrl} external>الخريطة</AdButton> : null}
         </>
       }
@@ -253,7 +267,7 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
     switch (phase) {
       case "draft": return <AdNote tone="info" label="مسودّة" title="لم تُنشَر بعد">انشرها من قائمة الفعاليّات ليبدأ الحجز.</AdNote>;
       case "cancelled": return <AdNote tone="bad" label="فعاليّةٌ ملغاة" title="حجوزاتُها محفوظةٌ للاطّلاع">ولا إجراءات عليها.</AdNote>;
-      case "upcoming": return pendWa ? <AdNote tone="info" label="التسجيل مفتوح" title={`${arCount(pendWa, BOOKING)} بانتظار تأكيد واتساب`} /> : null;
+      case "upcoming": return pendWa ? <AdNote tone="info" label="التسجيل مفتوح" title={`${arCount(pendWa, AR_BOOKING)} بانتظار تأكيد واتساب`} /> : null;
       case "today": return pendAtt ? <AdNote tone="ok" label="الحضور جارٍ" title={`سجّل الحاضرين الآن: ${arCount(pendAtt, PEOPLE)} لم يُسجَّل حضورُهم بعد`} /> : null;
       case "ended": return pendCert
         ? <AdNote tone="warn" label="انتهت الفعاليّة" title={`${arCount(pendCert, AR_CERTIFICATE)} بانتظار الإرسال`}>تسجيل الحضور والإلغاء مقفلان.</AdNote>
@@ -269,7 +283,7 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
         head={head}
         listOnly
         pageSize={Infinity}
-        noun={BOOKING}
+        noun={AR_BOOKING}
         items={rs}
         positions={positions}
         defaultPosition={defaultStage}
@@ -277,16 +291,19 @@ export function EventRecordRoom({ detail }: { detail: EventDetail }) {
         matchSearch={(r, q) => matchesSearch(q, r.fullName, r.phone, r.email)}
         emptyAll={{ title: "لا حجوزات بعد", desc: "ستظهر رحلةُ الحجوزات هنا فور أن يحجز أحدٌ مقعده." }}
         idOf={(r) => r.id}
-        bulk={(ids, pos) =>
-          pos === "whatsapp" ? [{ key: "wa", label: "تأكيد واتساب للمحدّدين", icon: <Check />, busy: batching, onClick: () => runBatch(batchConfirmWhatsapp, ids) }]
-            : pos === "certificates" ? [{ key: "cs", label: "تعليم المحدّدين مُرسَلة", icon: <Certificate />, busy: batching, onClick: () => runBatch(batchMarkCertificatesSent, ids) }]
-            : []
-        }
+        bulk={(ids, pos, scope) => {
+          // «تصدير» آخرَ ما يُفعل بالمحدَّدين: فعلُ المرحلة أوّلًا
+          const save = { key: "export", label: "تصدير", icon: <DownloadSimple />, onClick: () => setExp({ room: scope, picked: true }) };
+          return pos === "whatsapp" ? [{ key: "wa", label: "تأكيد واتساب للمحدّدين", icon: <Check />, busy: batching, onClick: () => runBatch(batchConfirmWhatsapp, ids) }, save]
+            : pos === "certificates" ? [{ key: "cs", label: "تعليم المحدّدين مُرسَلة", icon: <Certificate />, busy: batching, onClick: () => runBatch(batchMarkCertificatesSent, ids) }, save]
+            : [];
+        }}
         notice={notice}
         table={table}
         renderCard={row}
         renderRow={row}
       />
+      <AdExportWindow at={exp} title="تصدير الحجوزات" kind={kind} rows={rs} issuer={issuer} run={exporter ?? ((spec) => exportEvent(detail.id, spec))} onClose={() => setExp(null)} />
       <Modal
         open={cancelTarget !== null}
         onClose={() => setCancelTarget(null)}

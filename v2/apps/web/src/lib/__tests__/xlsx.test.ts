@@ -59,7 +59,7 @@ describe("xlsx", () => {
       ],
     },
     { name: "إناث", title: "إناث", columns: [{ title: "الاسم" }], rows: [] },
-  ], "2026-12-22");
+  ], { day: "2026-12-22", by: "نورة القحطاني" });
   const parts = unzip(file);
 
   it("أرشيفٌ بأجزاء المصنّف كلّها", () => {
@@ -91,7 +91,7 @@ describe("xlsx", () => {
   it("اللوحُ فوق الجدول: العنوانُ بجانب الشعار، وتحته الخبرُ ويومُ الإصدار، بلا خلايا مدموجة", () => {
     const s = parts.get("xl/worksheets/sheet1.xml")!;
     expect(s).toContain('<c r="B1" t="inlineStr" s="9"><is><t>متطوّعو أدِيب</t></is></c>');
-    expect(s).toContain("<t>متطوّعان، صدر في 22 ديسمبر 2026</t>");
+    expect(s).toContain("<t>متطوّعان، صدر في 22 ديسمبر 2026، صدّره: نورة القحطاني</t>");
     expect(s).toContain('<drawing r:id="rId1"/>');
     expect(s).not.toContain("mergeCell");
     // ورقةُ العمود الواحد: العنوانُ في أوّلها ولا شعار
@@ -113,7 +113,7 @@ describe("xlsx", () => {
   });
 
   it("مصنّفٌ بلا أوراق ورقةٌ فارغةٌ صالحة: لا `<cols>` فارغ", () => {
-    const empty = unzip(xlsx([], "2026-12-22"));
+    const empty = unzip(xlsx([], { day: "2026-12-22", by: null }));
     expect(empty.get("xl/workbook.xml")).toContain('<sheet name="ورقة" sheetId="1" r:id="rId1"/>');
     expect(empty.get("xl/worksheets/sheet1.xml")).not.toContain("<cols>");
   });

@@ -79,7 +79,7 @@ const PAGE_SIZE = 50;
  * لا الظاهرةُ وحدها)، والمحدَّدُ منها. يُعطى لمن يطلبه وحده — فعلُ اللوح دالّةً (`action`) والأفعالُ الجماعيّة (`bulk`) — ولا يتغيّر
  * شيءٌ في غرفةٍ لا تطلبه. وبلا `idOf` لا معرّفات.
  */
-export type RoomScope = { position: string; ids: string[]; picked: string[]; filtering: boolean };
+export type RoomScope = { position: string; label: string; ids: string[]; picked: string[]; filtering: boolean };
 
 /** قيمةُ الترتيب: رقمٌ (يبدأ بالأكبر) أو نصٌّ (يبدأ بالألف) — كما كانت الجداولُ القديمة (`toggleSorting`). */
 export type SortKey = number | string;
@@ -98,8 +98,9 @@ export function CollectionRoom<T>({
   /**
    * **رأسُ صفحة السجلّ مكانَ لوح الغرفة** (قالبُ «التذكرة المفتوحة»، `_ad/record.tsx`، اعتمده محمد ٢٠٢٦-١١-٠٧): الغرفةُ قائمةُ ما في
    * السجلّ (حجوزاتُ الفعاليّة، طلباتُ الفرصة) ورأسُها تذكرتُه مفتوحة. وبلا سجلّاتٍ لا مبدّلَ ولا أدوات: الفراغُ وحده يقول «لا حجوزات بعد».
+   * ودالّةً تأخذ ما تعرضه الغرفةُ الآن كـ`action` («تصدير» في تذكرة الفعاليّة، ٢٠٢٦-١٢-٢٣).
    */
-  head?: ReactNode;
+  head?: ReactNode | ((scope: RoomScope) => ReactNode);
   /** قائمةٌ وحدها بلا زرّ الكروت (قائمةُ ما في السجلّ: مشاركون وطلبات) — ويُشترط `renderRow` و`table` */
   listOnly?: boolean;
   /** مسارُ الغرفة في خريطة التنقّل — منه الفتات (بوّابة أدِيب › المجموعة)، والاسمُ نفسُه عنوانُ اللوح. */
@@ -452,7 +453,7 @@ export function CollectionRoom<T>({
   const rowIds = new Set(idOf ? rows.map((i) => idOf(i)) : []);
   const picked = [...sel].filter((id) => rowIds.has(id));
   // ما تعرضه الغرفةُ الآن — يُبنى لمن يطلبه وحده (فعلُ لوحٍ دالّة، أو أفعالٌ جماعيّة)، وغيرُهما لا يتغيّر فيه شيء
-  const scopeNow = (): RoomScope => ({ position: current.key, ids: idOf ? rows.map((i) => idOf(i)) : [], picked, filtering });
+  const scopeNow = (): RoomScope => ({ position: current.key, label: current.label, ids: idOf ? rows.map((i) => idOf(i)) : [], picked, filtering });
   const plateAction = typeof action === "function" ? action(scopeNow()) : action;
 
   /** السجلّاتُ الظاهرةُ مقسومةً على مجموعاتها بترتيبها — ورأسُ كلّ مجموعةٍ من سجلّاتها كلِّها لا من صفحتها وحدها */
@@ -569,7 +570,7 @@ export function CollectionRoom<T>({
     <AdPickScope value={selectable ? { selected: sel, toggle } : null}>
     <AdRoom label={title}>
       <div ref={head} className="ad-room-head">
-        {recordHead ?? <RoomPlate title={title} crumb={crumb} action={plateAction} extra={extra} />}
+        {(typeof recordHead === "function" ? recordHead(scopeNow()) : recordHead) ?? <RoomPlate title={title} crumb={crumb} action={plateAction} extra={extra} />}
         {lead}
         {plates.length > 1 && !(bare && items.length === 0) && <AdSwitch positions={plates} position={current.key} onPosition={choose} />}
       </div>

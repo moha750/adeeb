@@ -275,7 +275,7 @@ function Summary({ agg, responses, openResponse, onPick, onData, onComments }: {
 /* ═══ البيانات ═══ */
 const SEP = "\u0001";
 function Data({ agg, rows, pick, setPick, open, onExport, exporting, q, setQ }: {
-  agg: SurveyAggregates; rows: ResponseRow[]; pick: Pick; setPick: (p: Pick) => void; open: (r: ResponseRow) => void; onExport: () => void; exporting: boolean;
+  agg: SurveyAggregates; rows: ResponseRow[]; pick: Pick; setPick: (p: Pick) => void; open: (r: ResponseRow) => void; onExport: (only?: number[]) => void; exporting: boolean;
   /** البحثُ في الغرفة لا هنا: الانتقالُ إلى الخلاصة والعودةُ لا يُضيّعه والتصفيةُ باقية */
   q: string; setQ: (v: string) => void;
 }) {
@@ -303,7 +303,9 @@ function Data({ agg, rows, pick, setPick, open, onExport, exporting, q, setQ }: 
   ];
   return (
     <AdPanel icon={<Table />} title="البيانات" sub={shown.length !== rows.length ? `${fmtNum(shown.length)} من ${resp(rows.length)}` : resp(rows.length)}
-      act={<AdButton variant="soft" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={onExport}>تصدير Excel</AdButton>} flush>
+      act={<AdButton variant="soft" size="sm" icon={<DownloadSimple />} busy={exporting} disabled={shown.length === 0}
+        // الزرُّ هنا يخرج ما في هذا الجدول، وزرُّ التذكرة يخرج الكلّ (محمد ٢٠٢٦-١٢-٢٣)
+        onClick={() => onExport(shown.length < rows.length ? shown.map((r) => r.id) : undefined)}>{shown.length < rows.length ? "تصدير هذه النتائج" : "تصدير الكلّ"}</AdButton>} flush>
       <div className="ad-panel-tools">
         <AdTools search={{ value: q, onChange: (v) => { setQ(v); setPage(1); }, placeholder: "ابحث بأيّ جواب: اسم، جوال، تخصّص…" }} filters={filters} count={resp(shown.length)} />
       </div>
@@ -371,11 +373,11 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
   const known = !!devTotal && !!topDev && topDev.label !== "غير معروف";
 
   const [exporting, setExporting] = useState(false);
-  const onExport = async () => {
+  const onExport = async (only?: number[]) => {
     if (!responses.length) { toast.info("لا مشاركات لتصديرها."); return; }
     setExporting(true);
     // انقطاعُ الشبكة يرمي ولا يعيد نتيجة، فلا يبقى الزرُّ يدور
-    const r = await exportSurveyResults(agg.id).catch(() => ({ ok: false as const, message: "تعذّر تجهيز الملفّ. حاول مرّةً أخرى." }));
+    const r = await exportSurveyResults(agg.id, only).catch(() => ({ ok: false as const, message: "تعذّر تجهيز الملفّ. حاول مرّةً أخرى." }));
     setExporting(false);
     if (!r.ok) { toast.error(r.message); return; }
     downloadFile(r.file, "نتائج استبيان.xlsx");
@@ -412,7 +414,7 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
         chips={survey ? surveyChips(survey) : <AdBadge>{status.label}</AdBadge>}
         acts={
           <>
-            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={onExport}>تصدير Excel</AdButton>
+            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={() => onExport()}>تصدير الكلّ</AdButton>
             {canEdit ? <AdButton variant="soft" size="sm" icon={<PencilSimple />} href={`/dashboard/surveys/${agg.id}/edit`}>تحرير</AdButton> : null}
           </>
         }

@@ -1,5 +1,5 @@
 import "server-only";
-import { fmtDateOnly } from "./dates";
+import { issueLine, type FileIssue } from "./fileIssue";
 import { XLSX_LOGO } from "./xlsxLogo";
 import { zip, type ZipEntry } from "./zip";
 
@@ -111,7 +111,7 @@ const HEAD_MAX = 30;
 /** وحدةُ الرسم في الملفّ: 9525 لكلّ بكسل */
 const EMU = 9525;
 
-function sheetXml(s: XSheet, first: boolean, issued: string): string {
+function sheetXml(s: XSheet, first: boolean, issued: FileIssue): string {
   const cols = s.columns.length;
   const last = colName(Math.max(cols, 1) - 1);
   const height = s.rows.length + HEAD_ROW;
@@ -122,6 +122,10 @@ function sheetXml(s: XSheet, first: boolean, issued: string): string {
     const longest = Math.max(Math.min([...c.title].length + 4, HEAD_MAX), ...s.rows.map((r) => shown(r[i] ?? null)));
     return Math.min(60, Math.max(i === 0 ? 24 : 12, Math.ceil(longest * 1.15) + 2));
   });
+  // **اللوحُ يسع سطرَه**: ملفٌّ بعمودين يفيض سطرُه خارجَ الكحليّ فيضيع آخرُه («صدّره») على البياض — فيتّسع العمودُ الأخيرُ بما نقص
+  const note = issueLine(s.note, issued);
+  const short = Math.max([...note].length, [...s.title].length * 1.5) - widths.slice(logo ? 1 : 0).reduce((a, b) => a + b, 0);
+  if (short > 0 && widths.length) widths[widths.length - 1] += Math.ceil(short);
   // **الطويلُ يلتفّ في خليّته**: سؤالُ الاستبيان رأسًا وجوابُه المكتوب. وارتفاعُ الصفّ يُحسب هنا: Excel لا يقيسه لملفٍّ لم يفتحه بعد
   const lines = (v: XCell, i: number) => (typeof v === "string" ? v.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(([...l].length * 1.15) / (widths[i] - 2))), 0) : 1);
   const tall = (cells: XCell[], min: number) => Math.min(400, Math.max(min, Math.max(1, ...cells.map(lines)) * 15 + 7));
@@ -137,7 +141,6 @@ function sheetXml(s: XSheet, first: boolean, issued: string): string {
     const cells = Array.from({ length: Math.max(cols, 1) }, (_, i) => (i === at && text ? inline(`${colName(i)}${row}`, text, style) : `<c r="${colName(i)}${row}" s="${style}"/>`));
     return `<row r="${row}" ht="${ht}" customHeight="1">${cells.join("")}</row>`;
   };
-  const note = [s.note, issued ? `صدر في ${fmtDateOnly(issued)}` : ""].filter(Boolean).join("، ");
   const head = `<row r="${HEAD_ROW}" ht="${headTall}" customHeight="1">${s.columns.map((c, i) => inline(`${colName(i)}${HEAD_ROW}`, c.title, numeric[i] ? S.headNum : S.head)).join("")}</row>`;
   const body = s.rows
     .map((r, ri) => {
@@ -225,10 +228,10 @@ const rel = (kind: "drawing" | "image", target: string) =>
   `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS_PKG}"><Relationship Id="rId1" Type="${NS_R}/${kind}" Target="${target}"/></Relationships>`;
 
 /**
- * **الملفُّ كلُّه**: ورقةٌ فأكثر، وكلُّ ورقةٍ لوحُها ثمّ رأسُ أعمدتها. و`issued` يومُ الإصدار بتوقيت الرياض (`YYYY-MM-DD`)، يُكتب على اللوح. والأسماءُ تُنقّى ويُفكّ تكرارُها هنا (`sheetName`)، فما يُمرَّر
+ * **الملفُّ كلُّه**: ورقةٌ فأكثر، وكلُّ ورقةٍ لوحُها ثمّ رأسُ أعمدتها. و`issued` يومُ الإصدار ومن صدّره (`fileIssue.ts`)، يُكتبان على اللوح. والأسماءُ تُنقّى ويُفكّ تكرارُها هنا (`sheetName`)، فما يُمرَّر
  * اسمٌ مقروءٌ لا اسمٌ صالحٌ لـExcel. ولا ورقة؟ ورقةٌ فارغةٌ برأسها: Excel يرفض مصنّفًا بلا أوراق.
  */
-export function xlsx(input: XSheet[], issued: string): Buffer {
+export function xlsx(input: XSheet[], issued: FileIssue): Buffer {
   const taken = new Set<string>();
   const sheets = (input.length ? input : [{ name: "ورقة", title: "نادي أدِيب", columns: [], rows: [] }]).map((s) => ({ ...s, name: sheetName(s.name, taken) }));
   const pictured = sheets.flatMap((s, i) => (s.columns.length > 1 ? [i + 1] : []));

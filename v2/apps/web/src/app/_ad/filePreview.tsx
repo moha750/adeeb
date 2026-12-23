@@ -7,7 +7,7 @@
  * **وتبقى فاتحةً في الوضع الداكن**: الملفُّ ورقةٌ بيضاء في Excel أيًّا كان وضعُ الموقع، والمعاينةُ تصدُق.
  */
 import { useState } from "react";
-import { fmtDateOnly } from "@/lib/dates";
+import { issueLine, type FileIssue } from "@/lib/fileIssue";
 import type { XCell, XSheet } from "@/lib/xlsx";
 
 const ROWS = 6;
@@ -15,7 +15,7 @@ const latin = (v: string) => !/[\u0600-\u06FF]/.test(v);
 const text = (v: XCell | undefined): string =>
   v === null || v === undefined ? "" : typeof v === "object" ? ("day" in v ? v.day : v.stamp.replace("T", " ")) : String(v);
 
-export function AdFilePreview({ sheets, issued, empty }: { sheets: XSheet[]; issued: string; empty: string }) {
+export function AdFilePreview({ sheets, issued, empty }: { sheets: XSheet[]; issued: FileIssue; empty: string }) {
   const [name, setName] = useState("");
   // بالاسم لا بالرقم: تغييرُ الاختيار يُسقط جداولَ ويزيد، فالمفتوحُ يبقى ما بقي اسمُه، وإلّا فالأوّل
   const at = sheets.find((s) => s.name === name) ?? sheets[0];
@@ -28,7 +28,9 @@ export function AdFilePreview({ sheets, issued, empty }: { sheets: XSheet[]; iss
         <img src="/brand/logo-horizontal-white.svg" alt="" />
         <span>
           <b>{at.title}</b>
-          <small>{[at.note, `صدر في ${fmtDateOnly(issued)}`].filter(Boolean).join("، ")}</small>
+          {/* سطران هنا وسطرٌ في الملفّ: اللوحُ في النافذة ضيّقٌ فينكسر الاسمُ في وسطه */}
+          {at.note ? <small>{at.note}</small> : null}
+          <small>{issueLine(undefined, issued)}</small>
         </span>
       </div>
       <div className="ad-fp-scroll" tabIndex={0} role="region" aria-label={`معاينة ${at.title}`}>

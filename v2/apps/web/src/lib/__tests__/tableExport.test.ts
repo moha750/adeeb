@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/volunteering", () => ({ service: () => ({ from: () => ({ insert }) }) }));
+
+import type { ReservationRow } from "@/app/dashboard/events/data";
+import { eventExport } from "@/app/dashboard/events/exportTable";
+import { baseColumns, selectRows, tableSheets, type TableSpec } from "@/lib/tableExport";
+import { buildTableFile, issueTableFile } from "@/lib/tableFile";
+
+const row = (id: string, p: Partial<ReservationRow>): ReservationRow => ({
+  id, fullName: `اسم ${id}`, phone: "0500000010", email: null, gender: "female", accountType: "visitor", status: "confirmed", attendance: "registered",
+  whatsappConfirmed: false, reservedAtLabel: "", reservedAtRaw: "2026-12-10T21:30:00Z", attendedAt: null, certificateSerial: null, certificateSent: false, ...p,
+});
+const rows = [row("a", { attendance: "attended" }), row("b", { gender: "male" }), row("c", { attendance: "attended", status: "cancelled" })];
+const kind = eventExport({ name: "أمسية الشعر", date: "2026-12-20" });
+const spec = (p: Partial<TableSpec>): TableSpec => ({ scope: "all", ids: [], filters: {}, columns: baseColumns(kind), split: "one", ...p });
+const ids = (l: ReservationRow[]) => l.map((r) => r.id);
+
+describe("تصديرُ حجوزات الفعاليّة", () => {
+  it("ما تراه يخرج بترتيبه، والمعرّفُ الغريبُ والمكرّرُ يسقطان، ومرشّحُ «الكلّ» لا يمسّه", () => {
+    expect(ids(selectRows(kind, rows, spec({ scope: "room", ids: ["c", "zzz", "a", "c"], filters: { gender: ["male"] } })))).toEqual(["c", "a"]);
+  });
+  it("«الكلّ» بمرشّحاته، والملغى ملغى ولو سُجّل حضورُه", () => {
+    expect(ids(selectRows(kind, rows, spec({ filters: { state: ["attended"] } })))).toEqual(["a"]);
+    expect(ids(selectRows(kind, rows, spec({ filters: { state: ["cancelled"] } })))).toEqual(["c"]);
+  });
+  it("الأعمدةُ الستّةُ المعتمدة، والوقتُ بتوقيت الرياض، والاسمُ لا يُلغى", () => {
+    const [s] = tableSheets(kind, rows, spec({}));
+    expect(s.columns.map((c) => c.title)).toEqual(["الاسم", "الجوّال", "البريد", "الجنس", "وقت الحجز", "الحضور"]);
+    expect(s.rows[0]).toEqual(["اسم a", "0500000010", null, "أنثى", { stamp: "2026-12-11T00:30" }, "حاضر"]);
+    expect(tableSheets(kind, rows, spec({ columns: ["__proto__"] }))[0].columns.map((c) => c.title)).toEqual(["الاسم"]);
+  });
+  it("جدولٌ لكلّ جنس، والفارغُ لا يُكتب", () => {
+    expect(tableSheets(kind, rows, spec({ split: "gender" })).map((s) => [s.name, s.rows.length])).toEqual([["إناث", 2], ["ذكور", 1]]);
+    expect(tableSheets(kind, rows, spec({ split: "state" })).map((s) => s.name)).toEqual(["حاضر", "مسجّل", "ملغى"]);
+  });
+  it("اختيارٌ مشوّهٌ يُردّ", () => {
+    expect(buildTableFile(kind, rows, { scope: "everything" }, null).ok).toBe(false);
+    expect(buildTableFile(kind, rows, spec({ scope: "picked", ids: ["zzz"] }), null).ok).toBe(false);
+  });
+});
+
+describe("سجلُّ التصدير", () => {
+  beforeEach(() => insert.mockReset());
+  const go = (viewAs?: { realId: string; realName: string }) =>
+    issueTableFile({ kind, rows, spec: spec({}), admin: { id: "u1", fullName: "نورة", viewAs }, action: "export_event_reservations", targetType: "activity", targetId: "e1" });
+  it("يُسجَّل من صدّر، والمعاينُ يُسجَّل باسمه الحقيقيّ", async () => {
+    insert.mockResolvedValue({ error: null });
+    expect((await go()).ok).toBe(true);
+    expect(insert.mock.calls[0][0]).toMatchObject({ user_id: "u1", action_type: "export_event_reservations", target_id: "e1", details: { count: 3 } });
+    await go({ realId: "r1", realName: "سلمان" });
+    expect(insert.mock.calls[1][0]).toMatchObject({ user_id: "r1", details: { previewed_as: "u1" } });
+  });
+  it("تعذّرُ التسجيل يمنع الملفّ", async () => {
+    insert.mockResolvedValue({ error: { message: "x" } });
+    expect(await go()).toEqual({ ok: false, message: "تعذّر تسجيلُ التصدير، فلم يُجهَّز الملفّ. حاول مرّةً أخرى." });
+  });
+});

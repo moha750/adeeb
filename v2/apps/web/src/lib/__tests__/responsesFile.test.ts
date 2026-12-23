@@ -29,6 +29,6 @@ describe("responsesSheet", () => {
     expect(s.rows[1]).toEqual(["مجهول", { stamp: "2026-12-12T00:30" }, null, null, "جيدة", null, null]);
   });
   it("اسمُ الملفّ بلا محرفٍ ممنوع", () => {
-    expect(buildResponsesFile(agg, rows, "2026-12-23").name).toBe("نتائج استبيان، رأيك في أمسية الشعر الثانية، 2026-12-23.xlsx");
+    expect(buildResponsesFile(agg, rows, "2026-12-23", "نورة").name).toBe("نتائج استبيان، رأيك في أمسية الشعر الثانية، 2026-12-23.xlsx");
   });
 });
