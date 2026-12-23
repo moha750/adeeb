@@ -12,28 +12,31 @@
  */
 import type { RoomView } from "../view";
 import { MEMBERS_ROOM } from "./members.meta";
+import { memberOps } from "./memberVocab";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { matchesSearch } from "@adeeb/design-system";
 import {
-  Buildings, CalendarCheck, CalendarPlus, CalendarX, Certificate, ChatCenteredText, Envelope, Handshake, Phone, ShieldWarning, User, UserCircle,
-  BellRinging, BellSlash, Compass, Crown, CrownSimple, ShieldCheck, UsersThree, WhatsappLogo,
+  Buildings, CalendarCheck, CalendarPlus, CalendarX, ChatCenteredText, Envelope, Phone, User, UserCircle,
+  BellRinging, BellSlash, Compass, Crown, CrownSimple, ShieldCheck, UsersThree,
 } from "@phosphor-icons/react";
-import { ArrowCounterClockwise, ArrowsClockwise, Eye, PencilSimple, Prohibit } from "@/app/_components/glyphs";
 import { pushLine } from "@/lib/push/devices";
 import { positionLine } from "@/lib/positionLabel";
 import { waHref } from "@/lib/whatsapp";
-import type { ArForms } from "@/lib/arabicCount";
+import type { FileResult } from "@/lib/download";
+import { DOWNLOAD_EXCEL, type TableSpec } from "@/lib/tableExport";
+import { exportMembers } from "@/app/dashboard/members/export";
+import { AR_MEMBER, membersExport, type MembersRoomKey } from "@/app/dashboard/members/exportTable";
+import { DownloadSimple } from "@/app/_components/glyphs";
 import type { MemberRow, MemberStatus, MoveTarget } from "@/app/dashboard/members/data";
 import { GENDERS, TERMINATION_KINDS } from "@/app/dashboard/members/vocab";
 import { useMemberDialogs } from "@/app/dashboard/members/MemberDialogs";
 import { AdActs, AdBadge, AdCard, AdConfirm, AdRow, AdSeats, type AdAction, type AdFace, type AdMeta, type AdOp, type AdSeat } from "../primitives";
 import type { CommitteeLead, HeadSeat, SeatPerson } from "./committee-lead";
-import { CollectionRoom, type FilterDef, type Position } from "../collection";
+import { AdExportWindow, type ExportAt } from "../exportWindow";
+import { CollectionRoom, type FilterDef, type Position, type RoomScope } from "../collection";
 import { CandidacyBanModal } from "./CandidacyBanModal";
 import { fmtDayFull } from "../format";
-
-const AR_MEMBER: ArForms = ["عضوٌ واحد", "عضوان", "أعضاء", "عضوًا"];
 
 /** عنوانُ الغرفة واسمُ ناسها بالحالة المثبّتة — كما في القديمة. */
 const SECTION: Record<"all" | MemberStatus, { title: string; noun: string }> = {
@@ -55,7 +58,7 @@ const uniqOpts = (vals: (string | null)[]) =>
 export function MembersRoom({
   members: input, lockedStatus, mode, readOnly = false, emptyNote, contact = false,
   warningLimit = 3, moveTargets = [], formerTab = false, initialTab = "active", navPath = MEMBERS_ROOM.navPath, view,
-  committees, title: titleProp, groupLink, emptyTitle, viewKey = MEMBERS_ROOM.viewKey, unitHead, viewerId, seatRows = [], seatContact = contact, canBan = false,
+  committees, title: titleProp, groupLink, emptyTitle, viewKey = MEMBERS_ROOM.viewKey, unitHead, viewerId, seatRows = [], seatContact = contact, canBan = false, exportAs,
 }: {
   members: MemberRow[];
   /** الحالةُ المثبّتة: كشفُ حالةٍ واحدة (`active`، أو `suspended` لكشف «من غادر» في «من أشرف عليهم»). بلاها: الكلّ بلا مواضع. */
@@ -108,6 +111,11 @@ export function MembersRoom({
   view?: RoomView;
   /** **الحرمانُ من الترشّح** لرئيس أدِيب وحده (المادة ١١ من نظام الانتخابات؛ ٢٠٢٦-١١-١٧) — من مقعده، يقرؤه الخادم */
   canBan?: boolean;
+  /**
+   * **«تصدير» على اللوح** (محمد ٢٠٢٦-١٢-٢٣): الغرفةُ التي يُقرأ منها الكشفُ في الخادم، وعنوانُ الملفّ، ومن يصدّر. وبلاها لا زرّ.
+   * و`run` طريقُ المعاينة ببياناتها الخياليّة.
+   */
+  exportAs?: { room: MembersRoomKey; title: string; issuer: string | null; run?: (spec: TableSpec) => Promise<FileResult> };
 }) {
   // منبعٌ واحد للسلطة (كما في القديمة): في العرض المحض تُقرأ صفرًا فتغيب الأفعال كلُّها من الكرت والسطر والنافذة
   const members = useMemo(
@@ -115,8 +123,14 @@ export function MembersRoom({
     [input, readOnly],
   );
   // نوافذُ العضو من مصدرها الواحد — وتأكيدُ الإعادة بنافذة القالب (`AdConfirm`، بواجهة `ConfirmDialog` نفسِها)
-  const { openView, openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify, dialogs } =
+  const { openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify, dialogs } =
     useMemberDialogs({ moveTargets, warningLimit, confirm: AdConfirm });
+  /**
+   * **الملفُّ الشخصيّ صفحةٌ لا نافذة** (محمد ٢٠٢٦-١٢-٠٤، «أعد بناءه من جديد»): تحت الغرفة نفسِها (`<navPath>/<المعرّف>`)، فيعود زرُّ
+   * العودة إليها ويقول الفتاتُ من أين جاء القارئ. ونافذةُ العرض القديمة (`ProfileBody`) باقيةٌ في مصدرها حتى يُعتمد الجديد.
+   */
+  const router = useRouter();
+  const profileHref = (m: MemberRow) => `${navPath}/${m.id}`;
 
   const [banFor, setBanFor] = useState<MemberRow | null>(null);
   const closeBan = useCallback(() => setBanFor(null), []);
@@ -147,6 +161,16 @@ export function MembersRoom({
   const inSeat = (m: MemberRow) => m.status !== "suspended" && seat(m) < 2;
   const shown = committees && !multi ? items.filter((m) => !inSeat(m)) : items;
 
+  // ── التصدير: ما تراه أمامك، ومنه قائدُ اللجنة المختارة ونائبُها — في صفّ القيادة فوق الكروت لا بينها، فلا يسقطان من ملفّ لجنتهما.
+  // والبحثُ يخرج نتائجَه وحدها
+  const [exp, setExp] = useState<ExportAt | null>(null);
+  const exportTitle = exportAs?.title ?? "";
+  const exportKind = useMemo(() => membersExport(exportTitle, input), [exportTitle, input]);
+  const openExport = (scope: RoomScope) => {
+    const heads = selected && pos !== "former" && !scope.filtering ? items.filter((m) => inSeat(m) && m.committeeId === selected.id).map((m) => m.id) : [];
+    setExp({ room: { ...scope, ids: [...heads, ...scope.ids] }, picked: false });
+  };
+
   /** **صفُّ القيادة** للجنة المختارة (أو الوحيدة): رأسُ الوحدة إن كان، ثمّ القائد والنائب والمشرفون — والفارغُ مقعدٌ متقطّع */
   const people = new Map([...seatRows, ...members].map((m) => [m.id, m]));
   const toSeat = (title: string, p: SeatPerson | null, icon: ReactNode, meta: AdMeta[], group: AdSeat["group"]): AdSeat => ({
@@ -156,7 +180,7 @@ export function MembersRoom({
     group,
     person: p ? { name: p.name, src: p.avatar, gender: p.gender } : null,
     you: !!p && p.id === viewerId,
-    onOpen: p && people.has(p.id) ? () => openView(people.get(p.id)!) : undefined,
+    onOpen: p && people.has(p.id) ? () => router.push(profileHref(people.get(p.id)!)) : undefined,
     onContact: (() => {
       const phone = p && p.id !== viewerId ? people.get(p.id)?.phone : null;
       return seatContact && phone ? () => window.open(waHref(phone), "_blank", "noopener") : undefined;
@@ -320,45 +344,11 @@ export function MembersRoom({
   /** رقمُ الكرت = خانةُ السطر: «الانضمام» */
   const joined = (m: MemberRow) => ({ icon: <CalendarPlus />, label: "الانضمام", value: m.joined });
 
-  /**
-   * قائمةُ الصفّ القديمة بترتيبها وشروطها (والسلطةُ من القاعدة على كلّ صفّ، لا من صاحب الشاشة):
-   * للقائم — التواصلُ (حيث يُطلب وبجوّال، وكان زرًّا في كرته)، ثمّ تعديلُ البيانات، والنقلُ إلى لجنةٍ أخرى، وإصدارُ إنذار (للنشط)،
-   * وشهادةُ الخبرة، ثمّ منطقةُ الخطر: النقلُ إلى المتطوّعين (الأخفّ) فإنهاءُ العضويّة — وتأكيدُهما نافذةُ السبب نفسُها.
-   * وللسابق — سببُ الإنهاء (كان زرَّ «عرض التفاصيل» في كرته ونقرةَ السبب في جدوله)، ثمّ إعادةُ العضويّة، وشهادةُ الخبرة.
-   */
-  const ops = (m: MemberRow): AdOp[] => {
-    if (former(m)) {
-      return [
-        { key: "reason", label: "افتح سبب الإنهاء", icon: <Eye />, onClick: () => openReason(m) },
-        ...(m.canEnd ? [{ key: "restore", label: "إعادة العضوية", icon: <ArrowCounterClockwise />, onClick: () => openRestore(m) }] : []),
-        ...(m.canCertify ? [{ key: "cert", label: "إصدار شهادة خبرة", icon: <Certificate />, onClick: () => openCertify(m) }] : []),
-      ];
-    }
-    const phone = m.phone;
-    return [
-      ...(contact && phone
-        ? [{ key: "wa", label: "التواصل", icon: <WhatsappLogo />, onClick: () => window.open(waHref(phone), "_blank", "noopener") }]
-        : []),
-      ...(m.canEdit ? [{ key: "edit", label: "تعديل البيانات", icon: <PencilSimple />, onClick: () => openEdit(m) }] : []),
-      ...(m.canMove && moveTargets.length > 0
-        ? [{ key: "move", label: "نقل إلى لجنة أخرى", icon: <ArrowsClockwise />, onClick: () => openMove(m) }]
-        : []),
-      ...(m.canWarn && m.status === "active" ? [{ key: "warn", label: "إصدار إنذار", icon: <ShieldWarning />, onClick: () => openWarning(m) }] : []),
-      ...(m.canCertify ? [{ key: "cert", label: "إصدار شهادة خبرة", icon: <Certificate />, onClick: () => openCertify(m) }] : []),
-      // الحرمانُ قرارٌ على الترشّح لا على العضويّة: في منطقة الخطر قبل الإنهاء، ولا يُحرم الرئيسُ نفسَه
-      ...(canBan && m.status === "active" && m.id !== viewerId
-        ? [{ key: "ban", label: "الحرمان من الترشّح", icon: <Prohibit />, onClick: () => setBanFor(m), danger: true }]
-        : []),
-      ...(m.canEnd
-        ? [
-            { key: "volunteer", label: "نقل إلى المتطوّعين", icon: <Handshake />, onClick: () => openEnd(m, "volunteer"), danger: true },
-            { key: "end", label: "إنهاء العضوية", icon: <Prohibit />, onClick: () => openEnd(m), danger: true },
-          ]
-        : []),
-    ];
-  };
+  /** قائمةُ الصفّ من مصدرها الواحد (`memberOps`) — تقرؤها صفحةُ الملفّ أيضًا */
+  const ops = (m: MemberRow): AdOp[] =>
+    memberOps(m, { open: { openEdit, openEnd, openMove, openReason, openRestore, openWarning, openCertify }, contact, moveTargets, canBan, viewerId, onBan: setBanFor });
   const acts = (m: MemberRow, inRow?: boolean) => (
-    <AdActs inRow={inRow} primary={{ label: "الملفّ الشخصيّ", icon: <UserCircle />, onClick: () => openView(m) }} ops={ops(m)} />
+    <AdActs inRow={inRow} primary={{ label: "الملفّ الشخصيّ", icon: <UserCircle />, href: profileHref(m) }} ops={ops(m)} />
   );
 
   return (
@@ -370,6 +360,7 @@ export function MembersRoom({
         items={shown}
         positions={positions}
         notice={notice}
+        action={exportAs && items.length ? (scope) => ({ label: DOWNLOAD_EXCEL, icon: <DownloadSimple />, onClick: () => openExport(scope) }) : undefined}
         extra={extra}
         defaultPosition={withFormer && initialTab === "suspended" ? posKey("suspended") : undefined}
         searchPlaceholder="ابحث بالاسم أو رقم الجوّال…"
@@ -379,7 +370,7 @@ export function MembersRoom({
         viewKey={viewKey}
         initialView={view}
         idOf={(m) => m.id}
-        // لا أفعالَ حزمةٍ ولا «إضافة عضو» (محمد ٢٠٢٦-١١-٠٣): كانت «تغيير الحالة» و«تصدير» رسالةً لا فعلًا، ونافذةُ الإضافة لا تحفظ —
+        // لا أفعالَ حزمةٍ ولا «إضافة عضو» (محمد ٢٠٢٦-١١-٠٣): كانت «تغيير الحالة» و«تصدير» القديمةُ رسالةً لا فعلًا، ونافذةُ الإضافة لا تحفظ —
         // وعودٌ كاذبة حُذفت. فلا تحديدَ في الجدول.
         table={{
           // الترتيبُ من الرأسين كما كان: بالاسم وبتاريخ الانضمام
@@ -399,7 +390,7 @@ export function MembersRoom({
             face={face(m)}
             chips={where(m)}
             title={m.name}
-            onOpen={() => openView(m)}
+            href={profileHref(m)}
             meta={info(m)}
             figures={[joined(m)]}
             foot={acts(m)}
@@ -410,7 +401,7 @@ export function MembersRoom({
             key={m.id}
             face={face(m)}
             title={m.name}
-            onOpen={() => openView(m)}
+            href={profileHref(m)}
             badge={where(m)}
             sub={info(m)}
             cells={[{ label: "الانضمام", value: m.joined }]}
@@ -418,6 +409,7 @@ export function MembersRoom({
           />
         )}
       />
+      {exportAs ? <AdExportWindow at={exp} title="تنزيل الأعضاء" kind={exportKind} rows={items} issuer={exportAs.issuer} run={exportAs.run ?? ((spec) => exportMembers(exportAs.room, spec))} onClose={() => setExp(null)} /> : null}
       {dialogs}
       {banFor ? <CandidacyBanModal key={banFor.id} member={banFor} onClose={closeBan} /> : null}
     </>

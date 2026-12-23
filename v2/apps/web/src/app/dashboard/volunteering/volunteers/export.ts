@@ -1,19 +1,17 @@
 "use server";
 
 import { z } from "zod";
+import type { FileResult } from "@/lib/download";
 import { denyUnless } from "@/app/dashboard/_shell/guard";
 import { getCurrentAdmin } from "@/lib/auth";
 import { clubDayKey } from "@/lib/dates";
 import { arCount, AR_VOLUNTEER } from "@/lib/arabicCount";
-import { service } from "@/lib/volunteering";
+import { issuerOf, logExport, NOT_LOGGED } from "@/lib/exportLog";
 import { ALL_COLUMNS, isColumn, type ExportSpec } from "@/lib/volunteersExport";
 import { buildVolunteersFile } from "@/lib/volunteersFile";
 import { activeCommittees, listVolunteers } from "../data";
 
-/** ما يعود إلى النافذة: الملفُّ مرمَّزًا (`base64`) باسمه ونوعه، أو رسالةٌ عربيّةٌ تقولها كما هي */
-export type ExportResult =
-  | { ok: false; message: string }
-  | { ok: true; message: string; file: { name: string; type: string; data: string } };
+export type ExportResult = FileResult;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^(\d{4}-\d{2}-\d{2})?$/;
@@ -48,44 +46,39 @@ const PATH = "/dashboard/volunteering/volunteers";
  */
 export async function exportVolunteers(raw: ExportSpec, opts?: { dry?: boolean }): Promise<ExportResult> {
   const denied = await denyUnless(PATH);
-  if (denied) return { ok: false, message: "حسابك لا يملك صلاحية تصدير المتطوّعين." };
+  if (denied) return { ok: false, message: "حسابك لا يملك صلاحية تنزيل المتطوّعين." };
   const admin = await getCurrentAdmin();
   if (!admin) return { ok: false, message: "انتهت جلستك، فادخل من جديد." };
 
   const parsed = specSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, message: "اختيارُ التصدير غير مفهوم، فأعد فتح النافذة." };
+  if (!parsed.success) return { ok: false, message: "اختيارُ الملفّ غير مفهوم، فأعد فتح النافذة." };
   const spec: ExportSpec = parsed.data;
 
   const [rows, committees] = await Promise.all([listVolunteers(), activeCommittees()]);
   const today = clubDayKey(new Date().toISOString());
-  const file = buildVolunteersFile(rows, committees, spec, today);
+  const file = buildVolunteersFile(rows, committees, spec, today, issuerOf(admin));
   if (!file.ok) return file;
 
   const dry = process.env.NODE_ENV !== "production" && opts?.dry === true;
   if (!dry) {
-    const sb = service();
-    const { error } = sb
-      ? await sb.from("activity_log").insert({
-          user_id: admin.viewAs?.realId ?? admin.id,
-          action_type: "export_volunteers",
-          // الأعمدةُ الثلاثة إلزاميّة (`text NOT NULL`)، والهدفُ السجلُّ كلُّه لا صفٌّ فيه — كما تكتب الأفعالُ الأخرى نوعَ هدفها ومعرّفَه
-          target_type: "volunteers",
-          target_id: "volunteers",
-          details: {
-            count: file.count,
-            sheets: file.sheets,
-            columns: spec.columns,
-            scope: spec.scope,
-            // المعرّفاتُ لا تُكتب كلُّها: عددُها يكفي، ومن خرج يُعرف بالنطاق والمرشّحات وتاريخ السطر
-            ids: spec.scope === "all" ? null : spec.ids.length,
-            filters: { genders: spec.genders, committees: spec.committees, ranks: spec.ranks, stands: spec.stands, since: spec.since, from: spec.from, to: spec.to },
-            split: spec.split,
-            file: file.name,
-            ...(admin.viewAs ? { previewed_as: admin.id } : {}),
-          },
-        })
-      : { error: { message: "no service client" } };
-    if (error) return { ok: false, message: "تعذّر تسجيلُ التصدير، فلم يُجهَّز الملفّ. حاول مرّةً أخرى." };
+    const logged = await logExport(admin, {
+      action: "export_volunteers",
+      // الهدفُ السجلُّ كلُّه لا صفٌّ فيه، والعمودان إلزاميّان
+      targetType: "volunteers",
+      targetId: "volunteers",
+      details: {
+        count: file.count,
+        sheets: file.sheets,
+        columns: spec.columns,
+        scope: spec.scope,
+        // المعرّفاتُ لا تُكتب كلُّها: عددُها يكفي، ومن خرج يُعرف بالنطاق والمرشّحات وتاريخ السطر
+        ids: spec.scope === "all" ? null : spec.ids.length,
+        filters: { genders: spec.genders, committees: spec.committees, ranks: spec.ranks, stands: spec.stands, since: spec.since, from: spec.from, to: spec.to },
+        split: spec.split,
+        file: file.name,
+      },
+    });
+    if (!logged) return { ok: false, message: NOT_LOGGED };
   }
 
   return {

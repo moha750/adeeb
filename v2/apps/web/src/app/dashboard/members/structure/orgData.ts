@@ -38,7 +38,8 @@ export async function getOrgData(): Promise<OrgData> {
   const [c, d, com, r, ur, p, sup, pool] = await Promise.all([
     sb.from("councils").select("id, name_ar, head_role_name, description, group_link"),
     sb.from("departments").select("id, name_ar, display_order, description, group_link, icon").eq("is_active", true),
-    sb.from("committees").select("id, committee_name_ar, department_id, council_id, leader_role_name, member_role_name, supervises, description, group_link, icon").eq("is_active", true),
+    // `*` لا قائمة: `fallback_leader_role_name` (`exec_leader_01_seat`) يُقرأ إن كان، فيصحّ الكودُ قبل الترحيل وبعده (٢٠٢٦-١٢-٢١)
+    sb.from("committees").select("*").eq("is_active", true),
     sb.from("roles").select("id, role_name, role_name_ar, council_type, is_elected, membership_kind, vote_weight, holder_uniqueness, home_committee_id, prerequisite_role_name, requires_membership"),
     // الحيّ (أصيلًا كان أو تكليفًا) والمجمَّد معًا، ثمّ يُفرَزان أدناه
     sb.from("user_roles").select("id, user_id, role_name, committee_id, department_id, is_active, is_acting, acting_until, acting_parent_id, frozen_by, assigned_at").or("is_active.eq.true,frozen_by.not.is.null"),

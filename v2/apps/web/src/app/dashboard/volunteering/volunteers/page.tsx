@@ -1,5 +1,6 @@
 import { denyUnless } from "@/app/dashboard/_shell/guard";
 import { getCurrentAdmin } from "@/lib/auth";
+import { issuerOf } from "@/lib/exportLog";
 import { activeCommittees, listVolunteers } from "../data";
 import { VolunteersRoom } from "@/app/_ad/rooms/VolunteersRoom";
 import { VOLUNTEERS_ROOM } from "@/app/_ad/rooms/volunteers.meta";
@@ -26,6 +27,7 @@ export default async function VolunteersPage() {
       rows={rows}
       committees={committees}
       canGrant={canGrant}
+      issuer={me && issuerOf(me)}
       serverNow={await requestNow()}
       view={await roomView(VOLUNTEERS_ROOM.viewKey, VOLUNTEERS_ROOM.defaultView)}
     />

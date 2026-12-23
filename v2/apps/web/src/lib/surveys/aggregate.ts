@@ -3,6 +3,7 @@
 // في طبقة اللوحة وحدها (dashboard/surveys/results-data.ts).
 import "server-only";
 import { createAdeebServiceClient } from "@adeeb/core";
+import { allRows, answersOf } from "@/lib/surveys/answers";
 import type { QuestionType } from "@/app/dashboard/surveys/vocab";
 import { hasChoices, isDataQuestion, type QuestionOptions } from "@/app/dashboard/surveys/vocab";
 
@@ -73,7 +74,8 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
   const [sRes, qRes, rRes] = await Promise.all([
     sb.from("surveys").select("id, title, description, status, total_views").eq("id", surveyId).maybeSingle(),
     sb.from("survey_questions").select("id, question_text, question_type, question_order, is_required, options").eq("survey_id", surveyId).order("question_order", { ascending: true }),
-    sb.from("survey_responses").select("id, completed_at, time_spent_seconds").eq("survey_id", surveyId).eq("status", "completed"),
+    allRows<{ id: number; completed_at: string | null; time_spent_seconds: number | null }>((from, to) =>
+      sb.from("survey_responses").select("id, completed_at, time_spent_seconds").eq("survey_id", surveyId).eq("status", "completed").order("id").range(from, to)),
   ]);
   const firstErr = sRes.error || qRes.error || rRes.error;
   if (firstErr) return { agg: null, error: firstErr.message };
@@ -84,12 +86,9 @@ export async function getSurveyAggregates(surveyId: number): Promise<{ agg: Surv
 
   let answers: AnswerRow[] = [];
   if (responseIds.size) {
-    const aRes = await sb
-      .from("survey_answers")
-      .select("response_id, question_id, answer_text, answer_number, answer_date, answer_time, answer_datetime, answer_boolean, answer_json")
-      .in("response_id", [...responseIds]);
+    const aRes = await answersOf<AnswerRow>(sb, [...responseIds], "response_id, question_id, answer_text, answer_number, answer_date, answer_time, answer_datetime, answer_boolean, answer_json");
     if (aRes.error) return { agg: null, error: aRes.error.message };
-    answers = (aRes.data ?? []) as AnswerRow[];
+    answers = aRes.data;
   }
 
   const byQuestion = new Map<number, AnswerRow[]>();

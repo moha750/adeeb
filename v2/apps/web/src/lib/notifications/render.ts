@@ -89,5 +89,6 @@ export function renderNoteEmail(kind: string, audience: string, facts: unknown, 
     mood: extra.mood ?? null,
     lead: extra.lead ?? null,
     facts: extra.facts?.length ? extra.facts : null,
+    cta: extra.cta ?? null,
   };
 }

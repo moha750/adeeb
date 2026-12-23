@@ -129,7 +129,18 @@ const agoPhrase = (iso: string | null): string => {
  * ويعود معهم **حدُّ الإنذارات** لأنّ بند «إصدار إنذار» يسكن قائمة العضو — والحدُّ من القاعدة
  * (`warning_limit`) لا رقمٌ محفورٌ في شاشة.
  */
-export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit: number; moveTargets: MoveTarget[]; error: string | null }> {
+/**
+ * `only`: **عضوٌ واحدٌ بصفّه كاملًا** (صفحةُ الملفّ الشخصيّ، ٢٠٢٦-١٢-٠٤) — القارئُ نفسُه لا توأمٌ له (نمطُ `listVolunteers(only)`):
+ * كلُّ استعلامٍ يخصّ الأشخاصَ يُقيَّد بمعرّفه، وتبقى المفرداتُ (الأدوار والأقسام واللجان) والمرايا (`members_in_my_reach` وأخواتها)
+ * كما هي، فيُبنى صفُّه بالشروط نفسِها التي يُبنى بها في الكشف.
+ */
+/**
+ * **أسماءُ المفردات لصفحة الملفّ** (`only` وحده، ٢٠٢٦-١٢-٠٤): الأدوارُ واللجانُ والأقسامُ يجلبها هذا القارئُ أصلًا، فتعود معه بدل أن
+ * تجلبها الصفحةُ مرّةً ثانية. والكشفُ لا يطلبها فلا تُبنى له.
+ */
+export type MemberNames = { roles: Map<string, string>; committees: Map<number, string>; departments: Map<number, string> };
+
+export async function getMembers(only?: string): Promise<{ members: MemberRow[]; warningLimit: number; moveTargets: MoveTarget[]; names?: MemberNames; error: string | null }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   // تنقية المفتاح من أيّ محرف دخيل من اللصق (مسافات/اقتباس/محارف خفيّة) — JWT لا يحوي إلا هذه المحارف
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.replace(/[^A-Za-z0-9._-]/g, "");
@@ -143,17 +154,19 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
 
   // من يصله إشعارُ أدِيب — بجانب الجلب لا داخله: إن فشلت قراءتُه غاب سطرُه وبقي الكشف
   const pushP = pushReach(sb);
-
   const [pRes, urRes, rRes, dRes, cRes, mdRes, reachRes, warnRes, limitRes, certRes, endRes, moveRes, mayMoveRes, pastRes] = await Promise.all([
     // `members` لا `profiles`: الجدولُ صار بيتَ كلِّ صاحبِ حساب بعد توحيد الهويّة، والعرضُ
     // ينخل من له تاريخُ انضمام. وهذا تبويبُ الحالات الصريح فيأخذ الأعضاء كلَّهم لا السارين.
-    sb.from("members").select("id, full_name, email, phone, avatar_url, gender, account_status, joined_date, termination_reason, terminated_at, termination_kind").order("joined_date", { ascending: false }),
+    (only ? sb.from("members").select("id, full_name, email, phone, avatar_url, gender, account_status, joined_date, termination_reason, terminated_at, termination_kind").eq("id", only)
+      : sb.from("members").select("id, full_name, email, phone, avatar_url, gender, account_status, joined_date, termination_reason, terminated_at, termination_kind")).order("joined_date", { ascending: false }),
     // الأصيلُ وحده (حيًّا أو مجمَّدًا): التكليفُ فوقه لا يُعدّ موضعَه في الكشف (20261010)
-    sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at").or("and(is_active.eq.true,is_acting.eq.false),frozen_by.not.is.null"),
+    (only ? sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at").eq("user_id", only)
+      : sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at")).or("and(is_active.eq.true,is_acting.eq.false),frozen_by.not.is.null"),
     sb.from("roles").select("role_name, role_name_ar"),
     sb.from("departments").select("id, name_ar"),
     sb.from("committees").select("id, department_id, committee_name_ar, member_role_name, is_active"),
-    sb.from("member_details").select("user_id, academic_record_number, academic_degree, college, major, twitter_account, instagram_account, tiktok_account, linkedin_account"),
+    only ? sb.from("member_details").select("user_id, academic_record_number, academic_degree, college, major, twitter_account, instagram_account, tiktok_account, linkedin_account").eq("user_id", only)
+      : sb.from("member_details").select("user_id, academic_record_number, academic_degree, college, major, twitter_account, instagram_account, tiktok_account, linkedin_account"),
     me ? sb.rpc("members_in_my_reach", { p_actor: me.id }) : Promise.resolve({ data: null, error: null }),
     // ومن يبلغهم إنذارُه — مرآةٌ ثانية للسؤال نفسه بفعلٍ آخر (`can_issue_warning`)
     me ? sb.rpc("members_i_may_warn", { p_actor: me.id }) : Promise.resolve({ data: null, error: null }),
@@ -162,7 +175,8 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
     me ? sb.rpc("certificate_targets", { p_actor: me.id }) : Promise.resolve({ data: null, error: null }),
     // ومن أنهى كلَّ عضويّة — سطرُ الإنهاء في السجلّ. `_apply_termination` وحدها تكتبه، وبابا الإنهاء
     // كلاهما يمرّان بها: قرارُ صاحبِ سلطة (`authority`) وسحبٌ آليٌّ ببلوغ حدّ الإنذارات (`warning_threshold`).
-    sb.from("activity_log").select("user_id, target_id, details, created_at").eq("action_type", "terminate_membership").order("created_at", { ascending: false }),
+    (only ? sb.from("activity_log").select("user_id, target_id, details, created_at").eq("action_type", "terminate_membership").eq("target_id", only)
+      : sb.from("activity_log").select("user_id, target_id, details, created_at").eq("action_type", "terminate_membership")).order("created_at", { ascending: false }),
     // ومن يبلغهم **نقلُه** — البِركة نفسُها التي يقرؤها تبويب التعيينات (`assignable_members`)،
     // مسؤولةً عن مقعد «عضو لجنة» بعينه. فلا حَكَمَ ثانٍ يُنسَخ في هذه الشاشة.
     me ? sb.rpc("assignable_members", { p_actor: me.id, p_role_name: "committee_member" }) : Promise.resolve({ data: null, error: null }),
@@ -170,11 +184,12 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
     // في كلّ اللجان ويُسأل مرّةً بلا نطاق (ومن قُيّد بوحدته غدًا سقط البند عنه، وهو الاتّجاه الآمن).
     me ? sb.rpc("can_assign_role", { p_actor: me.id, p_role_name: "committee_member", p_committee: null }) : Promise.resolve({ data: false, error: null }),
     // والإسناداتُ المنتهية الأصيلة — منها موقعُ العضو السابق الأخير (`lastPosition`)
-    sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at, ended_at").eq("is_active", false).eq("is_acting", false),
+    (only ? sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at, ended_at").eq("user_id", only)
+      : sb.from("user_roles").select("user_id, role_name, department_id, committee_id, assigned_at, ended_at")).eq("is_active", false).eq("is_acting", false),
   ]);
 
-  const firstErr = pRes.error || urRes.error || rRes.error || dRes.error || cRes.error || mdRes.error || reachRes.error || warnRes.error || certRes.error || endRes.error || moveRes.error || mayMoveRes.error || pastRes.error;
   const { reach: pushOf, error: pushErr } = await pushP;
+  const firstErr = pRes.error || urRes.error || rRes.error || dRes.error || cRes.error || mdRes.error || reachRes.error || warnRes.error || certRes.error || endRes.error || moveRes.error || mayMoveRes.error || pastRes.error;
   if (firstErr) return { members: [], warningLimit: 3, moveTargets: [], error: firstErr.message };
 
   const reach = new Map(
@@ -203,6 +218,14 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
   }
   // واسمُه من القائمة نفسها لا باستعلامٍ ثانٍ: لا يُنهي إلّا ذو دورٍ حيّ (شرطُ `can_end_membership`)، فهو فيها.
   const nameById = new Map((pRes.data ?? []).map((p) => [p.id as string, p.full_name as string]));
+  // وللعضو الواحد (`only`) القائمةُ هو وحدَه: فاعلو إنهائه يُقرؤون بأسمائهم هنا (سطرٌ أو سطران، لا الكشف)
+  if (only) {
+    const actors = [...new Set([...endedBy.values()].map((e) => e.actor))].filter((a) => !nameById.has(a));
+    if (actors.length) {
+      const { data } = await sb.from("members").select("id, full_name").in("id", actors);
+      for (const a of data ?? []) nameById.set(a.id as string, a.full_name as string);
+    }
+  }
 
   const roleByName = new Map((rRes.data ?? []).map((r) => [r.role_name, r]));
   const deptById = new Map((dRes.data ?? []).map((d) => [d.id, d.name_ar as string]));
@@ -282,13 +305,13 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
       endAgo: agoPhrase(p.terminated_at ?? null),
       // «بحدّ الإنذارات» تُقال مع الاسم لا بدلًا منه: صاحبُه أصدر الإنذار الثالث، والسحبُ بعده
       // حكمُ اللائحة لا قرارُه — فنسبتُه إليه وحده تُحمّله ما لم يفعل.
+      push: pushErr ? null : pushOf.get(p.id) ?? [],
       endBy: endByName && endedNow?.auto ? `${endByName}، بحدّ الإنذارات` : endByName,
       canEnd: reach.get(p.id)?.may_end ?? false,
       canEdit: reach.get(p.id)?.may_edit ?? false,
       canWarn: warnable.has(p.id),
       warnCount: warnable.get(p.id)?.active_count ?? 0,
       canCertify: certifiable.has(p.id),
-      push: pushErr ? null : pushOf.get(p.id) ?? [],
       certName: certifiable.get(p.id)?.suggested_name ?? null,
       certPosition: certifiable.get(p.id)?.position_title ?? null,
       certCount: certifiable.get(p.id)?.issued_count ?? 0,
@@ -306,5 +329,12 @@ export async function getMembers(): Promise<{ members: MemberRow[]; warningLimit
     .map((c) => ({ id: c.id as number, name: (c.committee_name_ar as string) ?? `لجنة #${c.id}` }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 
-  return { members, warningLimit: typeof limitRes.data === "number" ? limitRes.data : 3, moveTargets, error: null };
+  const names: MemberNames | undefined = only
+    ? {
+        roles: new Map((rRes.data ?? []).map((r) => [r.role_name as string, (r.role_name_ar ?? r.role_name) as string])),
+        committees: committeeName as Map<number, string>,
+        departments: deptById as Map<number, string>,
+      }
+    : undefined;
+  return { members, warningLimit: typeof limitRes.data === "number" ? limitRes.data : 3, moveTargets, names, error: null };
 }

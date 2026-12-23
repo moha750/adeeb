@@ -114,7 +114,7 @@ async function dispatchOne(sb: NotificationsDb, ev: EventRow): Promise<number | 
       );
     }
     for (const g of groups) {
-      if (!g.audience.email) continue;
+      if (!g.audience.email || !(g.audience.emailIf?.(ev.facts) ?? true)) continue;
       await emailGroup(sb, ev, g.audience, g.users).catch((e: unknown) =>
         console.error("[notifications] email failed", { event: ev.id, error: e instanceof Error ? e.message : String(e) }),
       );

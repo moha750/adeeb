@@ -1,0 +1,4 @@
+.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 48px; padding: 24px; }
+.pair figure { margin: 0; text-align: center; font-weight: 700; }
+.pair iframe { display: block; width: 390px; height: 780px; margin-top: 12px; border: 1px solid #8894a8; border-radius: 28px; }
+.page { display: grid; justify-items: start; gap: 24px; min-height: 100vh; padding: 48px; }

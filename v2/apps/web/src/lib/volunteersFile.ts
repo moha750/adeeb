@@ -15,6 +15,7 @@ export function buildVolunteersFile(
   committees: { id: number; name: string }[],
   spec: ExportSpec,
   today: string,
+  by: string | null,
 ): VolunteersFile {
   if (badRange(spec)) return { ok: false, message: "بدايةُ المدّة بعد نهايتها." };
   const list = selectVolunteers(rows, spec, today);
@@ -26,7 +27,7 @@ export function buildVolunteersFile(
     ok: true,
     name: exportFileName(spec, committees, today),
     type: XLSX_MIME,
-    bytes: xlsx(sheets),
+    bytes: xlsx(sheets, { day: today, by }),
     count: list.length,
     sheets: sheets.map((s) => s.name),
   };

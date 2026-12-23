@@ -1,34 +1,31 @@
 "use client";
 
-import { Button, Select, type SelectOption, Modal } from "@adeeb/design-system";
+import { useEffect } from "react";
+import { Alert, Button, Select, type SelectOption, Modal } from "@adeeb/design-system";
 import { UserPlus } from "@phosphor-icons/react";
-import { SignOut } from "@/app/_components/glyphs";
 import { Avatar } from "../_components/Avatar";
 import type { MemberOption } from "../members/assignments/AssignmentModal";
-import { committeesLabel } from "./UnitMemberCard";
-import type { UnitMember, Target, Unit } from "./model";
+import { DestinationField, destinationClause, useRemovalDestination } from "../members/structure/RemovalDestination";
+import { NONE, type UnitMember, type Target, type Unit, committeesAfterAla } from "./model";
 
 type Person = Pick<UnitMember, "userId" | "name" | "avatar" | "gender">;
 
 /**
  * حالة المحرّر — **فعلان تنظيميّان واثنان تشغيليّان**، وهذا هو انقسامُ الشاشة نفسه ظاهرًا:
  *   `recruit` ← ضمُّ عضوٍ إلى الإدارة (انتماء)      · `expel`  ← إخراجه منها
- *   `seat`    ← اللجنة معلومة ويُختار المشرف       · `remove` ← سحب إشرافٍ قائم، والتأكيد وحده.
+ *   `seat`    ← اللجنة معلومة ويُختار المشرف       ؛ وسحبُ الإشراف «بلا مشرف» في نافذة المقعد نفسها.
  * وسحبُ آخر لجنةٍ لم يعد يُخرج أحدًا من إدارته — لذلك سقط تحذيرُ «آخر لجنة».
- *
- * وسقط معه `join` (المشرفُ معلوم ويُختار المقعد) في 20260803: صار للتوزيع بابٌ واحدٌ هو
- * المقعد، فلا فعلَ واحدٌ بمدخلين ولا سؤالٌ «من أين أُسنِد؟».
  */
 export type SupState =
   | { kind: "recruit" }
   | { kind: "expel"; member: Person; count: number }
-  | { kind: "seat"; committee: Target; holder: Person | null }
-  | { kind: "remove"; member: Person; committee: Target };
+  | { kind: "seat"; committee: Target; holder: Person | null };
 
 /**
- * محرّر توزيع الإشراف — النافذة المنغّمة (القاعدة ٩). النغمةُ تقول شدّة الفعل:
- * ضمٌّ أو إسنادٌ لمقعدٍ فارغ = محايد · استبدالُ مشرفٍ قائم = warning · سحبٌ أو إخراج = danger.
- * مُتحكَّم به: يملك المستدعي الاختيار والإرسال، وأنماطه من المكتبة (`.mdl-*`/`.org-modal-*`).
+ * **نوافذُ الإدارات على قالب النافذة** (محمد ٢٠٢٦-١٢-٠٧: «هل النافذة مطابقة للهويّة؟ أنا أشكّ»). كان إطارُها من الهويّة وجسمُها قديمًا:
+ * سطرُ «العضو» باسمه فوق الجسم، والعاقبةُ جملةٌ رماديّةٌ سائبةٌ برمزٍ صغير. فصار كأخواتها (الحرمانُ من الترشّح، وإبطالُ الشهادة):
+ * **من يُفعل به سطرٌ على اللوح تحت العنوان**، ثمّ الحقول، ثمّ **العاقبةُ شريطٌ مضاءٌ فوق الزرّ**، والأساسيُّ أوّلًا ثمّ «تراجع».
+ * والنغمةُ تقول شدّة الفعل: ضمٌّ أو إسنادٌ لمقعدٍ فارغ محايد، واستبدالُ مشرفٍ قائم تحذير، وسحبٌ أو إخراج خطر.
  */
 export function SupervisionModal({
   state,
@@ -40,7 +37,13 @@ export function SupervisionModal({
   busy,
   onClose,
   onSubmit,
+  swap,
+  onReady,
 }: {
+  /** نافذةُ الإخراج جاهزةٌ للعرض (عُرفت وجهةُ الخارج): من فتحها من نافذةٍ أخرى يُغلق تلك الآن، لا قبلُ */
+  onReady?: () => void;
+  /** فُتحت من نافذة الشخص فحلّت محلَّها: الستارُ قائمٌ بلا دخول (`Modal swap`) */
+  swap?: boolean;
   state: SupState | null;
   unit: Unit;
   /** مرشّحو الضمّ: أعضاء النادي ممّن ليسوا في الإدارة بعد. */
@@ -51,28 +54,34 @@ export function SupervisionModal({
   onPick: (v: string) => void;
   busy: boolean;
   onClose: () => void;
-  onSubmit: () => void;
+  /** `toCommittee`: في الإخراج وحده، اللجنةُ التي يرجع إليها إن اختيرت غيرُ سابقته (`useRemovalDestination`) */
+  onSubmit: (toCommittee?: number | null) => void;
 }) {
-  const isDanger = state?.kind === "remove" || state?.kind === "expel";
-  // شدّةُ الفعل من حال المقعد: فارغٌ إسناد، ومشغولٌ استبدال.
-  const isReplace = state?.kind === "seat" && state.holder !== null;
+  // «بلا مشرف» خيارٌ في نافذة المقعد المشغول: سحبٌ للإشراف (لوحةُ التوزيع، ٢٠٢٦-١٢-٢١)
+  const toNone = state?.kind === "seat" && state.holder !== null && pick === NONE;
+  const isDanger = state?.kind === "expel" || toNone;
+  const isReplace = state?.kind === "seat" && state.holder !== null && !toNone;
   const tone = isDanger ? "danger" : isReplace ? "warning" : undefined;
 
-  const title = !state
-    ? ""
-    : state.kind === "recruit"
-      ? `تعيين ${unit.memberRoleAr}`
-      : state.kind === "expel"
-        ? `إخراج ${state.member.name} من الإدارة`
-        : state.kind === "remove"
-          ? `سحب الإشراف على ${state.committee.name}`
-          : isReplace
-            ? `استبدال المشرف على ${state.committee.name}`
-            : `إسناد مشرف على ${state.committee.name}`;
+  // أين يرجع من يُخرَج (محمد ٢٠٢٦-١٢-٠٧) — يُسأل عند فتح نافذة الإخراج وحدها
+  const exiting = state?.kind === "expel" ? state.member : null;
+  const dest = useRemovalDestination(exiting ? { userId: exiting.userId, roleName: unit.memberRoleName, committeeId: unit.id } : null);
 
-  // الموضع الحاليّ تلميحًا — لمرشّحي الضمّ وحدهم: ضمُّهم نقلٌ من لجانهم، فيُقال من أين.
-  // أمّا أعضاء الإدارة (بِركة التوزيع) فلا `held` لهم أصلًا — موضعهم هذه الإدارة، وقولُه
-  // على كلّ اسمٍ حشوٌ لا خبر. (والتوزيع ليس نقل منصبٍ بحال.)
+  // الضمير بجنس صاحب الفعل: أكثرُ أهل الإدارات نساء، وكانت الجملُ مذكّرةً للجميع
+  const person: Person | null = !state ? null : state.kind === "seat" ? state.holder : state.kind === "recruit" ? null : state.member;
+  const she = person?.gender === "female";
+
+  const title = !state ? ""
+    : state.kind === "recruit" ? `تعيين ${unit.memberRoleAr}`
+      : state.kind === "expel" ? `إخراج من ${unit.name}`
+        : toNone ? `سحب الإشراف على ${state.committee.name}`
+          : state.holder ? `نقل ${state.committee.name}` : `إسناد ${state.committee.name}`;
+  // سطرُ اللوح: من يُفعل به، أو الوحدةُ حين لا أحد بعد
+  const line = !state ? undefined
+    : state.kind === "expel" ? state.member.name
+      : state.kind === "seat" && state.holder ? `${state.holder.gender === "female" ? "المشرفة الحاليّة" : "المشرف الحاليّ"} ${state.holder.name}`
+        : unit.name;
+
   const optionsOf = (list: MemberOption[]): SelectOption[] =>
     list.map((m) => ({
       value: m.id,
@@ -85,109 +94,74 @@ export function SupervisionModal({
   const picked = state?.kind === "recruit" ? candidates.find((m) => m.id === pick) ?? null : null;
   const vacates = picked?.heldRole != null && picked.heldRole !== "committee_member" ? picked.held ?? null : null;
 
-  // الشخص المعروض في رأس المتن: الشاغل الحاليّ (استبدال/سحب) أو صاحبُ الكرت
-  const person: Person | null =
-    !state ? null : state.kind === "seat" ? state.holder : state.kind === "recruit" ? null : state.member;
-  const personLabel = state?.kind === "seat" ? "المشرف الحاليّ" : state?.kind === "expel" ? "العضو" : "المشرف";
-
-  const confirmLabel =
-    state?.kind === "expel" ? "إخراج من الإدارة"
-      : state?.kind === "remove" ? "سحب الإشراف"
-        : state?.kind === "recruit" ? "تعيين"
-          : isReplace ? "استبدال" : "إسناد";
+  const confirmLabel = state?.kind === "expel" ? "إخراج" : toNone ? "سحب الإشراف"
+    : state?.kind === "recruit" ? "تعيين" : isReplace ? "نقل" : "إسناد";
+  const expelReady = state?.kind === "expel" && dest.ready;
+  useEffect(() => { if (expelReady) onReady?.(); }, [expelReady, onReady]);
+  const canSubmit = state?.kind === "expel" ? dest.ready : isDanger ? true : pick !== "";
 
   return (
     <Modal
-      open={state !== null}
+      swap={swap}
+      // نافذةُ الإخراج لا تُفتح قبل أن تُعرف وجهةُ الخارج: كانت تظهر ناقصةً ثمّ يكبر جسمُها بحقل الوجهة بعد لحظة،
+      // فتبدو نافذةً ثمّ أخرى (محمد ٢٠٢٦-١٢-٢١)
+      open={state !== null && (state.kind !== "expel" || dest.ready)}
       onClose={onClose}
       busy={busy}
+      size="sm"
       className={tone ? `mdl-tone-${tone}` : undefined}
       title={title}
-      description={unit.name}
-      size="sm"
+      description={line}
       footer={
-        isDanger ? (
-          <>
-            <Button variant="ghost-danger" size="md" onClick={onClose} disabled={busy}>إلغاء</Button>
-              <Button variant="danger" size="md" loading={busy} onClick={onSubmit}>{confirmLabel}</Button>
-          </>
-        ) : (
-          <>
-            <Button variant={isReplace ? "ghost-warning" : "ghost"} size="md" onClick={onClose} disabled={busy}>إلغاء</Button>
-            <Button variant={isReplace ? "warning" : "primary"} size="md" loading={busy} disabled={!pick} onClick={onSubmit}>
-              {confirmLabel}
-            </Button>
-          </>
-        )
+        <>
+          <Button variant={isDanger ? "danger" : isReplace ? "warning" : "primary"} size="md" loading={busy} disabled={!canSubmit}
+            onClick={() => onSubmit(state?.kind === "expel" ? dest.toCommittee : undefined)}>{confirmLabel}</Button>
+          <Button variant={isDanger ? "ghost-danger" : isReplace ? "ghost-warning" : "ghost"} size="md" onClick={onClose} disabled={busy}>تراجع</Button>
+        </>
       }
     >
-      {state ? (
+      {state?.kind === "recruit" ? (
+        candidates.length ? (
+          <>
+            <Select label="العضو" icon={<UserPlus />} searchable options={optionsOf(candidates)} value={pick} onValueChange={onPick} required />
+            {vacates ? (
+              <Alert tone="warning" title={`يُخلى مقعد «${vacates}»`}>بنقله إلى الإدارة، ويبقى فارغًا حتى يُعيَّن بديل.</Alert>
+            ) : unit.supervises ? (
+              <Alert tone="info" title="التعيين انتماء لا توزيع">{`يصير «${unit.memberRoleAr}» بلا لجنة، ثمّ تُسند إليه ما تشاء من مقاعد الإشراف.`}</Alert>
+            ) : null}
+          </>
+        ) : (
+          <Alert tone="info" title="لا مرشّح">أعضاء النادي كلّهم في هذه الإدارة.</Alert>
+        )
+      ) : null}
+
+      {state?.kind === "seat" ? (
+        unitMembers.length ? (
+          <>
+            {/* الوجهات: أهلُ الإدارة إلّا المشرفَ الحاليّ، و«بلا مشرف» للمشغولة (سحبُ الإشراف) */}
+            <Select label={state.holder ? "إلى" : "المشرف"} icon={<UserPlus />} searchable tone={tone}
+              options={[
+                ...optionsOf(unitMembers.filter((m) => m.id !== state.holder?.userId)),
+                ...(state.holder ? [{ value: NONE, label: "بلا مشرف", hint: "يُسحب الإشراف" }] : []),
+              ]}
+              value={pick} onValueChange={onPick} required />
+            {toNone ? (
+              <Alert tone="danger" title={`${she ? "تبقى عضوة" : "يبقى عضوًا"} في ${unit.name}`}>
+                {`يُسحب ${she ? "إشرافها" : "إشرافه"} على ${state.committee.name} وحده، وتبقى اللجنة بلا مشرف حتى تُسند.`}
+              </Alert>
+            ) : null}
+          </>
+        ) : (
+          <Alert tone="info" title={`لا أحد في ${unit.name} بعد`}>{`عيّن «${unit.memberRoleAr}» أوّلًا، فالتوزيع لا يقع إلّا على أهل إدارتك.`}</Alert>
+        )
+      ) : null}
+
+      {state?.kind === "expel" ? (
         <>
-          {person ? (
-            <div className="org-modal-cur">
-              <span className="org-sublbl">{personLabel}</span>
-              <span className="asgm-holder">
-                <Avatar name={person.name} src={person.avatar ?? undefined} gender={person.gender} size="sm" />
-                <span>{person.name}</span>
-              </span>
-            </div>
-          ) : null}
-
-          {state.kind === "recruit" ? (
-            candidates.length ? (
-              <>
-                <Select
-                  label="العضو"
-                  icon={<UserPlus />}
-                  searchable
-                  options={optionsOf(candidates)}
-                  value={pick}
-                  onValueChange={onPick}
-                  required
-                />
-                {vacates ? <p className="org-modal-warn">{`سيُخلى مقعده «${vacates}» بنقله، ويبقى فارغًا حتى يُعيَّن بديل.`}</p> : null}
-                {unit.supervises ? <p className="org-modal-warn">
-                  {`التعيينُ انتماءٌ لا توزيع: يصير «${unit.memberRoleAr}» بلا لجنة، ثمّ تُسنِد إليه ما تشاء من مقاعد الإشراف.`}
-                </p> : null}
-              </>
-            ) : (
-              <p className="org-modal-warn">لا مرشّح: أعضاء النادي كلّهم في هذه الإدارة.</p>
-            )
-          ) : null}
-
-          {state.kind === "seat" ? (
-            unitMembers.length ? (
-              <Select
-                label={isReplace ? "المشرف الجديد" : "المشرف"}
-                icon={<UserPlus />}
-                searchable
-                tone={tone}
-                options={optionsOf(unitMembers)}
-                value={pick}
-                onValueChange={onPick}
-                required
-              />
-            ) : (
-              <p className="org-modal-warn">
-                لا أحد في {unit.name} بعد، عيّن «{unit.memberRoleAr}» أوّلًا، فالتوزيع لا يقع إلّا على أهل إدارتك.
-              </p>
-            )
-          ) : null}
-
-          {state.kind === "remove" ? (
-            <p className="org-modal-warn">
-              يُسحب إشرافه على {state.committee.name} ويبقى عضوًا في {unit.name}، فالإشراف تكليفٌ يدور،
-              والانتماء لا يُمسّ إلّا بالإخراج.
-            </p>
-          ) : null}
-
-          {state.kind === "expel" ? (
-            <p className="org-modal-warn">
-              <SignOut aria-hidden /> يخرج من {unit.name} ويُطوى منصبه فيها
-              {state.count ? `، ويُسحب معه إشرافه على ${committeesLabel(state.count)}` : ""}.
-              وقد يُسحب ترشّحه الانتخابيّ إن كان قائمًا.
-            </p>
-          ) : null}
+          <DestinationField state={dest} female={she} tone="danger" />
+          <Alert tone="danger" title={`${she ? "تخرج" : "يخرج"} من ${unit.name}`}>
+            {`ويُطوى ${she ? "منصبها" : "منصبه"} فيها${state.count ? `، ويُسحب معه ${she ? "إشرافها" : "إشرافه"} على ${committeesAfterAla(state.count)}` : ""}${destinationClause(dest, she)}. وقد يُسحب ${she ? "ترشّحها" : "ترشّحه"} الانتخابيّ إن كان قائمًا.`}
+          </Alert>
         </>
       ) : null}
     </Modal>

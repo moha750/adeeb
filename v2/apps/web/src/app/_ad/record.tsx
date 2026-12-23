@@ -18,7 +18,8 @@ import { crumbFor, upFor } from "@/app/dashboard/_shell/crumb";
 import { useNav } from "@/app/dashboard/_shell/nav-context";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "@/app/_components/glyphs";
-import { AdButton, AdFigureRow, AdMetaList, PlateCrumb, cutOf, type AdFigure, type AdMeta, type AdStub } from "./primitives";
+import { AdButton, AdFigureRow, AdMetaList, PlateCrumb, cutOf, type AdFace, type AdFigure, type AdMeta, type AdStub } from "./primitives";
+import { Avatar } from "@/app/dashboard/_components/Avatar";
 
 /** فتاتُ السجلّ من مساره (`path` حين يُعرض في غير مساره): بوّابة أدِيب › التفاعل › الفعاليّات — والاسمُ عنوانُ التذكرة */
 function useRecordCrumb(path: string | undefined, title: string) {
@@ -32,7 +33,7 @@ function useRecordCrumb(path: string | undefined, title: string) {
     .map((st) => ({ label: st.label, href: st.kind === "link" ? st.href : undefined }));
 }
 
-export function RecordTicket({ path, title, desc, seed, cover, stub, chips, acts, info, figures, trail, back }: {
+export function RecordTicket({ path, title, desc, seed, cover, face, stub, chips, acts, info, figures, trail, back }: {
   path?: string;
   title: string;
   /** وصفُ السجلّ تحت اسمه (وصفُ الفرصة كما كتبه مشرفُها) */
@@ -40,6 +41,13 @@ export function RecordTicket({ path, title, desc, seed, cover, stub, chips, acts
   /** معرّفُ السجلّ: يُقصّ قماشُ الكعب من موضعه في تذكرة القائمة نفسِه */
   seed: string;
   cover?: string | null;
+  /**
+   * **وجهُ صاحب السجلّ** (محمد ٢٠٢٦-١٢-٠٤، الملفّ الشخصيّ): السجلُّ الذي هو إنسانٌ يُعرف بوجهه في رأس صفحته. ورُفض الوجهُ في أسفل
+   * الكعب مكانَ اليوم («سيّئةٌ جدًّا» على الحاسوب، و«أقبح» على الجوّال)، وقبله الوجهُ بقاعدة كرت الشخص (`data-face`) فغطّى زرَّ العودة،
+   * والوجهُ بجانب الاسم (يصغر في الجوّال). فهو **على حدّ الكعب** (اختيارُ محمد «ب»): على الحاسوب بين اللوح والورقة بإزاء الاسم، وعلى
+   * الجوّال في وسط خطّ القطع أكبر (قاعدتُه في `ad.css` «الوجهُ في تذكرة السجلّ»). كانت صورتُه غلافًا باهتًا للكعب، ومن لا صورةَ له لا يظهر له شيء.
+   */
+  face?: AdFace;
   /** حقيقةُ الكعب كما في تذكرة القائمة («6» ثمّ «مايو 2026»، أو رمزٌ مكانَ الرقم)؛ وبلا حقيقةٍ قماشُ الكعب ومسارُه وحدهما */
   stub?: AdStub;
   chips?: ReactNode;
@@ -68,7 +76,7 @@ export function RecordTicket({ path, title, desc, seed, cover, stub, chips, acts
   const parent = trail?.length ? trail[trail.length - 1] : upFor(`${path ?? here ?? ""}/record`);
   const ret = back === false ? null : back ?? (parent?.href ? { label: `العودة إلى ${parent.label}`, href: parent.href } : null);
   return (
-    <section className="ad-card-wrap ad-rtk" aria-labelledby="ad-room-title">
+    <section className="ad-card-wrap ad-rtk" aria-labelledby="ad-room-title" data-face-at={face ? "edge" : undefined}>
       <article className="ad-card">
         <div className="ad-card-stub" data-cut={cutOf(seed)}>
           {cover && (
@@ -86,7 +94,7 @@ export function RecordTicket({ path, title, desc, seed, cover, stub, chips, acts
               {ret ? <span className="ad-rtk-back"><AdButton variant="inverse-quiet" size="sm" icon={<ArrowRight />} href={ret.href}>{ret.label}</AdButton></span> : null}
               <PlateCrumb crumb={crumb} />
             </div>
-            {stub ? (
+            {stub && !face ? (
               <p className="ad-rtk-day">
                 {stub.icon ? <span className="ad-stub-icon" aria-hidden>{stub.icon}</span> : <b className="ad-num">{stub.big}</b>}
                 <span>{stub.small}</span>
@@ -94,6 +102,9 @@ export function RecordTicket({ path, title, desc, seed, cover, stub, chips, acts
             ) : null}
           </div>
         </div>
+        {face ? (
+          <span className="ad-rtk-face"><Avatar name={face.name} src={face.src ?? undefined} gender={face.gender} size="xl" /></span>
+        ) : null}
         <div className="ad-card-main">
           <div className="ad-card-body ad-rtk-body">
             <div className="ad-rtk-top">

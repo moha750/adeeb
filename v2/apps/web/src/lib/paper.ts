@@ -22,7 +22,7 @@ export const FONT = '"Eras", "Lyon Arabic"';
 export const FEATURES = "'ss06' 1, 'ss07' 1, 'salt' 1";
 
 /** وزنان يكفيان أوراقنا: متنٌ متوسّط وعنوانٌ عريض. (الطلب أخفّ، والفرق لا يُرى.) */
-export const WEIGHTS = { body: 500, bold: 700 } as const;
+export const WEIGHTS = { body: 500, bold: 700, black: 900 } as const;
 
 /**
  * **استثناءٌ واحدٌ من المكدّس: الفاصل «|»** (قرار المالك) — يُردّ إلى الخطّ العربيّ وحده،
@@ -35,6 +35,8 @@ const AR_ONLY = /(\|)/;
 const FONT_FILES: { weight: number; ar: string; lat: string }[] = [
   { weight: 500, ar: "/fonts/lyon-arabic-medium.woff2", lat: "/fonts/eras-medium.ttf" },
   { weight: 700, ar: "/fonts/lyon-arabic-bold.woff2", lat: "/fonts/eras-bold.ttf" },
+  // الأثقل لاسم بوست التهنئة وحده (محمد ٢٠٢٦-١٢-٢٠): لا يُجلب إلّا حين تطلبه قطعةٌ بوزنه (`drawWithElongation` يرسم أوزانَ القطع وحدها)
+  { weight: 900, ar: "/fonts/lyon-arabic-black.woff2", lat: "/fonts/eras-bold.ttf" },
 ];
 
 /** مقاس الورقة بالبكسل — مطابقٌ لقالبها. */
@@ -53,6 +55,8 @@ export type Piece = {
   color: string;
   /** `start` = ملتصقٌ بالحافّة اليمنى (اتّجاهنا rtl) · `middle` = متوسَّط. */
   anchor: "start" | "middle";
+  /** **بلا مدّ** (٢٠٢٦-١٢-٢٠): السطرُ بحروفه الأصليّة لا الممدودة، لاسمٍ طويلٍ يجب أن يبقى في سطرٍ واحد (بوستُ التهنئة) */
+  plain?: boolean;
 };
 
 export async function ensureFonts(): Promise<void> {
@@ -89,24 +93,30 @@ async function fetchB64(url: string): Promise<string> {
   return btoa(bin);
 }
 
-let fontsB64: Promise<FontPack | null> | null = null;
-function loadFontsB64(): Promise<FontPack | null> {
-  if (!fontsB64) {
-    fontsB64 = (async () => {
+/**
+ * **كلُّ وزنٍ يُجلب مرّةً حين يُطلب** (٢٠٢٦-١٢-٢٠): كانت الأوزانُ كلُّها تُجلب مع أوّل ورقة؛ فلمّا زِيد الأثقلُ لاسم بوست التهنئة
+ * صار يُجلب وحده لمن يرسمه، ولا تحمله الشهادةُ ولا الإنذار. وإن تعذّر وزنٌ تعذّرت الحزمةُ كلُّها ⇒ ارتدادُ canvas بلا مدّ كما كان.
+ */
+const fontsB64 = new Map<number, Promise<FontPack[number] | null>>();
+function loadWeight(weight: number): Promise<FontPack[number] | null> {
+  let p = fontsB64.get(weight);
+  if (!p) {
+    const f = FONT_FILES.find((x) => x.weight === weight) ?? FONT_FILES[0];
+    p = (async () => {
       try {
-        return await Promise.all(
-          FONT_FILES.map(async (f) => ({
-            weight: f.weight,
-            ar: await fetchB64(f.ar),
-            lat: await fetchB64(f.lat),
-          })),
-        );
+        return { weight, ar: await fetchB64(f.ar), lat: await fetchB64(f.lat) };
       } catch {
-        return null; // تعذّر ⇒ ارتدادٌ إلى رسم canvas بلا مدّ
+        fontsB64.delete(weight); // لا يُحفظ الفشل: المحاولةُ التالية تجرّب من جديد
+        return null;
       }
     })();
+    fontsB64.set(weight, p);
   }
-  return fontsB64;
+  return p;
+}
+async function loadFontsB64(weights: number[]): Promise<FontPack | null> {
+  const pack = await Promise.all([...new Set(weights)].map(loadWeight));
+  return pack.every(Boolean) ? (pack as FontPack) : null;
 }
 
 const escapeXml = (s: string) =>
@@ -349,7 +359,7 @@ async function drawLayer(
   const body = pieces
     .map((p) =>
       `<text x="${p.x}" y="${p.y}" font-size="${p.size}" font-weight="${p.weight}" fill="${p.color}"`
-      + ` text-anchor="${p.anchor}">${markup(p.text)}</text>`,
+      + ` text-anchor="${p.anchor}"${p.plain ? ' style="font-feature-settings:normal"' : ""}>${markup(p.text)}</text>`,
     )
     .join("");
   // الورقةُ وشاهدُها: القطعُ نفسها والمِزاتُ نفسها، ولا يفترقان إلّا في الخطّ
@@ -471,7 +481,7 @@ export async function sealPaper(
   type: "image/png" | "image/jpeg" = "image/png",
   quality = 0.94,
 ): Promise<Blob> {
-  const b64 = await loadFontsB64();
+  const b64 = await loadFontsB64(pieces.map((p) => p.weight));
   const drawn = b64 ? await drawWithElongation(ctx, pieces, page, b64) : false;
   if (!drawn) drawOnCanvas(ctx, pieces);
 

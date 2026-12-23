@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
-  ALL_COLUMNS, BASE_COLUMNS, DEFAULT_SPEC, exportFileName, exportLine, planSheets, selectVolunteers, standOf,
+  ALL_COLUMNS, BASE_COLUMNS, DEFAULT_SPEC, exportFileName, planSheets, selectVolunteers, standOf,
   type ExportSpec, type ExportVolunteer,
 } from "@/lib/volunteersExport";
+import { AR_VOLUNTEER } from "@/lib/arabicCount";
+import { exportLine } from "@/lib/tableExport";
 import { buildVolunteersFile } from "@/lib/volunteersFile";
 
 const C = [
@@ -106,9 +108,10 @@ describe("planSheets", () => {
   it("ورقةٌ لكلّ لجنة: المتطوّعُ في كلّ لجنةٍ رغبها بترتيبها، ثمّ «بلا رغبات»", () => {
     const sheets = planSheets(ROWS, spec({ split: "committee", columns: ["name"] }), C);
     expect(sheets.map((s) => s.name)).toEqual(["لجنة التأليف", "لجنة التصوير", "لجنة الفعاليات", "بلا رغبات"]);
-    expect(sheets[0].columns.map((c) => c.title)).toEqual(["الاسم", "ترتيبها عنده"]);
+    expect(sheets[0].columns.map((c) => c.title)).toEqual(["الاسم", "ترتيب اللجنة عنده"]);
     expect(sheets[0].rows).toEqual([["نورة", 1], ["علي", 2]]);
     expect(sheets[1].rows).toEqual([["علي", 1], ["نورة", 2]]);
+    expect([sheets[0].title, sheets[0].note]).toEqual(["متطوّعو أدِيب: لجنة التأليف", "متطوّعان"]);
     expect(sheets[3].rows.map((r) => r[0])).toEqual(["بلا جنس", "سابقة", "عضوة"]);
   });
   it("مرشّحُ اللجنة يحصر أوراقها فيها", () => {
@@ -123,10 +126,10 @@ describe("planSheets", () => {
 
 describe("exportLine و exportFileName", () => {
   it("العددُ بصيغته العربيّة", () => {
-    expect(exportLine(0, 0)).toBe("لا أحد يطابق اختيارك");
-    expect(exportLine(1, 1)).toBe("سيخرج متطوّعٌ واحد في ورقة واحدة");
-    expect(exportLine(2, 2)).toBe("سيخرج متطوّعان في ورقتين");
-    expect(exportLine(42, 9)).toBe("سيخرج 42 متطوّعًا في 9 أوراق");
+    expect(exportLine(0, 0, AR_VOLUNTEER)).toBe("لا أحد يطابق اختيارك");
+    expect(exportLine(1, 1, AR_VOLUNTEER)).toBe("سيخرج متطوّعٌ واحد في جدول واحد");
+    expect(exportLine(2, 2, AR_VOLUNTEER)).toBe("سيخرج متطوّعان في جدولين");
+    expect(exportLine(42, 9, AR_VOLUNTEER)).toBe("سيخرج 42 متطوّعًا في 9 جداول");
   });
   it("الاسمُ يقول ما فيه وتاريخَه", () => {
     expect(exportFileName(spec(), C, TODAY)).toBe("متطوّعو أدِيب، 2026-11-24.xlsx");
@@ -137,11 +140,11 @@ describe("exportLine و exportFileName", () => {
 
 describe("buildVolunteersFile", () => {
   it("لا ملفَّ لاختيارٍ لا يطابقه أحد، ولا لمدّةٍ مقلوبة", () => {
-    expect(buildVolunteersFile(ROWS, C, spec({ genders: ["male"], committees: ["3"], ranks: [1] }), TODAY).ok).toBe(false);
-    expect(buildVolunteersFile(ROWS, C, spec({ since: "range", from: "2026-11-10", to: "2026-11-01" }), TODAY)).toEqual({ ok: false, message: "بدايةُ المدّة بعد نهايتها." });
+    expect(buildVolunteersFile(ROWS, C, spec({ genders: ["male"], committees: ["3"], ranks: [1] }), TODAY, null).ok).toBe(false);
+    expect(buildVolunteersFile(ROWS, C, spec({ since: "range", from: "2026-11-10", to: "2026-11-01" }), TODAY, null)).toEqual({ ok: false, message: "بدايةُ المدّة بعد نهايتها." });
   });
   it("ملفٌّ بأوراقه واسمه", () => {
-    const f = buildVolunteersFile(ROWS, C, spec({ split: "gender" }), TODAY);
+    const f = buildVolunteersFile(ROWS, C, spec({ split: "gender" }), TODAY, null);
     expect(f.ok && f.count).toBe(5);
     expect(f.ok && f.sheets).toEqual(["إناث", "ذكور", "الجنس غير محدّد"]);
     expect(f.ok && f.bytes.readUInt32LE(0)).toBe(0x04034b50);

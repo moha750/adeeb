@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { getEventDetail } from "../data";
+import { getCurrentAdmin } from "@/lib/auth";
+import { issuerOf } from "@/lib/exportLog";
 import { getEventsManager } from "@/lib/events/authz";
 import { EventsDenied } from "../_guard";
 import { denyUnless } from "@/app/dashboard/_shell/guard";
@@ -25,5 +27,6 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   if (error) return <AdRoomError title="تفاصيل الفعاليّة" navPath="/dashboard/events" viewKey="events-record" cols={1} what="تفاصيل الفعاليّة" message={error} />;
   if (!detail) notFound();
 
-  return <EventRecordRoom detail={detail} />;
+  const me = await getCurrentAdmin();
+  return <EventRecordRoom detail={detail} issuer={me && issuerOf(me)} />;
 }

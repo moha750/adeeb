@@ -89,6 +89,8 @@ export async function removePosition(input: {
   committeeId?: number | null;
   /** إقرارُ المنفّذ: أهذه الإزالةُ بطلب صاحبها؟ (المادة 17، كأختها في `assignPosition`) */
   onRequest?: boolean;
+  /** اللجنةُ التي يرجع إليها عضوُ الإدارة إن لم تكن له لجنةٌ سابقة (محمد ٢٠٢٦-١٢-٠٧، `removalDestination`) */
+  toCommittee?: number | null;
 }): Promise<ActionResult> {
   const admin = await getCurrentAdmin();
   if (!admin || !mayAssign(admin.caps)) return { ok: false, message: "لا تملك صلاحية إدارة الهيكلة." };
@@ -101,12 +103,35 @@ export async function removePosition(input: {
     p_role_name: input.roleName,
     p_committee: input.committeeId ?? null,
     ...(input.onRequest === undefined ? {} : { p_on_request: input.onRequest }),
+    ...(input.toCommittee ? { p_to: input.toCommittee } : {}),
   });
   if (error) return { ok: false, message: `تعذّرت الإزالة: ${error.message}` };
 
   const r = (data ?? {}) as { ok?: boolean; message?: string; code?: string };
   if (r.ok) { revalidateAll(); kickDispatch(); }
   return { ok: !!r.ok, message: r.message ?? (r.ok ? "تمّت الإزالة." : "تعذّرت الإزالة."), code: r.code };
+}
+
+/**
+ * **أين يرجع من يُزال؟** (محمد ٢٠٢٦-١٢-٠٧) — تُسأل قبل التأكيد، فيقرأ المُخرِجُ «سترجع عضوةً في لجنة التصميم» قبل أن يضغط،
+ * أو يختار اللجنةَ لعضو إدارةٍ لا لجنةَ سابقةَ له. القاعدةُ هي الحَكَم (`removal_destination`، الموضعُ نفسُه الذي يُرجِع منه
+ * `revoke_position`)، والخادمُ يمرّر المنفّذَ من الجلسة وحدها.
+ */
+export type RemovalDestination = { backId: number | null; backName: string | null; needsPick: boolean; options: { id: number; name: string }[] };
+
+export async function removalDestination(input: { userId: string; roleName: string; committeeId?: number | null }): Promise<
+  { ok: true; data: RemovalDestination } | { ok: false; message: string }
+> {
+  const admin = await getCurrentAdmin();
+  if (!admin || !mayAssign(admin.caps)) return { ok: false, message: "لا تملك صلاحية إدارة الهيكلة." };
+  const sb = service();
+  if (!sb) return { ok: false, message: "إعداد الخادم ناقص (مفتاح الخدمة)." };
+  const { data, error } = await sb.rpc("removal_destination", {
+    p_actor: admin.id, p_user: input.userId, p_role_name: input.roleName, p_committee: input.committeeId ?? null,
+  });
+  if (error) return { ok: false, message: `تعذّر معرفة وجهته: ${error.message}` };
+  const r = (data ?? {}) as { back_id?: number | null; back_name?: string | null; needs_pick?: boolean; options?: { id: number; name: string }[] };
+  return { ok: true, data: { backId: r.back_id ?? null, backName: r.back_name ?? null, needsPick: !!r.needs_pick, options: r.options ?? [] } };
 }
 
 /* ══ التكليف (20261010) ═════════════════════════════════════════════════════════════════

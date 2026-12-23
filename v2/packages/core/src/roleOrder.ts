@@ -7,6 +7,8 @@ export const ROLE_ORDER: readonly string[] = [
   "executive_council_president",
   "hr_committee_leader",
   "qa_committee_leader",
+  // قائدُ الإدارة التنفيذيّة، مقعدٌ اختياريّ على صفة قائدَي الإدارتين (محمد ٢٠٢٦-١٢-٢١)
+  "exec_committee_leader",
   "department_head",
   "hr_admin_member",
   "qa_admin_member",

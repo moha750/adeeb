@@ -44,6 +44,8 @@ export const SECTIONS = {
   elections: { label: "الانتخابات", icon: "vote", unit: "إدارة الموارد البشرية" },
   // الرؤية (٢٠٢٦-١١-٢٤): تكتبها إدارةُ الضمان والجودة وتطلقها، فتوقّع بريدَ التكليف في فريقها
   vision: { label: "الرؤية", icon: "vision", unit: "إدارة الضمان والجودة" },
+  // العضويّة (٢٠٢٦-١٢-١٣): إهداؤها لمتطوّعٍ يملكه أهلُ «طلبات العضويّة»، وتهنئتُها من إدارة الموارد البشريّة (قرار محمد)
+  membership: { label: "العضويّة", icon: "users", unit: "إدارة الموارد البشرية" },
 } as const satisfies Record<string, { label: string; icon: IconKey; unit: string | null }>;
 
 export type Section = keyof typeof SECTIONS;
@@ -72,7 +74,12 @@ export interface Audience<F> {
    * **ما يزيده البريدُ على نصّ الجرس** (٢٠٢٦-١٠-١٧): جملةٌ تفتح الرسالة، والبياناتُ سطورًا (المنصب،
    * والمدّة)، ومزاجُ ديبو فيها (`lib/email/layout.ts`). وبلاه يصل نصُّ الجرس كما هو بعد التحيّة.
    */
-  mail?(f: F, g: Gender): { lead?: string; facts?: Fact[]; mood?: MailMood };
+  mail?(f: F, g: Gender): { lead?: string; facts?: Fact[]; mood?: MailMood; /** نصُّ زرّ الرسالة، والأصلُ «افتحه في أدِيب» */ cta?: string };
+  /**
+   * **ويصله بريدُها في هذه الواقعة؟** (٢٠٢٦-١٢-١٣) الأصلُ نعم ما دام `email`. فإن قال لا سكت بريدُ هذه الواقعة وحدها: لخبرٍ
+   * يقوله إشعارٌ آخر بجرسه وبريده معًا (إسنادُ مقعد «عضو اللجنة» بإهداء العضويّة، وخبرُه «مبروك قبولك»).
+   */
+  emailIf?(f: F): boolean;
   /**
    * **ويصل الجرسَ؟** (٢٠٢٦-١١-١٧) الأصلُ نعم. فإن قال لا لواقعةٍ بعينها لم يُكتب لها صفٌّ في الصندوق
    * ولا وصلت شاشةَ القفل، ووصل **بريدُها وحده**: لخبرٍ قاله إشعارٌ آخر في الجرس، وبريدُه سجلٌّ رسميّ
@@ -314,14 +321,45 @@ export const CATALOG = {
   }),
 
   /**
+   * **مبروك قبولك** (محمد ٢٠٢٦-١٢-١٣) — تُطلَق داخل `grant_membership_to_volunteer` حين يُهدي أهلُ «طلبات العضويّة» العضويّةَ
+   * لمتطوّع. وفيها رمزُ صفحة التهنئة (`/welcome/<رمز>`)، فالنقرُ يفتح البوستَ باسمه والبالونات.
+   * - **المستلم**: من أُهديت له. **الدرجة**: مهمّ (الجرسُ وشاشةُ القفل)، **وبريد**. **الوجهة**: صفحةُ التهنئة.
+   * وإسنادُ مقعده في اللجنة (`position.assigned`) يسكت في هذه الواقعة، فلا يصله الخبرُ مرّتين.
+   */
+  "membership.gifted": defineKind<{ userId: string; committee: string; token: string }>({
+    section: "membership",
+    when: "أُهديت العضويّةُ لمتطوّعٍ نشط",
+    sample: { userId: SAMPLE_USER, committee: "لجنة التصوير", token: "demo" },
+    audiences: [
+      {
+        key: "member",
+        level: "important",
+        email: true,
+        to: (f) => [{ user: f.userId }],
+        text: (f, g) => ({
+          title: "مبروك قبولك في نادي أدِيب",
+          // القبولُ في أدِيب لا في لجنة (محمد ٢٠٢٦-١٢-١٩): لجنتُه سطرٌ في «مسيرتي» بعده
+          body: `${fm(g, "صرت", "صرتِ")} عضو أدِيب. ${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.`,
+        }),
+        mail: (f, g) => ({
+          mood: "congratulations",
+          lead: `مبروك! ${fm(g, "يسرّنا إبلاغك", "يسرّنا إبلاغكِ")} بقبولك عضو أدِيب، ولك عندنا تهنئة باسمك ${fm(g, "تفتحها", "تفتحينها")} من الزر تحت.`,
+          cta: "افتح تهنئتك",
+        }),
+        href: (f) => `/welcome/${f.token}`,
+      },
+    ],
+  }),
+
+  /**
    * **أُسند إليك منصب** (٢٠٢٦-١٠-١٧) — تُطلَق داخل `assign_position`، فتصل من كلّ بابٍ يُسنِد:
    * شاشةُ الهيكلة، والانتخابات، وقبولُ المتطوّع عضوًا. ولا تُطلَق لمن كان في المقعد أصلًا.
    * - **المستلم**: صاحبُ المنصب. **الدرجة**: مهمّ، **وبريد**. **الوجهة**: حسابي.
    */
-  "position.assigned": defineKind<Seat & { userId: string; from: Seat | null; down?: boolean; viaElection?: boolean }>({
+  "position.assigned": defineKind<Seat & { userId: string; from: Seat | null; down?: boolean; viaElection?: boolean; viaGift?: boolean; congrats?: string | null }>({
     section: "positions",
     when: "أُسند منصبٌ إلى عضو، أو نُقل من منصبٍ إلى آخر",
-    sample: { userId: SAMPLE_USER, rank: "نائب", unit: "لجنة التأليف", from: { rank: "عضو", unit: "لجنة التأليف" } },
+    sample: { userId: SAMPLE_USER, rank: "نائب", unit: "لجنة التأليف", from: { rank: "عضو", unit: "لجنة التأليف" }, congrats: "demo-deputy-a" },
     audiences: [
       {
         key: "holder",
@@ -329,24 +367,33 @@ export const CATALOG = {
         email: true,
         // الإسنادُ من الانتخاب (فوزٌ أو تعيينٌ على مقعدٍ متعثّر): خبرُه في الجرس «فزتَ …، وأُسند إليك
         // المنصب» (`election.winner_declared`)، فلا يتكرّر هنا. ويبقى بريدُه سجلًّا رسميًّا (قرار محمد ٢٠٢٦-١١-١٧).
-        bell: (f) => !f.viaElection,
+        bell: (f) => !f.viaElection && !f.viaGift,
+        // والإسنادُ بإهداء العضويّة خبرُه «مبروك قبولك» (`membership.gifted`) بجرسه وبريده، فلا يتكرّر هنا شيء (محمد ٢٠٢٦-١٢-١٣)
+        emailIf: (f) => !f.viaGift,
         to: (f) => [{ user: f.userId }],
         text: (f, g) => ({
           title: `أُسند ${fm(g, "إليك", "إليكِ")} منصب «${seat(f, g)}»`,
-          body: f.from ? `${fm(g, "ونُقلتَ", "ونُقلتِ")} إليه من «${seat(f.from, g)}».` : undefined,
+          body: [
+            f.from ? `${fm(g, "ونُقلتَ", "ونُقلتِ")} إليه من «${seat(f.from, g)}».` : "",
+            f.congrats ? `${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : "",
+          ].filter(Boolean).join(" ") || undefined,
         }),
-        // والمقعدُ الأدنى ممّا نُقل منه (`down`، ٢٠٢٦-١٠-٢٣) يُبلَّغ بصيغةٍ محايدة لا تهنئة (قرار محمد)
+        // **كلُّ منصبٍ تهنئة، ولو كان أدنى ممّا نُقل منه** (محمد ٢٠٢٦-١٢-١٩، ينقض قرار ٢٠٢٦-١٠-٢٣ بالصيغة المحايدة للنزول): من تقلّد
+        // منصبًا يُهنّأ. والنزولُ القسريّ في النظام (الاستبعادُ بالتقييم، والعزل) يعيد صاحبَه «عضوًا» بـ`position.removed` لا من هنا؛
+        // ومن أُسند إليه مقعدُ «عضو» نزولًا بيد صاحب الصلاحية يبقى إبلاغُه محايدًا، فـ«عضو» مكانٌ في النادي لا منصبٌ يُهنّأ به
         mail: (f, g) => ({
-          mood: f.down ? "announcement" : "congratulations",
-          lead: f.down
+          mood: f.down && f.rank === "عضو" ? "announcement" : "congratulations",
+          lead: f.down && f.rank === "عضو"
             ? `${fm(g, "نُبلغك", "نُبلغكِ")} بتغيّرٍ في ${fm(g, "منصبك", "منصبكِ")} في نادي أدِيب، وهذه تفاصيله:`
             : `${fm(g, "يسرّنا إبلاغك", "يسرّنا إبلاغكِ")} بإسناد منصبٍ ${fm(g, "إليك", "إليكِ")} في نادي أدِيب، وهذه تفاصيله:`,
           facts: [
             { label: "المنصب", value: seat(f, g) },
             ...(f.from ? [{ label: fm(g, "منصبك السابق", "منصبكِ السابق"), value: seat(f.from, g) }] : []),
           ],
+          ...(f.congrats ? { cta: "افتح تهنئتك" } : {}),
         }),
-        href: () => ACCOUNT,
+        // تهنئةُ المنصب (٢٠٢٦-١٢-٢٠): رمزُ بوستها من `_position_congrats`، فالنقرُ يفتحه. وبلا رمزٍ (مقعد «عضو») حسابي
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
     ],
   }),
@@ -420,10 +467,10 @@ export const CATALOG = {
    * التابع. ومعه منصبُ المكلَّف الأصيل إن جُمِّد.
    * - **المستلم**: المكلَّف. **الدرجة**: مهمّ، **وبريد**. **الوجهة**: حسابي.
    */
-  "acting.assigned": defineKind<Seat & { userId: string; until: string | null; owner: string | null; frozen: Seat | null }>({
+  "acting.assigned": defineKind<Seat & { userId: string; until: string | null; owner: string | null; frozen: Seat | null; congrats?: string | null }>({
     section: "positions",
     when: "كُلِّف عضوٌ بمنصبٍ مؤقّتًا",
-    sample: { userId: SAMPLE_USER, rank: "قائد", unit: "لجنة التصوير", until: "2026-11-30", owner: null, frozen: { rank: "عضو", unit: "لجنة التصوير" } },
+    sample: { userId: SAMPLE_USER, rank: "قائد", unit: "لجنة التصوير", until: "2026-11-30", owner: null, frozen: { rank: "عضو", unit: "لجنة التصوير" }, congrats: "demo-acting" },
     audiences: [
       {
         key: "holder",
@@ -437,7 +484,8 @@ export const CATALOG = {
           const frozen = f.frozen
             ? ` ${fm(g, "وجُمِّد منصبك", "وجُمِّد منصبكِ")} «${seat(f.frozen, g)}» حتّى ينتهي التكليف.`
             : "";
-          return { title: `${fm(g, "كُلِّفتَ", "كُلِّفتِ")} بمنصب «${seat(f, g)}»`, body: (term + frozen).trim() || undefined };
+          const open = f.congrats ? ` ${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : "";
+          return { title: `${fm(g, "كُلِّفتَ", "كُلِّفتِ")} بمنصب «${seat(f, g)}»`, body: (term + frozen + open).trim() || undefined };
         },
         mail: (f, g) => ({
           mood: "congratulations",
@@ -449,8 +497,9 @@ export const CATALOG = {
               : f.owner ? [{ label: "ينتهي التكليف", value: `بعودة ${f.owner} إلى المقعد` }] : []),
             ...(f.frozen ? [{ label: fm(g, "منصبك الأصيل", "منصبكِ الأصيل"), value: `${seat(f.frozen, g)}، مجمَّدٌ حتّى ينتهي التكليف` }] : []),
           ],
+          ...(f.congrats ? { cta: "افتح تهنئتك" } : {}),
         }),
-        href: () => ACCOUNT,
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
     ],
   }),
@@ -953,10 +1002,10 @@ export const CATALOG = {
   }),
 
   /** **أُعلن الفائز** — تعلنه المنصّة لحظة الإغلاق (المادة ٢٨). للفائز تهنئةً، ولغيره خبرًا. */
-  "election.winner_declared": defineKind<Ballot & Person & { how: string }>({
+  "election.winner_declared": defineKind<Ballot & Person & { how: string; congrats?: string | null }>({
     section: "elections",
     when: "أعلنت المنصّة فائز مقعد، وأُسند إليه",
-    sample: { ...BALLOT, ...PERSON, how: "top" },
+    sample: { ...BALLOT, ...PERSON, how: "top", congrats: "demo-win" },
     audiences: [
       {
         key: "winner",
@@ -965,9 +1014,10 @@ export const CATALOG = {
         // إشعارٌ جامع (قرار محمد ٢٠٢٦-١١-١٧): الفوزُ والإسنادُ في سطرٍ واحد، و«أُسند إليك منصب» لا يصل الجرس.
         text: (f, g) => ({
           title: `${fm(g, "فزتَ", "فزتِ")} بمقعد ${ballotSeat(f)}، وأُسند ${fm(g, "إليك", "إليكِ")} المنصب`,
-          body: tieNote(f.how).trim() || undefined,
+          body: [tieNote(f.how).trim(), f.congrats ? `${fm(g, "افتح", "افتحي")} تهنئتك من الموارد البشرية.` : ""].filter(Boolean).join(" ") || undefined,
         }),
-        href: () => ACCOUNT,
+        // تهنئةُ الفوز (٢٠٢٦-١٢-٢٠): رمزُ بوستها يحمله سجلُّ الانتخاب، فالنقرُ يفتحه
+        href: (f) => (f.congrats ? `/welcome/${f.congrats}` : ACCOUNT),
       },
       {
         key: "announce",

@@ -4,7 +4,7 @@
  * **نتائجُ الاستبيان** (٢٠٢٦-١١-٠٨). الأداةُ بديلُ Google Forms لكلّ أدِيب (محمد)، فصفحتُها مبنيّةٌ من سبب فتحها لا من تبويبات الصفحة
  * القديمة (`surveys/ResultsView.tsx`، باقيةٌ حتى يقرّر المالكُ حذفها). بعد جولتين من الاتّجاهات استقرّ هذا:
  * - **الرأسُ تذكرةُ الاستبيان** (`survey-ticket.tsx`، مصدرٌ واحدٌ مع كرت غرفته): المشاركاتُ والزياراتُ ومعدّلُ التحويل التقريبيّ ومتوسّطُ
- *   وقت الإجابة أرقامُها، والأجهزةُ سطرٌ فيها (كانت تبويبَ «التحليلات» كلَّه — أقلُّ ما يسأل عنه صاحبُ الاستبيان). وأفعالُها «تصدير CSV»
+ *   وقت الإجابة أرقامُها، والأجهزةُ سطرٌ فيها (كانت تبويبَ «التحليلات» كلَّه — أقلُّ ما يسأل عنه صاحبُ الاستبيان). وأفعالُها «تصدير Excel»
  *   أساسيًّا (غايةُ الشاشة كما كانت) ثمّ «تحرير» لمن له التعديل.
  * - **بابان: «الخلاصة» و«البيانات»** — قسمةُ أدوات الاستبيانات التي يعرفها مستعملُها.
  * - **الخلاصةُ للرأي وحده.** حقولُ البيانات (النصُّ القصير، والجوال، والبريد، والرابط، والتاريخ، والوقت) لا تُلخَّص: سطرٌ يسمّيها ويفتح
@@ -23,7 +23,9 @@ import {
 } from "@phosphor-icons/react";
 import { CaretLeft, CheckCircle, DownloadSimple, Eye, MagnifyingGlass, PencilSimple, Star } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
-import { downloadBlob } from "@/lib/download";
+import { downloadFile } from "@/lib/download";
+import { DOWNLOAD_EXCEL } from "@/lib/tableExport";
+import { exportSurveyResults } from "@/app/dashboard/surveys/[id]/results/export";
 import { deviceName } from "@/lib/devices";
 import { clubDayKey, fmtDayMonth } from "@/lib/dates";
 import { arCount, arCounted, type ArForms } from "@/lib/arabicCount";
@@ -101,17 +103,6 @@ export function overTime(rows: ResponseRow[], until?: string): AdPoint[] {
     out.push({ label: fmtDayMonth(`${k}T12:00:00Z`), value: counts.get(k) ?? 0 });
   }
   return weekly(out);
-}
-
-/** CSV بترويسة BOM (يفتح عربيًّا سليمًا في Excel) — من البيانات المجلوبة سلفًا، كما كان حرفًا */
-export function exportCsv(agg: SurveyAggregates, responses: ResponseRow[]) {
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  const header = ["التاريخ", "المشارك", "المدّة", "الجهاز", ...agg.questions.map((q) => q.text)];
-  const lines = responses.map((r) => [
-    r.date, r.name ?? "مجهول", fmtDur(r.seconds), r.device ?? "", ...agg.questions.map((q) => r.answers[q.qid] ?? ""),
-  ].map(esc).join(","));
-  const csv = "﻿" + [header.map(esc).join(","), ...lines].join("\r\n");
-  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${agg.title}_${new Date().toISOString().slice(0, 10)}.csv`, "نتائج-استبيان.csv");
 }
 
 /** المختار: خيارٌ في سؤال، أو السؤالُ كلُّه (`label` فارغ: مَن أجاب عنه) */
@@ -284,8 +275,8 @@ function Summary({ agg, responses, openResponse, onPick, onData, onComments }: {
 
 /* ═══ البيانات ═══ */
 const SEP = "\u0001";
-function Data({ agg, rows, pick, setPick, open, onExport, q, setQ }: {
-  agg: SurveyAggregates; rows: ResponseRow[]; pick: Pick; setPick: (p: Pick) => void; open: (r: ResponseRow) => void; onExport: () => void;
+function Data({ agg, rows, pick, setPick, open, onExport, exporting, q, setQ }: {
+  agg: SurveyAggregates; rows: ResponseRow[]; pick: Pick; setPick: (p: Pick) => void; open: (r: ResponseRow) => void; onExport: (only?: number[]) => void; exporting: boolean;
   /** البحثُ في الغرفة لا هنا: الانتقالُ إلى الخلاصة والعودةُ لا يُضيّعه والتصفيةُ باقية */
   q: string; setQ: (v: string) => void;
 }) {
@@ -313,7 +304,9 @@ function Data({ agg, rows, pick, setPick, open, onExport, q, setQ }: {
   ];
   return (
     <AdPanel icon={<Table />} title="البيانات" sub={shown.length !== rows.length ? `${fmtNum(shown.length)} من ${resp(rows.length)}` : resp(rows.length)}
-      act={<AdButton variant="soft" size="sm" icon={<DownloadSimple />} onClick={onExport}>تصدير CSV</AdButton>} flush>
+      act={<AdButton variant="soft" size="sm" icon={<DownloadSimple />} busy={exporting} disabled={shown.length === 0}
+        // الزرُّ هنا يخرج ما في هذا الجدول، وزرُّ التذكرة يخرج الكلّ (محمد ٢٠٢٦-١٢-٢٣)
+        onClick={() => onExport(shown.length < rows.length ? shown.map((r) => r.id) : undefined)}>{shown.length < rows.length ? "تنزيل هذه النتائج" : DOWNLOAD_EXCEL}</AdButton>} flush>
       <div className="ad-panel-tools">
         <AdTools search={{ value: q, onChange: (v) => { setQ(v); setPage(1); }, placeholder: "ابحث بأيّ جواب: اسم، جوال، تخصّص…" }} filters={filters} count={resp(shown.length)} />
       </div>
@@ -380,10 +373,16 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
   const topDev = [...devices].sort((a, b) => b.value - a.value)[0];
   const known = !!devTotal && !!topDev && topDev.label !== "غير معروف";
 
-  const onExport = () => {
-    if (!responses.length) { toast.info("لا مشاركات لتصديرها."); return; }
-    exportCsv(agg, responses);
-    toast.success("جُهّز ملفّ CSV.");
+  const [exporting, setExporting] = useState(false);
+  const onExport = async (only?: number[]) => {
+    if (!responses.length) { toast.info("لا مشاركات لتنزيلها."); return; }
+    setExporting(true);
+    // انقطاعُ الشبكة يرمي ولا يعيد نتيجة، فلا يبقى الزرُّ يدور
+    const r = await exportSurveyResults(agg.id, only).catch(() => ({ ok: false as const, message: "تعذّر تجهيز الملفّ. حاول مرّةً أخرى." }));
+    setExporting(false);
+    if (!r.ok) { toast.error(r.message); return; }
+    downloadFile(r.file, "نتائج استبيان.xlsx");
+    toast.success(r.message);
   };
   /** النقرُ على خيار يفتح البيانات مصفّاةً بمن اختاره */
   const onPick = (p: NonNullable<Pick>) => { setPick(p); setView("data"); };
@@ -416,7 +415,7 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
         chips={survey ? surveyChips(survey) : <AdBadge>{status.label}</AdBadge>}
         acts={
           <>
-            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} onClick={onExport}>تصدير CSV</AdButton>
+            <AdButton variant="fill" size="sm" icon={<DownloadSimple />} busy={exporting} onClick={() => onExport()}>{DOWNLOAD_EXCEL}</AdButton>
             {canEdit ? <AdButton variant="soft" size="sm" icon={<PencilSimple />} href={`/dashboard/surveys/${agg.id}/edit`}>تحرير</AdButton> : null}
           </>
         }
@@ -435,7 +434,7 @@ export function SurveyResultsRoom({ agg, responses, canEdit, survey, serverNow }
               <Summary agg={agg} responses={responses} openResponse={setDetail} onPick={onPick} onData={() => { setPick(null); setView("data"); }} onComments={setComments} />
             </>
           ) : (
-            <Data agg={agg} rows={responses} pick={pick} setPick={setPick} open={setDetail} onExport={onExport} q={search} setQ={setSearch} />
+            <Data agg={agg} rows={responses} pick={pick} setPick={setPick} open={setDetail} onExport={onExport} exporting={exporting} q={search} setQ={setSearch} />
           )}
         </>
       )}

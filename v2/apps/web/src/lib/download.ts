@@ -29,6 +29,19 @@ export function downloadBlob(blob: Blob, filename: string, fallback = "ملف"):
   window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
 }
 
+/** ما يعيده إجراءُ خادمٍ يصنع ملفًّا (Excel): الملفُّ مرمَّزًا (`base64`) باسمه ونوعه، أو رسالةٌ عربيّةٌ تقال كما هي */
+export type FileResult =
+  | { ok: false; message: string }
+  | { ok: true; message: string; file: { name: string; type: string; data: string } };
+
+/** ينزّل ملفًّا وصل من الخادم مرمَّزًا */
+export function downloadFile(file: { name: string; type: string; data: string }, fallback?: string): void {
+  const bin = atob(file.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+  downloadBlob(new Blob([bytes], { type: file.type }), file.name, fallback);
+}
+
 /* ── الحفظ في الاستوديو ───────────────────────────────────────────────────
    لا تملك الويب بابًا يكتب في ألبوم الصور مباشرةً — لا في iOS ولا في أندرويد؛ فما ينزّله
    المتصفّح يقع في «الملفّات». الطريق الوحيد هو **ورقة المشاركة** (`navigator.share`)

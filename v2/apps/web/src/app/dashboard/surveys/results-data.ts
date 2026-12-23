@@ -4,6 +4,7 @@ import "server-only";
 import { createAdeebServiceClient } from "@adeeb/core";
 import type { Choice, QuestionOptions, QuestionType } from "./vocab";
 import { fmtDateTime } from "./data";
+import { allRows, answersOf } from "@/lib/surveys/answers";
 import { presignSurveyRead } from "@/lib/surveys/files";
 
 function service() {
@@ -30,6 +31,8 @@ export type ResponseRow = {
 type QuestionMeta = { id: number; type: QuestionType; choices: Map<string, Choice>; items: Map<string, Choice> };
 
 /** ينسّق قيمة إجابة واحدة نصًّا — هُويّات الخيارات تُترجم إلى تسمياتها. */
+type AnswerRow = Parameters<typeof formatAnswer>[1] & { response_id: number; question_id: number };
+
 function formatAnswer(
   q: QuestionMeta,
   a: { answer_text: string | null; answer_number: number | null; answer_date: string | null; answer_time: string | null; answer_datetime: string | null; answer_boolean: boolean | null; answer_json: unknown },
@@ -64,7 +67,8 @@ export async function getSurveyResponses(surveyId: number): Promise<{ rows: Resp
 
   const [qRes, rRes] = await Promise.all([
     sb.from("survey_questions").select("id, question_type, options").eq("survey_id", surveyId).neq("question_type", "section"),
-    sb.from("survey_responses").select("id, user_id, completed_at, time_spent_seconds, device_type").eq("survey_id", surveyId).eq("status", "completed").order("completed_at", { ascending: false }),
+    allRows<{ id: number; user_id: string | null; completed_at: string | null; time_spent_seconds: number | null; device_type: string | null }>((from, to) =>
+      sb.from("survey_responses").select("id, user_id, completed_at, time_spent_seconds, device_type").eq("survey_id", surveyId).eq("status", "completed").order("completed_at", { ascending: false }).order("id").range(from, to)),
   ]);
   const firstErr = qRes.error || rRes.error;
   if (firstErr) return { rows: [], error: firstErr.message };
@@ -83,9 +87,7 @@ export async function getSurveyResponses(surveyId: number): Promise<{ rows: Resp
   const userIds = [...new Set(responses.map((r) => r.user_id).filter((u): u is string => !!u))];
 
   const [aRes, pRes] = await Promise.all([
-    responseIds.length
-      ? sb.from("survey_answers").select("response_id, question_id, answer_text, answer_number, answer_date, answer_time, answer_datetime, answer_boolean, answer_json").in("response_id", responseIds)
-      : Promise.resolve({ data: [], error: null }),
+    answersOf<AnswerRow>(sb, responseIds, "response_id, question_id, answer_text, answer_number, answer_date, answer_time, answer_datetime, answer_boolean, answer_json"),
     userIds.length
       ? sb.from("profiles").select("id, full_name").in("id", userIds)
       : Promise.resolve({ data: [], error: null }),
