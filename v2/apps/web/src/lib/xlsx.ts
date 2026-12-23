@@ -106,6 +106,8 @@ function shown(v: XCell): number {
 
 /** الشعارُ على اللوح بالبكسل، والصورةُ نفسُها بضعفه */
 const LOGO = { w: 75, h: 44, top: 9, start: 14 };
+/** حدُّ ما يوسّع به الرأسُ عمودَه بالحروف: سؤالٌ طويلٌ يلتفّ سطرين ولا يمدّ العمود */
+const HEAD_MAX = 30;
 /** وحدةُ الرسم في الملفّ: 9525 لكلّ بكسل */
 const EMU = 9525;
 
@@ -117,9 +119,13 @@ function sheetXml(s: XSheet, first: boolean, issued: string): string {
   // العرضُ بقدر أطول ما في العمود، بين حدّين: لا عمودٌ يُبتر فيه الرأس، ولا عمودٌ يمتدّ بجملةٍ طويلة (سببُ الانتهاء) خارجَ الشاشة.
   // والأوّلُ لا يضيق عن الشعار فوقه
   const widths = s.columns.map((c, i) => {
-    const longest = Math.max([...c.title].length + 4, ...s.rows.map((r) => shown(r[i] ?? null)));
+    const longest = Math.max(Math.min([...c.title].length + 4, HEAD_MAX), ...s.rows.map((r) => shown(r[i] ?? null)));
     return Math.min(60, Math.max(i === 0 ? 24 : 12, Math.ceil(longest * 1.15) + 2));
   });
+  // **الطويلُ يلتفّ في خليّته**: سؤالُ الاستبيان رأسًا وجوابُه المكتوب. وارتفاعُ الصفّ يُحسب هنا: Excel لا يقيسه لملفٍّ لم يفتحه بعد
+  const lines = (v: XCell, i: number) => (typeof v === "string" ? v.split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(([...l].length * 1.15) / (widths[i] - 2))), 0) : 1);
+  const tall = (cells: XCell[], min: number) => Math.min(400, Math.max(min, Math.max(1, ...cells.map(lines)) * 15 + 7));
+  const headTall = tall(s.columns.map((c) => `${c.title}   `), 26);
   // العمودُ عددٌ حين يكون كلُّ ما فيه عددًا: رأسُه وقيمُه في الوسط
   const numeric = s.columns.map((_, i) => {
     const vals = s.rows.map((r) => r[i] ?? null).filter((v) => v !== null);
@@ -132,11 +138,12 @@ function sheetXml(s: XSheet, first: boolean, issued: string): string {
     return `<row r="${row}" ht="${ht}" customHeight="1">${cells.join("")}</row>`;
   };
   const note = [s.note, issued ? `صدر في ${fmtDateOnly(issued)}` : ""].filter(Boolean).join("، ");
-  const head = `<row r="${HEAD_ROW}" ht="26" customHeight="1">${s.columns.map((c, i) => inline(`${colName(i)}${HEAD_ROW}`, c.title, numeric[i] ? S.headNum : S.head)).join("")}</row>`;
+  const head = `<row r="${HEAD_ROW}" ht="${headTall}" customHeight="1">${s.columns.map((c, i) => inline(`${colName(i)}${HEAD_ROW}`, c.title, numeric[i] ? S.headNum : S.head)).join("")}</row>`;
   const body = s.rows
     .map((r, ri) => {
       const n = ri + HEAD_ROW + 1;
-      return `<row r="${n}">${s.columns.map((_, i) => cellXml(`${colName(i)}${n}`, r[i] ?? null, i === 0)).join("")}</row>`;
+      const ht = tall(r, 22);
+      return `<row r="${n}"${ht > 22 ? ` ht="${ht}" customHeight="1"` : ""}>${s.columns.map((_, i) => cellXml(`${colName(i)}${n}`, r[i] ?? null, i === 0)).join("")}</row>`;
     })
     .join("");
   return (
@@ -182,19 +189,19 @@ const font = (size: number, color: string, bold = false) => `<font>${bold ? "<b/
 const solid = (color: string) => `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`;
 const under = (style: string, color: string) => `<border><left/><right/><top/><bottom style="${style}"><color rgb="${color}"/></bottom><diagonal/></border>`;
 /** `order`: 2 من اليمين، 1 من اليسار (الجوّال والبريد) — والمحاذاةُ يمينٌ في الحالين */
-const xf = (o: { num?: number; font: number; fill?: number; border?: number; align?: "right" | "center"; order?: 1 | 2 }) =>
+const xf = (o: { num?: number; font: number; fill?: number; border?: number; align?: "right" | "center"; order?: 1 | 2; wrap?: boolean }) =>
   `<xf numFmtId="${o.num ?? 0}" fontId="${o.font}" fillId="${o.fill ?? 0}" borderId="${o.border ?? 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">` +
-  `<alignment horizontal="${o.align ?? "right"}" vertical="center" readingOrder="${o.order ?? 2}"/></xf>`;
+  `<alignment horizontal="${o.align ?? "right"}" vertical="center" readingOrder="${o.order ?? 2}"${o.wrap ? ' wrapText="1"' : ""}/></xf>`;
 const XFS = [
   `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`,
-  xf({ font: 1, fill: 3, border: 2 }), // head
+  xf({ font: 1, fill: 3, border: 2, wrap: true }), // head
   xf({ font: 0, border: 1, num: 164, order: 1 }), // day
   xf({ font: 0, border: 1, num: 165, order: 1 }), // stamp
-  xf({ font: 0, border: 1 }), // text
+  xf({ font: 0, border: 1, wrap: true }), // text
   xf({ font: 2, border: 1 }), // first
   xf({ font: 0, border: 1, align: "center" }), // num
-  xf({ font: 1, fill: 3, border: 2, align: "center" }), // headNum
-  xf({ font: 0, border: 1, order: 1 }), // ltr
+  xf({ font: 1, fill: 3, border: 2, align: "center", wrap: true }), // headNum
+  xf({ font: 0, border: 1, order: 1, wrap: true }), // ltr
   xf({ font: 3, fill: 2 }), // title
   xf({ font: 4, fill: 2 }), // note
 ];

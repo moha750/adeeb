@@ -22,7 +22,7 @@ import { AdFilePreview } from "@/app/_ad/filePreview";
 import { AdButton } from "@/app/_ad/primitives";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { AdSection } from "@/app/_ad/account";
-import { downloadBlob } from "@/lib/download";
+import { downloadFile } from "@/lib/download";
 import { clubDayKey } from "@/lib/dates";
 import {
   ALL_COLUMNS, BASE_COLUMNS, COLUMNS, DEFAULT_SPEC, badRange, exportLine, planSheets, selectVolunteers,
@@ -112,10 +112,7 @@ function ExportBody({ at, rows, committees, onClose, run }: {
     const r = await run(full);
     setBusy(false);
     if (!r.ok) { toast.error(r.message); return; }
-    const bin = atob(r.file.data);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    downloadBlob(new Blob([bytes], { type: r.file.type }), r.file.name, "متطوّعو أدِيب.xlsx");
+    downloadFile(r.file, "متطوّعو أدِيب.xlsx");
     toast.success(r.message);
     onClose();
   };

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import type { FileResult } from "@/lib/download";
 import { denyUnless } from "@/app/dashboard/_shell/guard";
 import { getCurrentAdmin } from "@/lib/auth";
 import { clubDayKey } from "@/lib/dates";
@@ -10,10 +11,7 @@ import { ALL_COLUMNS, isColumn, type ExportSpec } from "@/lib/volunteersExport";
 import { buildVolunteersFile } from "@/lib/volunteersFile";
 import { activeCommittees, listVolunteers } from "../data";
 
-/** ما يعود إلى النافذة: الملفُّ مرمَّزًا (`base64`) باسمه ونوعه، أو رسالةٌ عربيّةٌ تقولها كما هي */
-export type ExportResult =
-  | { ok: false; message: string }
-  | { ok: true; message: string; file: { name: string; type: string; data: string } };
+export type ExportResult = FileResult;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_RE = /^(\d{4}-\d{2}-\d{2})?$/;
