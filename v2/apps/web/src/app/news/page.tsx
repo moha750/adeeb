@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { Footer } from "@adeeb/design-system";
-import { CLUB_TZ, fmtDate } from "@adeeb/core/dates";
+import { fmtDate, fmtHijri, fmtWeekday } from "@adeeb/core/dates";
 import { getPublicNews } from "./data";
 import { NewsIndex } from "../_ad/rooms/PublicIndexRooms";
 import { SiteHeader } from "../_components/SiteHeader";
@@ -14,12 +14,8 @@ export const metadata = {
 
 /** سطرُ التاريخ في الترويسة: اليومُ بتوقيت النادي، بالميلاديّ والهجريّ (أمّ القرى). */
 function today() {
-  const now = new Date();
-  const day = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", timeZone: CLUB_TZ }).format(now);
-  const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", {
-    day: "numeric", month: "long", year: "numeric", timeZone: CLUB_TZ,
-  }).format(now);
-  return [`${day} ${fmtDate(now.toISOString())}`, hijri];
+  const now = new Date().toISOString();
+  return [`${fmtWeekday(now)} ${fmtDate(now)}`, fmtHijri(now)];
 }
 
 export default async function NewsPage() {

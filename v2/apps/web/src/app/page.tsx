@@ -85,10 +85,8 @@ export default async function Home() {
         {/* (7) آخر الأخبار — حيّ */}
         <section id="news" className="py-20 md:py-28">
           <Container>
-            <Reveal>
-              <LandingHeading eyebrow="أخبار" title="آخر الأخبار" deck="مستجدّاتُ النادي أوّلًا بأوّل من منصّته الإعلاميّة." />
-              <LatestNews />
-            </Reveal>
+            {/* بلا عنوان قسمٍ ولا `Reveal`: الجريدةُ اسمُها في ترويستها، وحركتُها فتحُ طيّتها */}
+            <LatestNews />
           </Container>
         </section>
 

@@ -1,21 +1,21 @@
 {
-  "measured": "2026-12-23",
+  "measured": "2026-12-24",
   "metrics": {
-    "font-size-raw": 480,
-    "font-size-distinct": 69,
-    "padding-raw": 392,
-    "gap-raw": 510,
-    "line-height-raw": 163,
-    "font-weight-off-scale": 135,
+    "font-size-raw": 474,
+    "font-size-distinct": 68,
+    "padding-raw": 389,
+    "gap-raw": 504,
+    "line-height-raw": 161,
+    "font-weight-off-scale": 134,
     "radius-px": 52,
-    "z-index-raw": 90,
-    "hex-css": 197,
-    "rgb-css": 77,
+    "z-index-raw": 87,
+    "hex-css": 184,
+    "rgb-css": 72,
     "empty-classes": 17,
     "inline-style": 67,
     "hex-tsx": 22,
     "arabic-digit-helpers": 3,
-    "tailwind-utilities": 603,
+    "tailwind-utilities": 601,
     "tailwind-text-size": 53
   }
 }

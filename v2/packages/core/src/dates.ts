@@ -41,6 +41,14 @@ export const fmtDate = (iso: string | null | undefined): string => {
   return `${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
 };
 
+/** اسمُ اليوم بتوقيت النادي: «الاثنين». */
+export const fmtWeekday = (iso: string): string =>
+  new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", timeZone: CLUB_TZ }).format(new Date(iso));
+
+/** التاريخُ بالهجريّ (أمّ القرى) وبتوقيت النادي: «12 رجب 1448 هـ». */
+export const fmtHijri = (iso: string): string =>
+  new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: CLUB_TZ }).format(new Date(iso));
+
 /**
  * «١٦ يناير ٢٠٢٦» من عمود **`date`** (بلا وقت) — ولا يمرّ بـ`Date` عمدًا:
  * `new Date("2026-01-16")` يُفسَّر منتصفَ ليلٍ **بتوقيت غرينتش**، ثمّ تُقرأ أجزاؤه بمنطقةٍ

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLUB_TZ, fmtDate, fmtDayMonth, fmtMonthYear, fmtStamp, fromClubInput, toClubInput } from "@/lib/dates";
+import { CLUB_TZ, fmtDate, fmtHijri, fmtWeekday, fmtDayMonth, fmtMonthYear, fmtStamp, fromClubInput, toClubInput } from "@/lib/dates";
 import { fmtDateOnly, fmtSince, fmtTimeRange, fmtWallClock } from "@/lib/dates";
 
 /**
@@ -278,6 +278,15 @@ describe("fmtTimeRange", () => {
     expect(fmtTimeRange(undefined, undefined)).toBe("");
     expect(fmtTimeRange("25:00", "26:00")).toBe("");
     expect(fmtTimeRange("لا شيء", "20:00")).toBe("");
+  });
+});
+
+describe("اسمُ اليوم والتاريخُ الهجريّ", () => {
+  it("بتوقيت النادي لا بتوقيت الخادم: التاسعةُ مساءً بغرينتش يومٌ جديدٌ في الرياض", () => {
+    expect(fmtWeekday("2026-12-21T12:00:00Z")).toBe("الاثنين");
+    expect(fmtWeekday("2026-12-21T21:30:00Z")).toBe("الثلاثاء");
+    expect(fmtHijri("2026-12-21T12:00:00Z")).toContain("12 رجب 1448");
+    expect(fmtHijri("2026-12-21T21:30:00Z")).toContain("13 رجب 1448");
   });
 });
 
