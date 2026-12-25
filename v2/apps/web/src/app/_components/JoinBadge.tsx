@@ -172,7 +172,7 @@ function Badge({ name, write }: { name: string; write?: CardInput }) {
       if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
     };
     // يصل إليها الزائرُ فتتأرجح مرّةً كأنّها عُلّقت الآن
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { push.current(42); io.disconnect(); } }, { threshold: 0.45 });
+    const io = new IntersectionObserver((seen) => { if (seen.at(-1)?.isIntersecting) { push.current(42); io.disconnect(); } }, { threshold: 0.45 });
     io.observe(el);
     return () => { cancelAnimationFrame(frame); io.disconnect(); push.current = () => {}; };
   }, [still]);

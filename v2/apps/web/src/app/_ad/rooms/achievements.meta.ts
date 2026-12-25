@@ -1,7 +1,6 @@
 import type { RoomMeta } from "./meta";
 
 /**
- * غرفةُ الإحصاءات («ملخص المسيرة») — `viewKey` مفتاحُ `usePersistentView` القديم نفسُه. وهي مرتّبةٌ يدويًّا فقائمةٌ وحدها
- * (`listOnly`)، وعمودُها الواحدُ الرقم.
+ * غرفةُ «أدِيب بالأرقام» (كانت «ملخص المسيرة») — قائمةٌ وحدها (`listOnly`)، وترتيبُها من الرقم. عموداها الرقمُ والطابع، وكعبُها صورتُه.
  */
-export const ACHIEVEMENTS_ROOM: RoomMeta = { title: "ملخص المسيرة", navPath: "/dashboard/website/achievements", viewKey: "achievements-view", cols: 1, stub: true, flat: true, listOnly: true, what: "الإحصاءات" };
+export const ACHIEVEMENTS_ROOM: RoomMeta = { title: "أدِيب بالأرقام", navPath: "/dashboard/website/achievements", viewKey: "achievements-view", cols: 2, stub: true, flat: true, listOnly: true, what: "الإحصاءات" };
