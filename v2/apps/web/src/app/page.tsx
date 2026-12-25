@@ -8,6 +8,8 @@ import { SonicIdentity } from "./_components/SonicIdentity";
 import { FaqSection } from "./_components/FaqSection";
 import { ContactForm } from "./_components/ContactForm";
 import { JoinBadge } from "./_components/JoinBadge";
+import { ClubStamps } from "./_components/ClubStamps";
+import { getClubStats } from "./_components/clubStats";
 import { SiteHeader } from "./_components/SiteHeader";
 import "@adeeb/design-system/ad.css";
 import { Hero } from "./_components/Hero";
@@ -22,8 +24,8 @@ import { CalendarDots, TreeStructure } from "@phosphor-icons/react/dist/ssr";
 export const revalidate = 60;
 
 export default async function Home() {
-  // نداءان لا يعتمد أحدهما على الآخر، فيجريان معًا ولا يصطفّان.
-  const [slides, ticker] = await Promise.all([getHeroSlides(), getHeroTicker()]);
+  // نداءاتٌ لا يعتمد بعضُها على بعض، فتجري معًا ولا تصطفّ.
+  const [slides, ticker, stats] = await Promise.all([getHeroSlides(), getHeroTicker(), getClubStats()]);
 
   return (
     <>
@@ -89,6 +91,9 @@ export default async function Home() {
             <LatestNews />
           </Container>
         </section>
+
+        {/* أدِيب بالأرقام: طوابعُ تصعد أرقامُها، وتُدار من تبويبها في اللوحة */}
+        <ClubStamps items={stats} />
 
         {/* (8) الأسئلة الشائعة */}
         <section id="faq" className="py-20 md:py-28">

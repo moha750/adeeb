@@ -46,33 +46,51 @@ export type Database = {
       achievements: {
         Row: {
           count_number: number
+          counted_at: string | null
           created_at: string | null
           created_by: string | null
           icon_class: string | null
           id: string
+          image_at: string
+          image_url: string | null
+          is_visible: boolean
           label: string
           order: number
+          parts: Json | null
           plus_flag: boolean | null
+          source: string
         }
         Insert: {
           count_number?: number
+          counted_at?: string | null
           created_at?: string | null
           created_by?: string | null
           icon_class?: string | null
           id?: string
+          image_at?: string
+          image_url?: string | null
+          is_visible?: boolean
           label: string
           order?: number
+          parts?: Json | null
           plus_flag?: boolean | null
+          source?: string
         }
         Update: {
           count_number?: number
+          counted_at?: string | null
           created_at?: string | null
           created_by?: string | null
           icon_class?: string | null
           id?: string
+          image_at?: string
+          image_url?: string | null
+          is_visible?: boolean
           label?: string
           order?: number
+          parts?: Json | null
           plus_flag?: boolean | null
+          source?: string
         }
         Relationships: [
           {
@@ -6309,6 +6327,13 @@ export type Database = {
       cleanup_pageviews_older_than: {
         Args: { p_days?: number }
         Returns: number
+      }
+      club_numbers: {
+        Args: never
+        Returns: {
+          n: number
+          source: string
+        }[]
       }
       confirm_user_email: { Args: { user_id: string }; Returns: undefined }
       confirm_whatsapp: { Args: { p_reservation_id: string }; Returns: boolean }

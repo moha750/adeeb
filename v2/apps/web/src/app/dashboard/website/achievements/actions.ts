@@ -3,15 +3,15 @@
 import { createAdeebServiceClient } from "@adeeb/core";
 import { revalidatePath } from "next/cache";
 import { getWebsiteManager } from "@/lib/website/authz";
-import { asIconKey } from "@/app/_components/statIconKeys";
+import { UPLOAD_RULES, checkFile } from "@/lib/upload";
+import { MAX_STAMPS, type StampAt } from "@/app/_components/clubNumbers";
+import { LABEL_MAX, PLATFORM_KEYS, VALUE_MAX, isSystem, sumParts, type PlatformParts, type StatSource } from "./vocab";
 
-export type AchievementResult = { ok: boolean; message: string; id?: string };
+export type StatResult = { ok: boolean; message: string };
+export type StatInput = { label: string; value: number; parts: PlatformParts | null; round: boolean; image: string | null; at: StampAt };
 
-/** يحوّل الفارغ إلى null ويقلّم المسافات ومحارف الاتّجاه الخفيّة اللاصقة من اللصق العربيّ. */
-const clean = (v: string | null | undefined): string | null => {
-  const t = v?.replace(/[‎‏‪-‮]/g, "").trim();
-  return t ? t : null;
-};
+/** يقلّم المسافات ومحارف الاتّجاه الخفيّة اللاصقة من اللصق العربيّ */
+const clean = (v: unknown) => (typeof v === "string" ? v.replace(/[\u200e\u200f\u202a-\u202e]/g, "").trim() : "");
 
 function service() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -22,153 +22,153 @@ function service() {
 
 const NO_KEY = "إعداد الخادم ناقص (مفتاح الخدمة).";
 const NO_PERM = "لا تملك صلاحية إدارة الإحصاءات.";
+const GONE = "لا وجود لهذه الإحصائية.";
+const FULL = `الرئيسية تتسع لـ${MAX_STAMPS} إحصائيات. أخفِ واحدة أولًا.`;
 
-/** ينعش لوحة الإحصاءات والصفحة الرئيسية العلنيّة (ملخص المسيرة). */
-function revalidateAchievements() {
+/** ينعش التبويبَ والصفحةَ الرئيسيّة */
+function revalidateStats() {
   revalidatePath("/dashboard/website/achievements");
   revalidatePath("/");
 }
 
-/* ── الإنشاء والتحرير ── */
+const BUCKET = "images";
+const PREFIX = "stats";
+const RULE = UPLOAD_RULES.siteImage;
+const EXT_BY_MIME: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+const AT: readonly StampAt[] = ["top", "mid", "low"];
+const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= VALUE_MAX;
 
-export type AchievementInput = {
-  label: string;
-  count: number;
-  plus: boolean;
-  icon: string | null;   // مفتاح أيقونة صالح أو null (⇒ تلقائيّ)
-};
-
-/** التحقّق المشترك — نفس قيود القاعدة برسائل عربيّة (لا نثق بالعميل). */
-function validate(input: AchievementInput): string | null {
-  if (!clean(input.label)) return "اسم الإحصائيّة مطلوب.";
-  if (!Number.isInteger(input.count) || input.count < 0) return "الرقم يجب أن يكون عددًا صحيحًا غير سالب.";
-  return null;
+/** الاسمُ والصورة: لكلّ إحصائيّة، حتى ما يحسبه النظام */
+function face(input: StatInput) {
+  const label = clean(input.label);
+  if (!label) return { why: "اكتب ما الذي يعدّه الرقم." };
+  if (label.length > LABEL_MAX) return { why: `الاسم ${LABEL_MAX} حرفًا على الأكثر.` };
+  if (!AT.includes(input.at)) return { why: "اختر ما يظهر من الصورة." };
+  const image = clean(input.image) || null;
+  // صورُ موقعنا وحدها: الرابطُ يأتي من المتصفّح ويُعرض في الرئيسيّة
+  if (image && !image.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()}/storage/v1/object/public/${BUCKET}/`)) return { why: "ارفع الصورة من جديد." };
+  return { cols: { label, image_url: image, image_at: input.at } };
 }
 
-/** أعمدة achievements من مُدخَل النموذج (الترتيب لا يُدخَل هنا؛ يُدار بأزرار التحريك). */
-function columns(input: AchievementInput) {
-  return {
-    label: clean(input.label),
-    count_number: input.count,
-    plus_flag: input.plus,
-    // نخزّن مفتاحًا صالحًا فقط؛ أيّ قيمة أخرى (فارغ/إرث FontAwesome) ⇒ null = اشتقاق تلقائيّ في العرض
-    icon_class: asIconKey(input.icon),
-  };
+/** الرقم: تفصيلُ المنصّات يجمعه الخادمُ بنفسه، ولا يأخذ المجموعَ من المتصفّح */
+function figure(input: StatInput, source: StatSource) {
+  let parts: PlatformParts | null = null;
+  if (source === "platforms" && input.parts) {
+    const given = input.parts;
+    if (!PLATFORM_KEYS.every((k) => whole(given[k]))) return { why: "أرقام المنصات غير صحيحة." };
+    parts = Object.fromEntries(PLATFORM_KEYS.map((k) => [k, given[k]])) as PlatformParts;
+  }
+  const value = parts ? sumParts(parts) : input.value;
+  if (!whole(value)) return { why: "الرقم غير صحيح، أو أكبر مما نقدر نعرضه." };
+  if (value === 0) return { why: "اكتب الرقم أولًا." };
+  return { cols: { count_number: value, plus_flag: input.round === true, parts } };
 }
 
-export async function createAchievement(input: AchievementInput): Promise<AchievementResult> {
+type Client = NonNullable<ReturnType<typeof service>>;
+async function hasRoom(sb: Client) {
+  const { count, error } = await sb.from("achievements").select("id", { count: "exact", head: true }).eq("is_visible", true);
+  return { room: (count ?? 0) < MAX_STAMPS, error };
+}
+
+/** الجديدةُ يحدّثها المسؤولُ دائمًا، وتظهر في الرئيسيّة مباشرةً ما اتّسعت لها */
+export async function createStat(input: StatInput): Promise<StatResult> {
   const mgr = await getWebsiteManager("achievements");
   if (!mgr) return { ok: false, message: NO_PERM };
   const sb = service();
   if (!sb) return { ok: false, message: NO_KEY };
 
-  const invalid = validate(input);
-  if (invalid) return { ok: false, message: invalid };
+  const f = face(input);
+  if (!f.cols) return { ok: false, message: f.why };
+  const n = figure(input, "typed");
+  if (!n.cols) return { ok: false, message: n.why };
 
-  // يُلحَق في ذيل الملخّص: order = أكبر ترتيب حاليّ + 1
-  const { data: last } = await sb.from("achievements").select("order").order("order", { ascending: false }).limit(1).maybeSingle();
-  const nextOrder = (last?.order ?? -1) + 1;
+  const { room, error: countErr } = await hasRoom(sb);
+  if (countErr) return { ok: false, message: `تعذّرت إضافة الإحصائية: ${countErr.message}` };
+  const { error } = await sb.from("achievements")
+    .insert({ ...f.cols, ...n.cols, source: "typed", is_visible: room, counted_at: new Date().toISOString(), created_by: mgr.userId });
+  if (error) return { ok: false, message: `تعذّرت إضافة الإحصائية: ${error.message}` };
 
-  const { data: created, error } = await sb
-    .from("achievements")
-    .insert({ ...columns(input), order: nextOrder, created_by: mgr.userId })
-    .select("id")
-    .single();
-  if (error || !created) return { ok: false, message: `تعذّر إنشاء الإحصائيّة: ${error?.message ?? "بلا تفاصيل"}` };
-
-  revalidateAchievements();
-  return { ok: true, message: "أُضيفت الإحصائيّة إلى الملخّص.", id: created.id };
+  revalidateStats();
+  return { ok: true, message: room ? "أُضيفت الإحصائية، وهي الآن في الرئيسية." : "أُضيفت الإحصائية إلى «مخفية»." };
 }
 
-export async function updateAchievement(id: string, input: AchievementInput): Promise<AchievementResult> {
+export async function updateStat(id: string, input: StatInput): Promise<StatResult> {
   const mgr = await getWebsiteManager("achievements");
   if (!mgr) return { ok: false, message: NO_PERM };
   const sb = service();
   if (!sb) return { ok: false, message: NO_KEY };
 
-  const invalid = validate(input);
-  if (invalid) return { ok: false, message: invalid };
+  const { data: was, error: readErr } = await sb.from("achievements").select("source, count_number").eq("id", id).maybeSingle();
+  if (readErr) return { ok: false, message: `تعذّر الحفظ: ${readErr.message}` };
+  if (!was) return { ok: false, message: GONE };
 
-  const { error } = await sb.from("achievements").update(columns(input)).eq("id", id);
-  if (error) return { ok: false, message: error.message };
-
-  revalidateAchievements();
-  return { ok: true, message: "حُفظت التغييرات.", id };
-}
-
-export async function deleteAchievement(id: string): Promise<AchievementResult> {
-  const mgr = await getWebsiteManager("achievements");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const { data: a, error } = await sb.from("achievements").select("id, label").eq("id", id).maybeSingle();
-  if (error) return { ok: false, message: `تعذّر قراءة الإحصائيّة: ${error.message}` };
-  if (!a) return { ok: false, message: "لا وجود لهذه الإحصائيّة." };
-
-  const { error: dErr } = await sb.from("achievements").delete().eq("id", id);
-  if (dErr) return { ok: false, message: `تعذّر الحذف: ${dErr.message}` };
-
-  revalidateAchievements();
-  return { ok: true, message: `حُذفت «${a.label}».` };
-}
-
-/**
- * تحريك إحصائيّة خطوةً في الملخّص — يبادل قيمة `order` مع جارها في الاتّجاه المطلوب.
- * (يؤثّر في الترتيب المصدريّ؛ الـtreemap يعيد التوزيع بالمساحة حسب الرقم لا الترتيب، فالتحريك للاتّساق لا المكان.)
- */
-export async function moveAchievement(id: string, dir: "up" | "down"): Promise<AchievementResult> {
-  const mgr = await getWebsiteManager("achievements");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const { data: rows, error } = await sb.from("achievements").select("id, order").order("order", { ascending: true }).order("created_at", { ascending: false });
-  if (error) return { ok: false, message: error.message };
-  const list = rows ?? [];
-  const i = list.findIndex((r) => r.id === id);
-  if (i === -1) return { ok: false, message: "لا وجود لهذه الإحصائيّة." };
-
-  const j = dir === "up" ? i - 1 : i + 1;
-  if (j < 0 || j >= list.length) return { ok: false, message: "الإحصائيّة في الطرف بالفعل." };
-
-  const a = list[i], b = list[j];
-  const aOrder = a.order === b.order ? (dir === "up" ? b.order + 1 : b.order - 1) : b.order;
-  const [r1, r2] = await Promise.all([
-    sb.from("achievements").update({ order: aOrder }).eq("id", a.id),
-    sb.from("achievements").update({ order: a.order }).eq("id", b.id),
-  ]);
-  if (r1.error || r2.error) return { ok: false, message: (r1.error ?? r2.error)!.message };
-
-  revalidateAchievements();
-  return { ok: true, message: dir === "up" ? "حُرّكت لأعلى." : "حُرّكت لأسفل." };
-}
-
-/**
- * **حفظُ الترتيب كاملًا** (٢٠٢٦-١١-٠٢، غرفةُ الإحصاءات على قالب «قائمة السجلّات»: سحبٌ وإفلاتٌ في القائمة نفسِها بدل «تحريك خطوة»)،
- * على عُرف `reorderFaqs`: يأخذ المعرّفاتِ بترتيبها الجديد فيكتب `order` لكلٍّ منها (1، 2، 3…)، ويرفض إن تغيّرت القائمةُ في الخادم
- * منذ فُتحت — إحصائيّةٌ أُضيفت أو حُذفت — فلا يُكتب ترتيبٌ ناقص. و`moveAchievement` أعلاه باقيةٌ لـ`AchievementsView` القديمة.
- */
-export async function reorderAchievements(ids: string[]): Promise<AchievementResult> {
-  const mgr = await getWebsiteManager("achievements");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const STALE = "تغيّرت القائمةُ منذ فُتحت. حدّث الصفحة ثمّ رتّبها من جديد.";
-  if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string")) return { ok: false, message: STALE };
-
-  const { data: rows, error } = await sb.from("achievements").select("id");
-  if (error) return { ok: false, message: error.message };
-  const now = new Set((rows ?? []).map((r) => r.id as string));
-  if (ids.length !== now.size || new Set(ids).size !== ids.length || !ids.every((id) => now.has(id))) {
-    return { ok: false, message: STALE };
+  const f = face(input);
+  if (!f.cols) return { ok: false, message: f.why };
+  const source = was.source as StatSource;
+  let number: Record<string, unknown> = {};
+  if (!isSystem(source)) {
+    const n = figure(input, source);
+    if (!n.cols) return { ok: false, message: n.why };
+    number = { ...n.cols, ...(n.cols.count_number !== was.count_number ? { counted_at: new Date().toISOString() } : {}) };
   }
 
-  const results = await Promise.all(ids.map((id, i) => sb.from("achievements").update({ order: i + 1 }).eq("id", id)));
-  const failed = results.find((r) => r.error);
-  if (failed?.error) return { ok: false, message: `تعذّر حفظ الترتيب: ${failed.error.message}` };
+  const { error } = await sb.from("achievements").update({ ...f.cols, ...number }).eq("id", id);
+  if (error) return { ok: false, message: `تعذّر الحفظ: ${error.message}` };
 
-  revalidateAchievements();
-  return { ok: true, message: "حُفظ الترتيب." };
+  revalidateStats();
+  return { ok: true, message: "حُفظت التغييرات." };
+}
+
+export async function showStat(id: string, on: boolean): Promise<StatResult> {
+  const mgr = await getWebsiteManager("achievements");
+  if (!mgr) return { ok: false, message: NO_PERM };
+  const sb = service();
+  if (!sb) return { ok: false, message: NO_KEY };
+
+  if (on) {
+    const { room, error } = await hasRoom(sb);
+    if (error) return { ok: false, message: `تعذّر الإظهار: ${error.message}` };
+    if (!room) return { ok: false, message: FULL };
+  }
+  const { data, error } = await sb.from("achievements").update({ is_visible: on === true }).eq("id", id).select("label").maybeSingle();
+  if (error) return { ok: false, message: `تعذّر الحفظ: ${error.message}` };
+  if (!data) return { ok: false, message: GONE };
+
+  revalidateStats();
+  return { ok: true, message: on ? `ظهرت «${data.label}» في الرئيسية.` : `أُخفيت «${data.label}» من الرئيسية.` };
+}
+
+/** يُحذف ما كُتب باليد وحده؛ وما له مصدرٌ معروفٌ يُخفى ولا يُحذف */
+export async function deleteStat(id: string): Promise<StatResult> {
+  const mgr = await getWebsiteManager("achievements");
+  if (!mgr) return { ok: false, message: NO_PERM };
+  const sb = service();
+  if (!sb) return { ok: false, message: NO_KEY };
+
+  const { data, error } = await sb.from("achievements").delete().eq("id", id).eq("source", "typed").select("label").maybeSingle();
+  if (error) return { ok: false, message: `تعذّر الحذف: ${error.message}` };
+  if (!data) return { ok: false, message: GONE };
+
+  revalidateStats();
+  return { ok: true, message: `حُذفت «${data.label}».` };
+}
+
+export async function uploadStatImage(formData: FormData): Promise<{ ok: boolean; message?: string; url?: string }> {
+  const mgr = await getWebsiteManager("achievements");
+  if (!mgr) return { ok: false, message: NO_PERM };
+  const sb = service();
+  if (!sb) return { ok: false, message: NO_KEY };
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "لم تُرفَق صورة." };
+  // الحدُّ والجملةُ من قانون المرفقات (`lib/upload`) — ظهيرُ الخادم يقول ما قاله العميل
+  const why = checkFile(file, RULE);
+  if (why) return { ok: false, message: why };
+  const ext = EXT_BY_MIME[file.type];
+  if (!ext) return { ok: false, message: `الصيغةُ غير مدعومة، المدعوم ${RULE.formats}` };
+
+  const path = `${PREFIX}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (error) return { ok: false, message: `تعذّر رفع الصورة: ${error.message}` };
+  return { ok: true, url: sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl };
 }

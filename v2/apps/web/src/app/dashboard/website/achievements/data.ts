@@ -1,6 +1,7 @@
 // يُستورَد فقط من مكوّنات خادميّة (page.tsx). المفتاح بلا بادئة NEXT_PUBLIC فلا يصل المتصفّح.
 import "server-only";
 import { createAdeebServiceClient } from "@adeeb/core";
+import { STAT_COLUMNS, toStat, type Stat, type StatRecord, type SystemNumber } from "./vocab";
 
 function service() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -12,60 +13,16 @@ function service() {
 
 const KEY_HINT = "أضِف SUPABASE_SERVICE_ROLE_KEY إلى apps/web/.env.local ثمّ أعِد تشغيل الخادم.";
 
-export type AchievementRow = {
-  id: string;
-  label: string;
-  count: number;
-  plus: boolean;
-  icon: string | null;   // مفتاح أيقونة (icon_class)؛ فارغ = تلقائيّ من النصّ
-  order: number;
-};
-
-/** قائمة الإحصاءات مرتّبةً كما تظهر في «ملخص المسيرة» (order تصاعديًّا). */
-export async function getAchievements(): Promise<{ items: AchievementRow[]; error: string | null }> {
+/** الإحصائيّاتُ كلُّها، الظاهرةُ والمخفيّة، بأرقام النظام كما هي الآن. والترتيبُ من الرقم نفسِه فلا يُقرأ عمودُ `order`. */
+export async function getStats(): Promise<{ items: Stat[]; error: string | null }> {
   const sb = service();
   if (!sb) return { items: [], error: KEY_HINT };
 
-  const { data, error } = await sb
-    .from("achievements")
-    .select("id, label, count_number, plus_flag, icon_class, order")
-    .order("order", { ascending: true })
-    .order("created_at", { ascending: false });
+  const [rows, system] = await Promise.all([
+    sb.from("achievements").select(STAT_COLUMNS).order("created_at").returns<StatRecord[]>(),
+    sb.rpc("club_numbers"),
+  ]);
+  const error = rows.error ?? system.error;
   if (error) return { items: [], error: error.message };
-
-  const items: AchievementRow[] = (data ?? []).map((a) => ({
-    id: a.id,
-    label: a.label,
-    count: a.count_number,
-    plus: a.plus_flag ?? false,
-    icon: a.icon_class ?? null,
-    order: a.order,
-  }));
-  return { items, error: null };
-}
-
-export type AchievementEditData = {
-  id: string;
-  label: string;
-  count: number;
-  plus: boolean;
-  icon: string | null;
-};
-
-export async function getAchievementForEdit(id: string): Promise<{ item: AchievementEditData | null; error: string | null }> {
-  const sb = service();
-  if (!sb) return { item: null, error: KEY_HINT };
-
-  const { data, error } = await sb
-    .from("achievements")
-    .select("id, label, count_number, plus_flag, icon_class")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) return { item: null, error: error.message };
-  if (!data) return { item: null, error: null };
-
-  return {
-    item: { id: data.id, label: data.label, count: data.count_number, plus: data.plus_flag ?? false, icon: data.icon_class ?? null },
-    error: null,
-  };
+  return { items: (rows.data ?? []).map((r) => toStat(r, (system.data ?? []) as SystemNumber[])), error: null };
 }
