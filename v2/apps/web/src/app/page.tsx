@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Footer, Container, LandingHeading, Reveal, Ambient } from "@adeeb/design-system";
 import { StoryOpening } from "./_story/StoryOpening";
 import { WorksGallery } from "./_components/WorksGallery";
@@ -8,6 +7,7 @@ import { LatestNews } from "./_components/LatestNews";
 import { SonicIdentity } from "./_components/SonicIdentity";
 import { FaqSection } from "./_components/FaqSection";
 import { ContactForm } from "./_components/ContactForm";
+import { JoinBadge } from "./_components/JoinBadge";
 import { SiteHeader } from "./_components/SiteHeader";
 import "@adeeb/design-system/ad.css";
 import { Hero } from "./_components/Hero";
@@ -110,29 +110,8 @@ export default async function Home() {
           </Container>
         </section>
 
-        {/* دعوة الانضمام + الباترن */}
-        <section id="join" className="relative overflow-hidden bg-brand text-white" data-head-skin="inverse">
-          <Container className="py-20 md:py-28 text-center">
-            <Reveal>
-              <h2 className="font-display text-3xl font-bold">كُن جزءًا من مجتمع أَدِيب</h2>
-              <p className="mx-auto mt-3 max-w-lg text-navy-100">
-                انضمّ إلى نادٍ يحتفي بالكلمة ويصنع المبدعين.
-              </p>
-              <div className="mt-6 flex justify-center">
-                {/* بابُ العضويّة الواحد `/join` — يعرف صاحبَه فيسوقه إلى منزلته */}
-                <Link href="/join" className="abtn abtn-inverse abtn-lg">سجّل عضويتك</Link>
-              </div>
-            </Reveal>
-          </Container>
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-repeat-x opacity-80"
-            style={{
-              backgroundImage: "url(/brand/pattern-white.svg)",
-              backgroundSize: "auto 64px",
-              backgroundPosition: "center bottom",
-            }}
-          />
-        </section>
+        {/* دعوةُ الانضمام: بطاقةٌ معلّقةٌ تنتظر اسمَ صاحبها */}
+        <JoinBadge />
       </main>
       <Footer />
     </>

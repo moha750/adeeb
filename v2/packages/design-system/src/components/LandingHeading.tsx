@@ -23,7 +23,7 @@ const TITLE = "font-display font-black leading-[1.05] text-[clamp(1.75rem,11vw,3
 
 // الفئة — نصٌّ يتلاشى رأسيًّا إلى الشفّاف من أسفل، فيتبع لونَ الخلفية
 const categoryFill: CSSProperties = {
-  backgroundImage: "linear-gradient(to bottom, var(--steel-300) 0%, transparent 100%)",
+  backgroundImage: "linear-gradient(to bottom, var(--ad-title-ghost) 0%, transparent 100%)",
   WebkitBackgroundClip: "text",
   backgroundClip: "text",
   WebkitTextFillColor: "transparent",
@@ -32,7 +32,7 @@ const categoryFill: CSSProperties = {
 
 // العنوان (الوضع الفاتح) — تدرّج الهوية معكوسًا بزاوية؛ يبقى أبيض على الكحليّ
 const titleFill: CSSProperties = {
-  backgroundImage: "linear-gradient(135deg, var(--navy-800), var(--steel-400))",
+  backgroundImage: "var(--ad-title-fill)",
   WebkitBackgroundClip: "text",
   backgroundClip: "text",
   WebkitTextFillColor: "transparent",
@@ -51,7 +51,7 @@ const titleFill: CSSProperties = {
 
 // لونُ التظليل: تدرّجٌ فولاذيّ فاتح، وشبه‑أبيض شفّاف على الكحليّ
 const markerBg = (dark: boolean) =>
-  dark ? "rgba(255,255,255,.16)" : "linear-gradient(135deg, var(--steel-200), var(--steel-100))";
+  dark ? "rgba(255,255,255,.16)" : "var(--ad-title-mark)";
 
 export function LandingHeading({
   eyebrow,
