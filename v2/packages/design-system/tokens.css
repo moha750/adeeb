@@ -267,6 +267,11 @@
   --ad-t-room: 1.75rem;      /* 28 — اسمُ الغرفة في لوحها */
   --ad-t-display: clamp(2.5rem, 1.2rem + 4vw, 4.75rem); /* عنوانُ الصفحة العامّة */
 
+  /* عنوانُ القسم في الرئيسيّة: حبرُه وتظليلُه وكلمتُه الخلفيّة، بقيمتين كسائر الأدوار (٢٠٢٦-١٢-٢٥) */
+  --ad-title-fill: linear-gradient(135deg, var(--navy-800), var(--steel-400));
+  --ad-title-mark: linear-gradient(135deg, var(--steel-200), var(--steel-100));
+  --ad-title-ghost: var(--steel-300);
+
   --ad-lh-tight: 1.25;       /* العناوين */
   --ad-lh-ui: 1.45;          /* الأدوات والتسميات */
   --ad-lh-body: 1.75;        /* المتن */
@@ -417,6 +422,9 @@
    كتلةٌ واحدة: «حسب الجهاز» لا يحتاج نسخةً تحت `prefers-color-scheme`، فهو يُحلّ إلى فاتحٍ أو
    داكن قبل الرسم (`lib/theme.ts`). والقيمُ هنا وحدها، فلا تُكتب في غيرها. */
 [data-theme="dark"] {
+  --ad-title-fill: linear-gradient(135deg, var(--steel-50), var(--steel-200));
+  --ad-title-mark: linear-gradient(135deg, var(--navy-600), var(--navy-700));
+  --ad-title-ghost: var(--steel-600);
   color-scheme: dark;
   --ad-ground: var(--navy-950);
   --ad-sheet: var(--navy-900);

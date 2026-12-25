@@ -2817,7 +2817,7 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
   padding: 16px 18px;
   cursor: pointer; list-style: none;
   font-family: var(--font-display); font-weight: 800; font-size: 15.5px;
-  color: var(--navy-600);              /* ترويسة كحليّة (لون العلامة) بدل الأسود — تغمق للفتح */
+  color: var(--ad-ink-head);              /* ترويسة كحليّة (لون العلامة) بدل الأسود — تغمق للفتح */
   transition: background 0.2s ease, color 0.2s ease;
 }
 .aacc-head::-webkit-details-marker { display: none; }
@@ -2825,21 +2825,21 @@ button[class*="dm-tone-"]:hover, button[class*="dm-tone-"][aria-expanded="true"]
 /* hover على المغلق فقط («انقر لتفتح») — المفتوح لوحة Aurora موحّدة لا تُعاد تلوينها */
 .aacc-item:not([open]) > .aacc-head:hover { background: color-mix(in oklab, var(--steel-600) 6%, transparent); }
 /* عند الفتح: العنصر كامل (ترويسة + جسم) لوحة Aurora موحّدة */
-.aacc-item[open] { background: linear-gradient(135deg, var(--steel-50), transparent 62%); }
-.aacc-item[open] > .aacc-head { color: var(--navy-700); }
+.aacc-item[open] { background: linear-gradient(135deg, var(--ad-tint), transparent 62%); }
+.aacc-item[open] > .aacc-head { color: var(--ad-ink-head); }
 
 /* المؤشّر — chevron في مربّع فولاذيّ ناعم (متّسق مع زناد القوائم) */
 .aacc-ic {
   flex: 0 0 auto; width: 28px; height: 28px;
   display: grid; place-items: center;
   border-radius: var(--radius-sm);
-  background: var(--steel-50); color: var(--steel-600);
+  background: var(--ad-tint); color: var(--ad-ink-2);
   transition: transform 0.25s var(--ease-standard), background 0.2s ease, color 0.2s ease;
 }
 .aacc-ic svg { width: 16px; height: 16px; }
 .aacc-item[open] > .aacc-head .aacc-ic {
   transform: rotate(180deg);
-  background: var(--steel-100); color: var(--navy-700);
+  background: var(--ad-tint-2); color: var(--ad-ink-head);
 }
 
 .aacc-body { padding: 0 18px 18px; font-size: 14px; line-height: 1.7; color: var(--color-text-muted); }
