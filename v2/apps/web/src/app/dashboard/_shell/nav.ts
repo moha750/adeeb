@@ -158,7 +158,7 @@ export const NAV: NavGroup[] = [
       // محتوى الصفحة الرئيسية — بنودٌ مسطّحة تحت رأس «المحتوى» (كالتفاعل والنظام)، كلٌّ بأيقونته.
       { label: "الأعمال", icon: "images", href: "/dashboard/website/works" },
       { label: "الإحصاءات", icon: "stats", href: "/dashboard/website/achievements" },
-      { label: "الرعاة", icon: "handshake", href: "/dashboard/website/sponsors" },
+      { label: "الشركاء", icon: "handshake", href: "/dashboard/website/sponsors" },
       { label: "الأسئلة الشائعة", icon: "faq", href: "/dashboard/website/faq" },
       // **اللوحة الإعلانية** — كلماتُ الشريط الجاري في صدر الهبوط. وموضعُها هنا مع
       // إخوتها: هي محتوى الصفحة الرئيسية كالأعمال والإحصاءات، لا أداةٌ ولا نظام.

@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * غرفةُ الرعاة والشركاء على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠١) — السلوكُ سلوكُ `website/sponsors/SponsorsView.tsx` القديم:
+ * غرفةُ شركاء أدِيب على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠١) — السلوكُ سلوكُ `website/sponsors/SponsorsView.tsx` القديم:
  * قائمةٌ واحدةٌ بلا مواضع ولا مرشّحات، و**ترتيبُه بسحب كعب السجلّ في القائمة نفسِها** (محمد
  * ٢٠٢٦-١١-٠١، كان «تحريكًا لأعلى/لأسفل» خطوةً خطوة في القائمة)، والحذفُ بتأكيد، ورابطُه يُفتح في لسانٍ جديد. ولا ترتيبَ من رأس الجدول: ترتيبُ
- * الرعاة يدويٌّ (`order`)، والفرزُ يُخفي ترتيبَه الحقيقيّ.
+ * الشركاء يدويٌّ (`order`)، والفرزُ يُخفي ترتيبَه الحقيقيّ.
  */
 import type { RoomView } from "../view";
 import { SPONSORS_ROOM } from "./sponsors.meta";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LinkSimple, ListNumbers, TextAlignRight } from "@phosphor-icons/react";
+import { CalendarBlank, Image as ImageIcon, LinkSimple, TextAlignRight } from "@phosphor-icons/react";
 import { ArrowUpRight, PencilSimple, Plus, Trash } from "@/app/_components/glyphs";
 import { useToast } from "@/app/dashboard/_components/ToastProvider";
 import { matchesSearch } from "@adeeb/design-system";
@@ -31,10 +31,11 @@ export function SponsorsRoom({ sponsors, view }: { sponsors: SponsorRow[]; view?
   const [pending, start] = useTransition();
   const [kill, setKill] = useState<SponsorRow | null>(null);
 
-  /** موضعُ الراعي في القائمة كلِّها (لا فيما بقي بعد البحث) — والرقمُ رقمُ القديم (`i + 1`). */
+  /** موضعُ الشريك في القائمة كلِّها (لا فيما بقي بعد البحث) — والرقمُ رقمُ القديم (`i + 1`). */
   const place = useMemo(() => new Map(sponsors.map((s, i) => [s.id, i])), [sponsors]);
   const indexOf = (s: SponsorRow) => place.get(s.id) ?? 0;
 
+  const newHref = "/dashboard/website/sponsors/new";
   /**
    * فتحُ الرابط أوّلًا (كان ظاهرًا في قاع الكرت وعمودِ الجدول، ويُفتح في لسانٍ جديد)، ثمّ الحذفُ آخرُها
    * (والتحريكُ صار سحبَ الكعب؛ و«تحرير» الأساسيّ).
@@ -53,36 +54,36 @@ export function SponsorsRoom({ sponsors, view }: { sponsors: SponsorRow[]; view?
 
   /**
    * **مصدرٌ واحدٌ للكرت والسطر**: الوسمُ رقاقةٌ في العرضين، والوصفُ سطرٌ في العرضين، والرابطُ سطرٌ في الكرت وعمودٌ في
-   * الجدول (كان عمودًا فيه، فيخرج من سطوره). والكعبُ ترتيبُ الراعي (كان «الترتيب N» في قاع الكرت، وعمودًا في الجدول)
+   * الجدول (كان عمودًا فيه، فيخرج من سطوره). والكعبُ ترتيبُ الشريك (كان «الترتيب N» في قاع الكرت، وعمودًا في الجدول)
    * على شعاره غلافًا.
    */
   const chips = (s: SponsorRow) => (s.badge ? <AdBadge>{s.badge}</AdBadge> : undefined);
   const info = (s: SponsorRow, inCard: boolean): AdMeta[] => [
     ...(s.description ? [{ icon: <TextAlignRight />, text: s.description }] : []),
+    ...(s.sinceYear ? [{ icon: <CalendarBlank />, text: `معنا منذ ${s.sinceYear}` }] : []),
     ...(inCard && s.linkUrl ? [{ icon: <LinkSimple />, text: host(s.linkUrl) }] : []),
   ];
   /**
-   * **الكعبُ ترتيبُ الراعي على قماشه، بلا شعار — مؤقّتًا** (محمد ٢٠٢٦-١١-٠١): جُرّبت أربعُ طرقٍ للشعار ولم تُعجبه، وأصلُ المشكلة أنّ
-   * الشعارات بلا مقاسٍ واحد. فثُبّت المعيارُ في نموذج الراعي (مربّعٌ بخلفيّة شفّافة، 512 بكسل على الأقلّ)، ويُصمَّم ظهورُه في القائمة
-   * حين يُضاف أوّلُ راعٍ حقيقيّ. والاسمُ يعرّف الراعي، والشعارُ كاملًا في صفحة التحرير. كان «الترتيب N» في قاع الكرت، وعمودًا في الجدول.
+   * **الكعبُ شعارُ الشريك على ورقةٍ بيضاء** (محمد ٢٠٢٦-١٢-٢٦): جُرّبت أربعُ طرقٍ من قبلُ ولم تُعجب محمدًا، وأصلُها أنّ الشعارات بلا مقاسٍ
+   * واحد. والآن يُنزع مربّعُ الشعار ويُقصّ فراغُه عند الرفع (`lib/logoClean`)، فتتساوى. والترتيبُ يقوله مكانُه في القائمة.
    */
-  const stubOf = (s: SponsorRow) => ({ big: fmtNum(indexOf(s) + 1), small: "الترتيب" });
+  const stubOf = (s: SponsorRow) => ({ big: fmtNum(indexOf(s) + 1), small: "الترتيب", logo: s.logoUrl });
   const cells = (s: SponsorRow): AdCell[] => [
     s.linkUrl ? { label: "الرابط", text: true, value: host(s.linkUrl) } : { label: "الرابط", text: true, value: "—", tone: "muted" },
   ];
 
-  const create = <AdButton variant="fill" icon={<Plus />} href="/dashboard/website/sponsors/new">راعٍ جديد</AdButton>;
+  const create = <AdButton variant="fill" icon={<Plus />} href={newHref}>شريك جديد</AdButton>;
 
   return (
     <>
       <CollectionRoom<SponsorRow>
         navPath={SPONSORS_ROOM.navPath}
         title={SPONSORS_ROOM.title}
-        action={{ label: "راعٍ جديد", icon: <Plus />, href: "/dashboard/website/sponsors/new" }}
-        noun={["راعٍ واحد", "راعيان", "رعاة", "راعيًا"]}
+        action={{ label: "شريك جديد", icon: <Plus />, href: newHref }}
+        noun={["شريك واحد", "شريكان", "شركاء", "شريكًا"]}
         items={sponsors}
         positions={[]}
-        searchPlaceholder="ابحث باسم الراعي أو وسمه…"
+        searchPlaceholder="ابحث باسم الشريك أو نوع شراكته…"
         matchSearch={(s, q) => matchesSearch(q, s.name, s.badge, s.description)}
         viewKey={SPONSORS_ROOM.viewKey}
         initialView={view}
@@ -90,11 +91,11 @@ export function SponsorsRoom({ sponsors, view }: { sponsors: SponsorRow[]; view?
         // الترتيبُ سحبًا وإفلاتًا (محمد ٢٠٢٦-١١-٠١) بدل «تحريك لأعلى/لأسفل» في «المزيد» خطوةً خطوة
         reorder={{ title: (s) => s.name, save: reorderSponsors }}
         table={{
-          head: "الراعي",
-          stub: { key: "order", label: "الترتيب", icon: <ListNumbers /> },
+          head: "الشريك",
+          stub: { key: "order", label: "الشعار", icon: <ImageIcon /> },
           columns: [{ key: "link", label: "الرابط", icon: <LinkSimple />, text: true }],
         }}
-        emptyAll={{ title: "لا رعاة بعد", desc: "أضِف أوّل راعٍ، بشعاره ووسمه ورابطه. (القسم العلنيّ للرعاة يُبنى لاحقًا.)" }}
+        emptyAll={{ title: "لا شركاء بعد", desc: "أضف أول شريك بشعاره وإهدائه، فيظهر في كتاب الشركاء بالرئيسية." }}
         createAction={create}
         renderCard={(s) => (
           <AdCard
@@ -126,7 +127,7 @@ export function SponsorsRoom({ sponsors, view }: { sponsors: SponsorRow[]; view?
         onClose={() => setKill(null)}
         tone="danger"
         icon={<Trash />}
-        title="حذف الراعي؟"
+        title="حذف الشريك؟"
         text={kill ? `سيُحذف «${kill.name}» نهائيًّا. لا استرجاع بعده.` : undefined}
         confirmLabel="حذف"
         loading={pending}

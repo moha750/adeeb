@@ -2,118 +2,169 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toLatinDigits } from "@adeeb/core";
 import { Field, Textarea } from "@adeeb/design-system";
-import { Buildings, ChatText, FloppyDisk, Image as ImageIcon, LinkSimple, SealCheck, Sparkle, TextAlignRight, TextT } from "@phosphor-icons/react";
+import { Buildings, CalendarBlank, ChatText, FloppyDisk, Handshake, Image as ImageIcon, LinkSimple, MapPin, SealCheck, TextT } from "@phosphor-icons/react";
 import { PencilSimple, Plus } from "@/app/_components/glyphs";
+import { PartnerPage, type Partner } from "@/app/_components/PartnersBook";
 import { useToast } from "../../_components/ToastProvider";
 import type { SponsorEditData } from "./data";
-import { createSponsor, updateSponsor, uploadSponsorLogo, type SponsorInput } from "./actions";
-import { AdBadge, AdCard, type AdMeta } from "@/app/_ad/primitives";
-import { AdImageField, FormRoom, FormSection, FormWith } from "@/app/_ad/form";
-import { UPLOAD_RULES, checkFile, limitText, shrinkImage } from "@/lib/upload";
+import { createSponsor, updateSponsor, uploadSponsorImage, type SponsorInput } from "./actions";
+import { DESC_MAX, LINK_BAD, LINK_IS_MAP, MAP_BAD, isSinceYear } from "./vocab";
+import { AdNote } from "@/app/_ad/primitives";
+import { AdImageField, FormChoice, FormRoom, FormSection, FormWith } from "@/app/_ad/form";
+import { UPLOAD_RULES, attachHint, checkFile, limitText, shrinkImage } from "@/lib/upload";
+import { readMapLink, readPartnerLink } from "@/lib/partnerLink";
+import { readLogo, type LogoRead } from "@/lib/logoClean";
 
-// وصفةُ الصورة من قانون المرفقات (`lib/upload`) — الحدُّ والصيغُ وجملُ الرفض هناك
+const SPONSORS_PATH = "/dashboard/website/sponsors";
+// وصفةُ الصورة من قانون المرفقات (`lib/upload`). والشعارُ يقبل SVG أيضًا: يُرسم صورةً في المتصفّح ولا يُرفع نصُّه (`readLogo`)
 const IMAGE_RULE = UPLOAD_RULES.siteImage;
+const LOGO_RULE = { ...IMAGE_RULE, mimes: [...IMAGE_RULE.mimes, "image/svg+xml"], accept: `${IMAGE_RULE.accept},image/svg+xml`, formats: "SVG أو PNG أو JPG أو WEBP" };
 
-export function SponsorForm({ sponsor }: { sponsor?: SponsorEditData | null }) {
+type LogoWay = "clean" | "original";
+const WAYS = (pale: boolean): { value: LogoWay; label: string }[] => [{ value: "clean", label: "بلا خلفية" }, { value: "original", label: pale ? "بخلفيته" : "كما هو" }];
+
+/** ملفٌّ اختير ولم يُرفع: يُرى فورًا، ويُرفع مع الحفظ فلا يبقى في المخزن ما لم يُعتمد */
+type Picked = { file: File; url: string };
+const pickedOf = (file: File): Picked => ({ file, url: URL.createObjectURL(file) });
+const drop = (...all: (Picked | null | undefined)[]) => all.forEach((p) => p && URL.revokeObjectURL(p.url));
+
+/**
+ * **نموذجُ الشريك**، وبجانبه صفحتُه من كتاب الرئيسية كما ستظهر (٢٠٢٦-١٢-٢٦). المطلوبُ اسمُه وشعارُه، وما سواهما يزيد الإهداءَ ولا يعطّله.
+ * والشعارُ يُنزع مربّعُه ويُقصّ فراغُه عند اختياره، ويُرى الناتجُ على الورقة قبل الحفظ، ومبدّلٌ يعيد الأصل.
+ */
+export function SponsorForm({ sponsor, others }: { sponsor?: SponsorEditData | null; others: Pick<SponsorEditData, "id" | "name" | "logoUrl">[] }) {
   const toast = useToast();
   const router = useRouter();
   const [saving, startSave] = useTransition();
-  const [uploading, setUploading] = useState(false);
 
   const [name, setName] = useState(sponsor?.name ?? "");
   const [badge, setBadge] = useState(sponsor?.badge ?? "");
   const [linkUrl, setLinkUrl] = useState(sponsor?.linkUrl ?? "");
+  const [mapUrl, setMapUrl] = useState(sponsor?.mapUrl ?? "");
   const [description, setDescription] = useState(sponsor?.description ?? "");
-  const [logo, setLogo] = useState<string | null>(sponsor?.logoUrl ?? null);
+  const [since, setSince] = useState(sponsor?.sinceYear ? String(sponsor.sinceYear) : "");
+  const [logo, setLogo] = useState<string | null>(sponsor?.logoUrl || null);
+  const [photo, setPhoto] = useState<string | null>(sponsor?.photoUrl ?? null);
+  const [shot, setShot] = useState<Picked | null>(null);
+  const [read, setRead] = useState<{ of: LogoRead; clean: Picked | null; original: Picked } | null>(null);
+  const [way, setWay] = useState<LogoWay>("clean");
+  const [reading, setReading] = useState(false);
 
   const editing = sponsor != null;
+  const chosen = read ? (way === "clean" && read.clean ? read.clean : read.original) : null;
+  const logoShown = chosen?.url ?? logo;
+  const photoShown = shot?.url ?? photo;
 
-  const onFile = async (file: File) => {
-    // بوّابةُ قانون المرفقات قبل الشبكة: لا يُرفع ما سيُردّ، ولا ينتظر صاحبُه ليُقال له
+  const onLogo = async (file: File) => {
+    const why = checkFile(file, LOGO_RULE);
+    if (why) { toast.error(why); return; }
+    setReading(true);
+    const r = await readLogo(file);
+    setReading(false);
+    if (!r || r.kind === "empty") { toast.error(r ? "الصورة فارغة، لا شعار فيها." : "تعذّر فتح الصورة. جرّب ملفًا آخر."); return; }
+    drop(read?.clean, read?.original);
+    setRead({ of: r, clean: r.clean && pickedOf(r.clean), original: pickedOf(r.original) });
+    // الفاتحُ يغيب على الورقة البيضاء إن نُزعت خلفيّتُه الداكنة: يُبدأ بأصله
+    setWay(r.pale ? "original" : "clean");
+  };
+  const clearLogo = () => { drop(read?.clean, read?.original); setRead(null); setLogo(null); };
+  const onPhoto = (file: File) => {
     const why = checkFile(file, IMAGE_RULE);
     if (why) { toast.error(why); return; }
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      // تُصغَّر إلى مقاس عرضها قبل الرفع (`shrinkImage`): أخفُّ على الزائر، وأبعدُ عن حدّ جسم فعل الخادم
-      fd.append("file", await shrinkImage(file, IMAGE_RULE));
-      const r = await uploadSponsorLogo(fd);
-      if (r.ok && r.url) { setLogo(r.url); toast.success("رُفع الشعار."); }
-      else toast.error(r.message ?? "تعذّر رفع الشعار.");
-    } finally {
-      setUploading(false);
-    }
+    drop(shot);
+    setShot(pickedOf(file));
   };
+  const clearPhoto = () => { drop(shot); setShot(null); setPhoto(null); };
 
-  const toInput = (): SponsorInput => ({
-    name,
-    badge: badge || null,
-    logoUrl: logo ?? "",
-    linkUrl: linkUrl || null,
-    description: description || null,
-  });
-
-  /**
-   * **أثمّة ما يُحفَظ؟** — في التحرير لا يُحفظ قبل أوّل تغيير، وفي الضيّق يلحقك الفعلُ حين يوجد (`FormRoom`). والمقارنةُ بلَقطةِ `toInput()`
-   * نفسِها التي تُرسَل، والأصلُ يُجمَّد في حالةٍ تُهيَّأ مرّةً: الشاشةُ تُغادَر بعد الحفظ
-   * فلا معنى لتحديثه. **ولا `useRef`** — قراءةُ `ref.current` أثناء الرسم يردّها
-   * `react-hooks/refs` خطأً، والحالةُ المهيّأةُ مرّةً تقول المعنى نفسَه وتُقرأ في الرسم.
-   */
-  const snapshot = JSON.stringify(toInput());
+  const year = since ? Number(since) : null;
+  const yearBad = since.length === 4 && !isSinceYear(year!);
+  // رابطُ الخريطة في خانة الموقع يُقال فورًا، وما لم يكتمل بعدُ لا يُعاب حتى تُترك الخانة
+  const link = readPartnerLink(linkUrl), map = readMapLink(mapUrl);
+  const linkErr = !linkUrl.trim() ? null : readMapLink(linkUrl) ? LINK_IS_MAP : link ? null : LINK_BAD;
+  const mapErr = mapUrl.trim() && !map ? MAP_BAD : null;
+  const [left, setLeft] = useState<{ link?: boolean; map?: boolean }>({});
+  const bad = yearBad || !!linkErr || !!mapErr;
+  const toInput = (): SponsorInput => ({ name, badge: badge || null, logoUrl: logo ?? "", linkUrl: link?.href ?? null, mapUrl: map, description: description || null, photoUrl: photo, sinceYear: year });
+  const snapshot = JSON.stringify([toInput(), chosen?.url, shot?.url]);
   const [origin] = useState(snapshot);
   const dirty = snapshot !== origin;
 
-  const save = () => {
-    startSave(async () => {
-      const input = toInput();
+  const save = () => startSave(async () => {
+    const input = toInput();
+    const put = async (file: File): Promise<string | null> => {
+      const fd = new FormData();
+      fd.append("file", file);
+      const r = await uploadSponsorImage(fd);
+      if (!r.ok || !r.url) toast.error(r.message ?? "تعذّر الرفع. جرّب مرة أخرى.");
+      return r.ok ? r.url ?? null : null;
+    };
+    try {
+      // الناقصُ يُقال قبل الرفع، فلا تبقى في المخزن صورةُ شريكٍ لم يُضف
+      if (!name.trim() || !logoShown) { toast.error(name.trim() ? "شعار الشريك مطلوب. ارفعه أولًا." : "اسم الشريك مطلوب."); return; }
+      if (chosen) { const url = await put(chosen.file); if (!url) return; input.logoUrl = url; }
+      if (shot) { const url = await put(await shrinkImage(shot.file, IMAGE_RULE)); if (!url) return; input.photoUrl = url; }
       const r = editing ? await updateSponsor(sponsor.id, input) : await createSponsor(input);
-      if (r.ok) {
-        toast.success(r.message);
-        router.push("/dashboard/website/sponsors");
-        router.refresh();
-      } else toast.error(r.message);
-    });
-  };
+      if (r.ok) { toast.success(r.message); router.push(SPONSORS_PATH); router.refresh(); } else toast.error(r.message);
+    } catch { toast.error("تعذّر الحفظ. جرّب مرة أخرى."); }
+  });
 
-  /* التذكرةُ كما ستظهر في غرفة الرعاة (`_ad/rooms/SponsorsRoom`): الوسمُ شارتُها، والنبذةُ ونطاقُ الرابط سطراها (والكعبُ ترتيبُه في الغرفة) */
-  const host = (u: string) => { try { return new URL(u).host.replace(/^www\./, ""); } catch { return u; } };
-  const meta: AdMeta[] = [
-    ...(description.trim() ? [{ icon: <TextAlignRight />, text: description.trim() }] : []),
-    ...(linkUrl.trim() ? [{ icon: <LinkSimple />, text: host(linkUrl.trim()) }] : []),
-  ];
-  const preview = (
-    <div className="ad-form-preview-card" data-untitled={name.trim() ? undefined : ""}>
-      <AdCard seed={sponsor?.id ?? "new-sponsor"} chips={badge.trim() ? <AdBadge>{badge.trim()}</AdBadge> : undefined} title={name.trim() || "اسم الراعي"}
-        meta={meta.length ? meta : [{ icon: <TextAlignRight />, text: "بلا نبذة", tone: "muted" }]} />
-    </div>
-  );
+  // الصفحةُ كما ستظهر، وتحتها شعاراتُ بقيّة الشركاء وهذا بينها في مكانه
+  const id = sponsor?.id ?? "new";
+  const me: Partner = { id, name: name.trim() || "اسم الشريك", logo: logoShown ?? "", badge: badge.trim(), description: description.trim(), href: linkErr ? null : link?.href, map, since: yearBad || since.length < 4 ? null : year, photo: photoShown };
+  const rest: Partner[] = others.map((o) => (o.id === id ? me : { id: o.id, name: o.name, logo: o.logoUrl }));
+  const items = editing ? rest : [...rest, me];
 
   return (
     <FormRoom
-      title={editing ? `تحرير: ${sponsor.name}` : "راعٍ جديد"}
-      preview={preview}
+      path={SPONSORS_PATH}
+      title={editing ? sponsor.name : "شريك جديد"}
+      preview={<PartnerPage items={items} at={items.findIndex((p) => p.id === id)} />}
       commit={{
         primary: editing
-          ? { label: "حفظ التغييرات", icon: <FloppyDisk />, onClick: save, busy: saving, held: !dirty || uploading }
-          : { label: "إضافة الراعي", icon: <Plus />, onClick: save, busy: saving, held: uploading },
-        cancelHref: "/dashboard/website/sponsors",
+          ? { label: "حفظ التغييرات", icon: <FloppyDisk />, onClick: save, busy: saving, held: !dirty || reading || bad }
+          : { label: "إضافة الشريك", icon: <Plus />, onClick: save, busy: saving, held: reading || bad },
+        cancelHref: SPONSORS_PATH,
         dirty,
       }}
     >
-      {/* الشعارُ بجانب حقول الراعي لا قسمٌ وحده (محمد ٢٠٢٦-١١-٠٧: «القسمُ المخصّص للشعار فقط في مكان والباقي كلُّه فارغ») */}
-      <FormSection id="details" icon={<Sparkle />} title="تفاصيل الراعي">
+      <FormSection id="details" icon={<Handshake />} title="الشريك">
+        <div className="ad-fwith-stack">
         <FormWith aside={
-          <AdImageField label="الشعار" icon={<ImageIcon />} required shape="square" value={logo} onFile={onFile} onClear={() => setLogo(null)} busy={uploading}
-            accept={IMAGE_RULE.accept} help={`مربّعٌ شفّاف الخلفيّة، 512\u00a0بكسل فأكثر، ${limitText(IMAGE_RULE)}`} alt="شعار الراعي" />
+          <div className="ad-fwith-stack">
+            <AdImageField label="الشعار" icon={<ImageIcon />} required shape="square" value={logoShown} onFile={onLogo} onClear={clearLogo} busy={reading || saving}
+              accept={LOGO_RULE.accept} help={`SVG أو PNG أو JPG، ${limitText(LOGO_RULE)}`} alt="شعار الشريك" />
+            {read?.of.kind === "cut" && read.clean ? <FormChoice label="خلفية الشعار" items={WAYS(read.of.pale)} value={way} onChange={(v) => setWay(v as LogoWay)} disabled={saving} /> : null}
+          </div>
         }>
           <div className="form-grid">
-            <Field className="form-full" label="اسم الراعي" icon={<Buildings />} innerIcon={<PencilSimple />} placeholder="مثال: مؤسّسة كذا" value={name} onChange={(e) => setName(e.target.value)} required />
-            <Field label="الوسم" icon={<SealCheck />} innerIcon={<PencilSimple />} placeholder="مثال: راعٍ ذهبيّ، شريك استراتيجيّ" value={badge} onChange={(e) => setBadge(e.target.value)} optional />
-            <Field label="الرابط" icon={<LinkSimple />} innerIcon={<LinkSimple />} placeholder="https://…" charset="latin" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} optional />
-            <Textarea className="form-full" label="نبذة" icon={<TextT />} innerIcon={<ChatText />} placeholder="سطرٌ يعرّف بالراعي أو بطبيعة الشراكة" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} optional />
+            <Field className="form-full" label="اسم الشريك" icon={<Buildings />} innerIcon={<PencilSimple />} placeholder="كما يحب أن يُكتب" value={name} onChange={(e) => setName(e.target.value)} required />
+            <Field label="نوع الشراكة" icon={<SealCheck />} innerIcon={<PencilSimple />} placeholder="مثال: شريك الضيافة" value={badge} onChange={(e) => setBadge(e.target.value)} optional />
+            <Field label="شريكنا منذ" icon={<CalendarBlank />} innerIcon={<CalendarBlank />} placeholder="2024" dir="ltr" inputMode="numeric" value={since} error={yearBad ? "السنة غير صحيحة" : undefined}
+              onChange={(e) => setSince(toLatinDigits(e.target.value).replace(/\D/g, "").slice(0, 4))} optional />
+            <Field className="form-full" label="موقعه الإلكتروني أو حسابه" icon={<LinkSimple />} innerIcon={<LinkSimple />} placeholder="instagram.com/adeeb" charset="latin" value={linkUrl} onChange={(e) => { setLinkUrl(e.target.value); setLeft((l) => ({ ...l, link: false })); }} onBlur={() => setLeft((l) => ({ ...l, link: true }))}
+              error={linkErr && (left.link || linkErr === LINK_IS_MAP) ? linkErr : undefined} helper={link ? `سيُكتب في صفحته: ${link.label}` : "الصق الرابط، ويُعرف نوعه وحده"} optional />
+            <Field className="form-full" label="مكانه على الخريطة" icon={<MapPin />} innerIcon={<MapPin />} placeholder="maps.app.goo.gl/..." charset="latin" value={mapUrl} onChange={(e) => { setMapUrl(e.target.value); setLeft((l) => ({ ...l, map: false })); }} onBlur={() => setLeft((l) => ({ ...l, map: true }))}
+              error={mapErr && left.map ? mapErr : undefined} helper={map ? "سيُكتب في صفحته: مكانهم على الخريطة" : "لمن له مكان يُزار، من خرائط قوقل أو أبل"} optional />
           </div>
         </FormWith>
+        {read?.of.kind === "busy" ? <AdNote tone="info" title="بقي الشعار كما هو">خلفيته صورة أو نقش، فلا تُزال. اطلب من الشريك نسخة بلا خلفية.</AdNote> : null}
+        {read?.of.pale ? <AdNote title="الشعار فاتح ولا يظهر على الورق الأبيض">اطلب من الشريك نسخته الداكنة، أو أبقِ خلفيته كما هي.</AdNote> : null}
+        {read?.of.small && read.of.kind !== "busy" ? <AdNote tone="info" title="الشعار صغير وقد يظهر باهتًا">اطلب من الشريك نسخة أكبر.</AdNote> : null}
+        </div>
+      </FormSection>
+
+      <FormSection id="words" icon={<TextT />} title="كلمة الإهداء" mark="optional">
+        <div className="form-grid">
+          <Textarea className="form-full" label="ماذا قدّم لنا، وماذا صار بسببه" icon={<TextT />} innerIcon={<ChatText />} placeholder="مثال: فتح لنا قاعته كل شهر، فصار لأمسياتنا بيت." rows={3}
+            value={description} onChange={(e) => setDescription(e.target.value)} count={{ max: DESC_MAX }} optional />
+        </div>
+      </FormSection>
+
+      <FormSection id="photo" icon={<ImageIcon />} title="صورة تجمعنا بالشريك" mark="optional">
+        <AdImageField bare label="صورة تجمعنا بالشريك" icon={<ImageIcon />} value={photoShown} onFile={onPhoto} onClear={clearPhoto} busy={saving} accept={IMAGE_RULE.accept}
+          help={`مثل يوم توقيع الاتفاقية، أو فعالية أقمناها معه. تظهر مشبوكة في صفحته. ${attachHint(IMAGE_RULE)}`} alt="صورة تجمعنا بالشريك" />
       </FormSection>
     </FormRoom>
   );

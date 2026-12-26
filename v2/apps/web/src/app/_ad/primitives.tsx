@@ -827,7 +827,11 @@ export function AdStubTile({ stub, seed }: { stub?: AdStub; seed: string }) {
  * `icon`: حقيقةٌ لا رقمَ لها تُرسم رمزًا مكانَ الرقم الكبير — الفرصةُ المرنة لانهايةٌ (∞) لا تاريخ (أمرُ المالك ٢٠٢٦-١٠-٠٣). كان
  * محرفُ «∞» يُكتب نصًّا فيأتي من خطٍّ غير خطَّي الهويّة («شكلُها غريب»، محمد ٢٠٢٦-١١-٠٢)؛ والرمزُ من مكتبة الأيقونات نفسِها.
  */
-export type AdStub = { big: string; small: string; icon?: ReactNode };
+export type AdStub = {
+  big: string; small: string; icon?: ReactNode;
+  /** شعارُ جهةٍ مكانَ الرقم: الكعبُ ورقةٌ بيضاءُ يقف عليها كاملًا (الشعاراتُ تُصمَّم للأبيض، فتبقى أرضُه بيضاءَ في الداكن) */
+  logo?: string | null;
+};
 /** الكعبُ المصغّر في سطر الجدول: حقيقةُ الكعب نفسُها، وغلافُه، وموضعُ قصّ قماشه (`seed`) — كما في التذكرة. */
 export type AdTile = Partial<AdStub> & { cover?: string | null; seed?: string };
 
@@ -897,6 +901,9 @@ export function AdSelBar({ count, noun, ops, onClear }: { count: number; noun: A
   );
 }
 
+// eslint-disable-next-line @next/next/no-img-element
+const StubLogo = ({ src }: { src: string }) => <span className="ad-stub-logo" aria-hidden><img src={src} alt="" /></span>;
+
 /** عنوانُ السجلّ: رابطٌ إلى صفحته، أو زرٌّ يفتحه في مكانه (`onOpen`) — وكلاهما يمتدّ على الكرت أو السطر فيُنقر كلُّه */
 /**
  * العنوانُ معزولٌ باتّجاهه (`<bdi>`): سجلٌّ بلا اسمٍ عنوانُه بريدُه (أصدقاءُ لم يُكملوا ملفّهم) فلا ينقلب في السطر العربيّ؛
@@ -964,9 +971,9 @@ export function AdCard({
     <div className="ad-card-wrap" ref={node} data-sort-id={sort?.id} data-dragging={sort?.isDragging || undefined} data-face={face ? "" : undefined} data-paper={paper === "portrait" ? "portrait" : paper ? "" : undefined}>
       <span className="ad-card-shade" aria-hidden><span /></span>
       <article className="ad-card">
-        <div className="ad-card-stub" data-cut={seed ? cutOf(seed) : undefined}>
+        <div className="ad-card-stub" data-cut={seed ? cutOf(seed) : undefined} data-logo={stub?.logo ? "" : undefined}>
           {band ? <div className="ad-card-band">{band}</div> : null}
-          {stub && (
+          {stub?.logo ? <StubLogo src={stub.logo} /> : stub && (
             <div className="ad-card-stub-fact">
               {stub.icon && !sort ? <span className="ad-stub-icon" aria-hidden>{stub.icon}</span> : <b className="ad-num">{sort ? fmtNum(sort.n) : stub.big}</b>}
               <span>{stub.small}</span>
@@ -1222,7 +1229,7 @@ export function AdRow({
         </div>
       )}
       {stub && !face && (
-        <div className="ad-td-stub" role="cell" data-cut={stub.seed ? cutOf(stub.seed) : undefined}>
+        <div className="ad-td-stub" role="cell" data-cut={stub.seed ? cutOf(stub.seed) : undefined} data-logo={stub.logo ? "" : undefined}>
           {stub.cover && (
             <span className="ad-td-stub-media" aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1231,8 +1238,8 @@ export function AdRow({
               <img className="ad-card-stub-color" src={stub.cover} alt="" loading="lazy" referrerPolicy="no-referrer" />
             </span>
           )}
-          {stub.icon && !sort ? <span className="ad-stub-icon" aria-hidden>{stub.icon}</span> : (sort || stub.big) && <b className="ad-num">{sort ? fmtNum(sort.n) : stub.big}</b>}
-          {stub.small && <span>{stub.small}</span>}
+          {stub.logo ? <StubLogo src={stub.logo} /> : stub.icon && !sort ? <span className="ad-stub-icon" aria-hidden>{stub.icon}</span> : (sort || stub.big) && <b className="ad-num">{sort ? fmtNum(sort.n) : stub.big}</b>}
+          {stub.small && !stub.logo && <span>{stub.small}</span>}
         </div>
       )}
       {/* **طبقاتُ الكرت نفسُها** (محمد ٢٠٢٦-١١-٠١: «البادج منحشرٌ مع البيانات… لا تنظيمَ بصريًّا عكسَ الكارد»): كانت الشاراتُ
