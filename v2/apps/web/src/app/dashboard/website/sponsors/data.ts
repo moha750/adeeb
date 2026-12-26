@@ -18,18 +18,21 @@ export type SponsorRow = {
   badge: string | null;
   logoUrl: string;
   linkUrl: string | null;
+  mapUrl: string | null;
   description: string | null;
+  photoUrl: string | null;
+  sinceYear: number | null;
   order: number;
 };
 
-/** قائمة الرعاة مرتّبةً (order تصاعديًّا). */
+/** قائمة الشركاء مرتّبةً (order تصاعديًّا). */
 export async function getSponsors(): Promise<{ sponsors: SponsorRow[]; error: string | null }> {
   const sb = service();
   if (!sb) return { sponsors: [], error: KEY_HINT };
 
   const { data, error } = await sb
     .from("sponsors")
-    .select("id, name, badge, logo_url, link_url, description, order")
+    .select("id, name, badge, logo_url, link_url, map_url, description, photo_url, since_year, order")
     .order("order", { ascending: true })
     .order("created_at", { ascending: false });
   if (error) return { sponsors: [], error: error.message };
@@ -40,20 +43,16 @@ export async function getSponsors(): Promise<{ sponsors: SponsorRow[]; error: st
     badge: s.badge ?? null,
     logoUrl: s.logo_url,
     linkUrl: s.link_url ?? null,
+    mapUrl: s.map_url ?? null,
     description: s.description ?? null,
+    photoUrl: s.photo_url ?? null,
+    sinceYear: s.since_year ?? null,
     order: s.order,
   }));
   return { sponsors, error: null };
 }
 
-export type SponsorEditData = {
-  id: string;
-  name: string;
-  badge: string | null;
-  logoUrl: string;
-  linkUrl: string | null;
-  description: string | null;
-};
+export type SponsorEditData = Omit<SponsorRow, "order">;
 
 export async function getSponsorForEdit(id: string): Promise<{ sponsor: SponsorEditData | null; error: string | null }> {
   const sb = service();
@@ -61,7 +60,7 @@ export async function getSponsorForEdit(id: string): Promise<{ sponsor: SponsorE
 
   const { data, error } = await sb
     .from("sponsors")
-    .select("id, name, badge, logo_url, link_url, description")
+    .select("id, name, badge, logo_url, link_url, map_url, description, photo_url, since_year")
     .eq("id", id)
     .maybeSingle();
   if (error) return { sponsor: null, error: error.message };
@@ -74,7 +73,10 @@ export async function getSponsorForEdit(id: string): Promise<{ sponsor: SponsorE
       badge: data.badge ?? null,
       logoUrl: data.logo_url,
       linkUrl: data.link_url ?? null,
+      mapUrl: data.map_url ?? null,
       description: data.description ?? null,
+      photoUrl: data.photo_url ?? null,
+      sinceYear: data.since_year ?? null,
     },
     error: null,
   };

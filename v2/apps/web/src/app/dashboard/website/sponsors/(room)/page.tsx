@@ -11,14 +11,14 @@ import { roomMetadata } from "@/app/_ad/metadata";
 export const metadata = roomMetadata(SPONSORS_ROOM);
 
 /**
- * غرفةُ الرعاة والشركاء على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠١). المجموعةُ `(room)` تحصر حالتَي التحميل والخطأ في
+ * غرفةُ شركاء أدِيب على قالب «قائمة السجلّات» (٢٠٢٦-١١-٠١). المجموعةُ `(room)` تحصر حالتَي التحميل والخطأ في
  * الغرفة وحدها: التحريرُ والإنشاءُ (`[id]/edit`، `new`) أشقّاؤها، فلا يريان هيكلَ القائمة وهما يُفتحان.
  */
 export default async function SponsorsPage() {
   const denied = await denyUnless("/dashboard/website/sponsors");
   if (denied) return denied;
 
-  if (!(await getWebsiteManager("sponsors"))) return <WebsiteDenied section="الرعاة" />;
+  if (!(await getWebsiteManager("sponsors"))) return <WebsiteDenied section="الشركاء" />;
 
   const { sponsors, error } = await getSponsors();
   if (error) return <AdRoomError {...SPONSORS_ROOM} message={error} />;

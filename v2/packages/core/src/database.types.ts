@@ -4526,9 +4526,12 @@ export type Database = {
           description: string | null
           id: string
           link_url: string | null
+          map_url: string | null
           logo_url: string
           name: string
           order: number
+          photo_url: string | null
+          since_year: number | null
         }
         Insert: {
           badge?: string | null
@@ -4537,9 +4540,12 @@ export type Database = {
           description?: string | null
           id?: string
           link_url?: string | null
+          map_url?: string | null
           logo_url: string
           name: string
           order?: number
+          photo_url?: string | null
+          since_year?: number | null
         }
         Update: {
           badge?: string | null
@@ -4548,9 +4554,12 @@ export type Database = {
           description?: string | null
           id?: string
           link_url?: string | null
+          map_url?: string | null
           logo_url?: string
           name?: string
           order?: number
+          photo_url?: string | null
+          since_year?: number | null
         }
         Relationships: [
           {

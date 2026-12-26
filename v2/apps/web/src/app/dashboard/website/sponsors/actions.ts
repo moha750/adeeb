@@ -4,6 +4,8 @@ import { createAdeebServiceClient } from "@adeeb/core";
 import { revalidatePath } from "next/cache";
 import { getWebsiteManager } from "@/lib/website/authz";
 import { UPLOAD_RULES, checkFile } from "@/lib/upload";
+import { readMapLink, readPartnerLink } from "@/lib/partnerLink";
+import { DESC_MAX, LINK_BAD, LINK_IS_MAP, MAP_BAD, isSinceYear } from "./vocab";
 
 export type SponsorResult = { ok: boolean; message: string; id?: string };
 
@@ -21,11 +23,12 @@ function service() {
 }
 
 const NO_KEY = "إعداد الخادم ناقص (مفتاح الخدمة).";
-const NO_PERM = "لا تملك صلاحية إدارة الرعاة.";
+const NO_PERM = "لا تملك صلاحية إدارة الشركاء.";
 
-/** ينعش لوحة الرعاة (لا قسم علنيّ للرعاة بعد؛ يُضاف الإنعاش العلنيّ يوم يُبنى القسم). */
+/** اللوحةُ والرئيسيةُ معًا: الكتابُ فيها يقرأ الجدولَ نفسَه */
 function revalidateSponsors() {
   revalidatePath("/dashboard/website/sponsors");
+  revalidatePath("/");
 }
 
 /* ── الإنشاء والتحرير ── */
@@ -35,13 +38,27 @@ export type SponsorInput = {
   badge?: string | null;
   logoUrl: string;      // مطلوب (العمود NOT NULL في القاعدة)
   linkUrl?: string | null;
+  mapUrl?: string | null;
   description?: string | null;
+  photoUrl?: string | null;
+  sinceYear?: number | null;
 };
+
+const ours = (u: string) => u.startsWith(`${process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()}/storage/v1/object/public/${BUCKET}/${PREFIX}/`);
 
 /** التحقّق المشترك — نفس قيود القاعدة برسائل عربيّة (لا نثق بالعميل). */
 function validate(input: SponsorInput): string | null {
-  if (!clean(input.name)) return "اسم الراعي مطلوب.";
-  if (!clean(input.logoUrl)) return "شعار الراعي مطلوب. ارفع صورةً أوّلًا.";
+  if (!clean(input.name)) return "اسم الشريك مطلوب.";
+  const logo = clean(input.logoUrl), photo = clean(input.photoUrl), link = clean(input.linkUrl);
+  if (!logo) return "شعار الشريك مطلوب. ارفعه أولًا.";
+  // الصورُ من مخزننا وحده، والرابطُ رابطُ ويب: كلاهما يُعرض لكلّ زائرٍ في الرئيسية
+  if (!ours(logo) || (photo && !ours(photo))) return "ارفع الصورة من جديد.";
+  if (link && !readPartnerLink(link)) return LINK_BAD;
+  if (link && readMapLink(link)) return LINK_IS_MAP;
+  if (clean(input.mapUrl) && !readMapLink(input.mapUrl)) return MAP_BAD;
+  if ((clean(input.description)?.length ?? 0) > DESC_MAX) return `النبذة أطول من ${DESC_MAX} حرفًا.`;
+  const y = input.sinceYear;
+  if (y != null && !isSinceYear(y)) return "اكتب سنة بداية الشراكة بأربعة أرقام، ولا تكون بعد هذه السنة.";
   return null;
 }
 
@@ -51,8 +68,11 @@ function columns(input: SponsorInput) {
     name: clean(input.name),
     badge: clean(input.badge),
     logo_url: clean(input.logoUrl),
-    link_url: clean(input.linkUrl),
+    link_url: readPartnerLink(input.linkUrl)?.href ?? null,
+    map_url: readMapLink(input.mapUrl),
     description: clean(input.description),
+    photo_url: clean(input.photoUrl),
+    since_year: input.sinceYear ?? null,
   };
 }
 
@@ -73,10 +93,10 @@ export async function createSponsor(input: SponsorInput): Promise<SponsorResult>
     .insert({ ...columns(input), order: nextOrder, created_by: mgr.userId })
     .select("id")
     .single();
-  if (error || !created) return { ok: false, message: `تعذّر إضافة الراعي: ${error?.message ?? "بلا تفاصيل"}` };
+  if (error || !created) return { ok: false, message: `تعذّر إضافة الشريك: ${error?.message ?? "بلا تفاصيل"}` };
 
   revalidateSponsors();
-  return { ok: true, message: "أُضيف الراعي.", id: created.id };
+  return { ok: true, message: "أُضيف الشريك.", id: created.id };
 }
 
 export async function updateSponsor(id: string, input: SponsorInput): Promise<SponsorResult> {
@@ -102,8 +122,8 @@ export async function deleteSponsor(id: string): Promise<SponsorResult> {
   if (!sb) return { ok: false, message: NO_KEY };
 
   const { data: s, error } = await sb.from("sponsors").select("id, name").eq("id", id).maybeSingle();
-  if (error) return { ok: false, message: `تعذّر قراءة الراعي: ${error.message}` };
-  if (!s) return { ok: false, message: "لا وجود لهذا الراعي." };
+  if (error) return { ok: false, message: `تعذّر قراءة الشريك: ${error.message}` };
+  if (!s) return { ok: false, message: "لا وجود لهذا الشريك." };
 
   const { error: dErr } = await sb.from("sponsors").delete().eq("id", id);
   if (dErr) return { ok: false, message: `تعذّر الحذف: ${dErr.message}` };
@@ -112,7 +132,7 @@ export async function deleteSponsor(id: string): Promise<SponsorResult> {
   return { ok: true, message: `حُذف «${s.name}».` };
 }
 
-/** تحريك راعٍ خطوةً — يبادل قيمة `order` مع جاره في الاتّجاه المطلوب. */
+/** تحريك شريك خطوةً — يبادل قيمة `order` مع جاره في الاتّجاه المطلوب. */
 export async function moveSponsor(id: string, dir: "up" | "down"): Promise<SponsorResult> {
   const mgr = await getWebsiteManager("sponsors");
   if (!mgr) return { ok: false, message: NO_PERM };
@@ -123,10 +143,10 @@ export async function moveSponsor(id: string, dir: "up" | "down"): Promise<Spons
   if (error) return { ok: false, message: error.message };
   const list = rows ?? [];
   const i = list.findIndex((r) => r.id === id);
-  if (i === -1) return { ok: false, message: "لا وجود لهذا الراعي." };
+  if (i === -1) return { ok: false, message: "لا وجود لهذا الشريك." };
 
   const j = dir === "up" ? i - 1 : i + 1;
-  if (j < 0 || j >= list.length) return { ok: false, message: "الراعي في الطرف بالفعل." };
+  if (j < 0 || j >= list.length) return { ok: false, message: "الشريك في الطرف بالفعل." };
 
   const a = list[i], b = list[j];
   const aOrder = a.order === b.order ? (dir === "up" ? b.order + 1 : b.order - 1) : b.order;
@@ -140,7 +160,7 @@ export async function moveSponsor(id: string, dir: "up" | "down"): Promise<Spons
   return { ok: true, message: dir === "up" ? "حُرّك لأعلى." : "حُرّك لأسفل." };
 }
 
-/* ── رفع شعار الراعي إلى دلو images تحت بادئة sponsors/ ── */
+/* ── رفع شعار الشريك وصورته إلى دلو images تحت بادئة sponsors/ ── */
 
 export type UploadResult = { ok: boolean; message?: string; url?: string };
 
@@ -151,14 +171,14 @@ const EXT_BY_MIME: Record<string, string> = {
   "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
 };
 
-export async function uploadSponsorLogo(formData: FormData): Promise<UploadResult> {
+export async function uploadSponsorImage(formData: FormData): Promise<UploadResult> {
   const mgr = await getWebsiteManager("sponsors");
   if (!mgr) return { ok: false, message: NO_PERM };
   const sb = service();
   if (!sb) return { ok: false, message: NO_KEY };
 
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "لم يُرفَق شعار." };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "لم تُرفق صورة." };
   // الحدُّ والجملةُ من قانون المرفقات (`lib/upload`) — ظهيرُ الخادم يقول ما قاله العميل
   const why = checkFile(file, RULE);
   if (why) return { ok: false, message: why };
@@ -167,7 +187,7 @@ export async function uploadSponsorLogo(formData: FormData): Promise<UploadResul
 
   const path = `${PREFIX}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-  if (error) return { ok: false, message: `تعذّر رفع الشعار: ${error.message}` };
+  if (error) return { ok: false, message: `تعذّر الرفع: ${error.message}` };
 
   const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
   return { ok: true, url: data.publicUrl };
