@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "@/app/_components/glyphs";
-import { CLUB_ACCOUNTS, CLUB_EMAIL, CLUB_HANDLE, CLUB_WA_NUMBER, clubWaLink } from "@/lib/clubContact";
+import { CLUB_ACCOUNTS, CLUB_EMAIL, CLUB_WA_NUMBER, clubWaLink } from "@/lib/clubContact";
 import { AttractVideo } from "./AttractVideo";
 import { EventStrip } from "./EventStrip";
 import { GamesLogo } from "./GamesLogo";
@@ -169,9 +169,8 @@ export function Hub({
             </ul>
           </div>
           <div>
-            <p className="agm-foot-h">
-              حساباتنا <span dir="ltr">@{CLUB_HANDLE}</span>
-            </p>
+            {/* بلا معرّفٍ بجانب العنوان: معرّفُ سناب ولينكدإن غيرُ `@AB_KFU` */}
+            <p className="agm-foot-h">حساباتنا</p>
             <ul className="agm-socials">
               {CLUB_ACCOUNTS.map((a) => (
                 <li key={a.href}>
