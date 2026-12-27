@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { shareOg } from "@/lib/share";
 import { REG_BASE, articleCount, docs } from "@/lib/regulations/data";
@@ -41,7 +41,7 @@ export default async function RegulationsIndex() {
             signers={signers} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

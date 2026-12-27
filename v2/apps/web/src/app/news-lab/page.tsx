@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "../_components/SiteHeader";
 import { getMoreNews, getNewsActivity, getPublicNewsItem } from "../news/data";
 import { getApprovedComments } from "../news/[slug]/data";
@@ -40,7 +40,7 @@ export default async function NewsLab({ searchParams }: { searchParams: Promise<
           <NewsRead n={n} comments={comments} more={more} activity={activity} coverage={cov === "tag" ? "tag" : "note"} noToc={toc === "off"} chapters={ch === "group" ? "group" : "plate"} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

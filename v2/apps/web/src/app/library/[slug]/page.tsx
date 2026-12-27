@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import type { BookReaderPage } from "@adeeb/design-system";
 import { createAdeebServerClient } from "@adeeb/core";
 import { KIND_META, yearLabel, type BookKind } from "../../dashboard/library/vocab";
@@ -93,7 +93,7 @@ export default async function BookReaderPage({ params, searchParams }: { params:
           />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

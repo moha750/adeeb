@@ -1,7 +1,7 @@
 import "@adeeb/design-system/ad.css";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { getSessionAdmin } from "@/lib/auth";
 import { isAdeebMember } from "@/lib/memberRecord";
@@ -65,7 +65,7 @@ export default async function JoinPage() {
           <JoinRoom org={org} committees={committees} stage={stage} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

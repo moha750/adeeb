@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { AdNote } from "@/app/_ad/primitives";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { getPublicOrg } from "./data";
@@ -34,7 +34,7 @@ export default async function StructurePage() {
           {data ? <TreeMix org={data} /> : <AdNote tone="bad" title="تعذّر تحميل الهيكل الآن">أعد المحاولة بعد قليل.</AdNote>}
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

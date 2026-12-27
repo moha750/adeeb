@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { personTitle } from "@/lib/positionLabel";
 import { shareOg } from "@/lib/share";
@@ -55,7 +55,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
           <MemberPublic me={me} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

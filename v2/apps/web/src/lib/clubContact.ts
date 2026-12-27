@@ -16,11 +16,13 @@ export const clubWaLink = (text?: string) =>
 export const CLUB_EMAIL = "adeeb.kfu@gmail.com";
 
 export const CLUB_HANDLE = "AB_KFU";
-export const CLUB_ACCOUNTS: { label: string; href: string }[] = [
-  { label: "إكس", href: `https://x.com/${CLUB_HANDLE}` },
-  { label: "إنستقرام", href: `https://instagram.com/${CLUB_HANDLE}` },
-  { label: "سناب", href: "https://www.snapchat.com/@adeeb_kfu" },
-  { label: "يوتيوب", href: `https://youtube.com/@${CLUB_HANDLE}` },
-  { label: "تيك توك", href: `https://tiktok.com/@${CLUB_HANDLE}` },
-  { label: "لينكدإن", href: "https://www.linkedin.com/company/adeeb/" },
+/** `place` مفتاحُ أيقونته في `InkMark` */
+export type ClubPlace = "x" | "instagram" | "snapchat" | "youtube" | "tiktok" | "linkedin";
+export const CLUB_ACCOUNTS: { place: ClubPlace; label: string; href: string }[] = [
+  { place: "x", label: "إكس", href: `https://x.com/${CLUB_HANDLE}` },
+  { place: "instagram", label: "إنستقرام", href: `https://instagram.com/${CLUB_HANDLE}` },
+  { place: "snapchat", label: "سناب شات", href: "https://www.snapchat.com/@adeeb_kfu" },
+  { place: "youtube", label: "يوتيوب", href: `https://youtube.com/@${CLUB_HANDLE}` },
+  { place: "tiktok", label: "تيك توك", href: `https://tiktok.com/@${CLUB_HANDLE}` },
+  { place: "linkedin", label: "لينكدإن", href: "https://www.linkedin.com/company/adeeb/" },
 ];

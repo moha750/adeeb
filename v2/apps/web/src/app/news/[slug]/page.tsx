@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { getMoreNews, getNewsActivity, getPublicNewsItem } from "../data";
 import { NewsRead } from "@/app/_ad/rooms/NewsReadRoom";
 import { ReadingProgress } from "./_parts/ReadingProgress";
@@ -52,7 +52,7 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
           <NewsRead n={n} comments={comments} more={more} activity={activity} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

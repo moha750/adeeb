@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import type { Metadata } from "next";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { shareOg } from "@/lib/share";
 import { getPartnersPage } from "./data";
@@ -32,7 +32,7 @@ export default async function PartnersPage() {
           <PartnersRoom data={data} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

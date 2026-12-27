@@ -1,7 +1,7 @@
 import "@adeeb/design-system/ad.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "../_components/SiteHeader";
 import { LabRead } from "./LabRead";
 import type { PublicActivity } from "../activities/data";
@@ -65,7 +65,7 @@ export default async function EventLab({ searchParams }: { searchParams: Promise
           <LabRead a={cur.a} demo={cur.demo} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

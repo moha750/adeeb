@@ -1,4 +1,4 @@
-import { Footer, Container, LandingHeading, Reveal, Ambient } from "@adeeb/design-system";
+import { Container, LandingHeading, Reveal, Ambient } from "@adeeb/design-system";
 import { StoryOpening } from "./_story/StoryOpening";
 import { WorksGallery } from "./_components/WorksGallery";
 import { BoardMembers } from "./_components/BoardMembers";
@@ -8,6 +8,7 @@ import { SonicIdentity } from "./_components/SonicIdentity";
 import { getDesk } from "./_components/deskData";
 import { FaqDesk } from "./_components/FaqDesk";
 import { ContactLetter } from "./_components/ContactLetter";
+import { SiteFooter } from "./_components/SiteFooter";
 import { JoinBadge } from "./_components/JoinBadge";
 import { ClubStamps } from "./_components/ClubStamps";
 import { PartnersBook } from "./_components/PartnersBook";
@@ -120,7 +121,7 @@ export default async function Home() {
         {/* دعوةُ الانضمام: بطاقةٌ معلّقةٌ تنتظر اسمَ صاحبها */}
         <JoinBadge />
       </main>
-      <Footer />
+      <SiteFooter signed />
     </>
   );
 }

@@ -5252,7 +5252,7 @@ html:has(.ad-dframe), html:has(.ad-dframe) body { background: transparent; }
 .ad-rg-fab[data-off] { display: none; }
 .ad-rg-fab > .ad-btn { box-shadow: var(--ad-lift); }
 @media print {
-  body:has(.ad-rg-doc) :is(.shdr, .sftr, .toast-stack) { display: none; }
+  body:has(.ad-rg-doc) :is(.shdr, .ad-ftr, .toast-stack) { display: none; }
   body:has(.ad-rg-doc) .ad-pub { padding: 0; }
   .ad-rg-doc :is(.ad-pr-back, .ad-pr-plate, .ad-pr-side, .ad-rg-narrow, .ad-rg-acts, .ad-rg-next, .ad-note), .ad-rg-fab { display: none; }
   .ad-rg-doc .ad-pr-body { display: block; margin: 0; }
@@ -5286,8 +5286,7 @@ body:has(.ad-pub) { background: var(--ad-ground); }
 .ad-pub { min-block-size: 70vh; padding-block: var(--space-6) clamp(var(--space-10), 6vw, var(--space-16)); background: var(--ad-ground); color: var(--ad-ink); }
 .ad-pub-wrap { inline-size: 100%; max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--space-4); }
 /* **قاعُ الصفحة فسحةٌ واحدة** (محمد ١١-٢٤: «مسافةٌ ضخمةٌ بين الفوتر وما فوقه»): كان حشوتين — حشوةُ `.ad-pub` (حتى ٩٦) وهامشُ التذييل
-   القديم (`.sftr` ٩٦) — فصار ١٩٢. فالفسحةُ للصفحة وحدها بإيقاع ما بين أقسامها (٤٠ إلى ٦٤)، والتذييلُ بعد قالبٍ لا هامشَ له */
-.ad-pub + .sftr { margin-top: 0; }
+   القديم (٩٦) — فصار ١٩٢. فالفسحةُ للصفحة وحدها بإيقاع ما بين أقسامها (٤٠ إلى ٦٤)، والتذييلُ بعد قالبٍ لا هامشَ له */
 @media (min-width: 40rem) { .ad-pub-wrap { padding-inline: var(--space-6); } }
 
 .ad-pi {
@@ -8293,3 +8292,64 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
   .ad-ltr textarea { --row: 2.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ad-ltr, .ad-ltr * { transition: none; animation: none; } }
+
+/* ═══ تذييلُ الموقع: الصفحةُ تنتهي بتوقيع أدِيب (٢٠٢٦-١٢-٢٧) ═══
+   التوقيعُ حبرٌ على الصفحة نفسِها بلا كرت، تكتبه ريشةُ أدِيب مرّةً ثم ترتاح بجانبه. وهو للرئيسية وحدها، ولبقيّة الصفحات اللوحُ القصيرُ بلا توقيع. ومقاسُ كلِّ ما فيه من عرضه (`cqi`) */
+.ad-ftr { --sgn: 22rem; padding-block: var(--space-16) var(--space-6); overflow: clip; }
+/* القالبُ العامُّ يترك فسحتَه قبل التذييل، فلا تتضاعف */
+.ad-pub + .ad-ftr.ad-ftr { padding-block-start: 0; }
+.ad-ftr ul { list-style: none; }
+.ad-ftr .ad-ink { color: inherit; }
+.ad-ftr-end { display: grid; justify-items: center; padding-block-end: var(--space-10); }
+/* الريشةُ والتوقيعُ كتلةٌ واحدةٌ في الوسط، فيُزاح التوقيعُ يمينًا بنصف ما تشغله الريشة */
+.ad-ftr-sign { inline-size: var(--sgn); margin-inline-end: calc(var(--sgn) * .62); }
+.ad-ftr-bye { margin-inline-start: calc(var(--space-8) * -1); font-size: var(--ad-t-section); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); }
+.ad-sgn { container-type: inline-size; position: relative; inline-size: 100%; color: var(--ad-ink-head); }
+.ad-sgn > svg { display: block; inline-size: 100%; block-size: auto; }
+/* القناعُ تسوقه ساعةُ المكوّن، لا حركةُ `.ad-ink` */
+.ad-sgn mask > path { animation: none; }
+/* أصلُ الدوران سنُّ الريشة، وموضعُ الراحة هو `REST` في المكوّن */
+.ad-sgn-quill { position: absolute; inset: 0 auto auto 0; inline-size: 52cqi; block-size: auto; max-inline-size: none; margin-block-start: -67.1cqi; transform-origin: .5% 99.6%; translate: -4.6cqi 64.5cqi; rotate: -84deg; filter: drop-shadow(0 10px 10px color-mix(in oklab, var(--navy-950) 22%, transparent)); pointer-events: none; user-select: none; }
+.ad-sgn:not([data-pen="done"]) > .ad-sgn-quill { opacity: 0; will-change: translate, rotate; }
+[data-theme="dark"] .ad-sgn-quill { filter: brightness(1.45) saturate(.8); }
+.ad-ftr-who { margin-block-start: var(--space-3); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); }
+.ad-ftr-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-8); margin-block-start: var(--space-8); }
+.ad-ftr-acc a { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-ink-head); }
+.ad-ftr-acc .is-mark { transition: rotate var(--ad-dur-lift) var(--ad-ease-out); }
+/* تظليلُ العناوين نفسُه يمرّ على الكلمة من أوّلها */
+.ad-ftr-acc a > span { position: relative; isolation: isolate; }
+.ad-ftr-acc a > span::before { content: ""; position: absolute; z-index: var(--ad-z-under); inset: auto -.2em .02em; block-size: .5em; border-radius: var(--radius-sm); background: var(--ad-title-mark); clip-path: inset(0 0 0 100%); transition: clip-path var(--ad-dur-sheen) var(--ad-ease-out); }
+.ad-ftr-acc a:focus-visible > span::before { clip-path: inset(0); }
+@media (hover: hover) and (pointer: fine) {
+  .ad-ftr-acc a:hover > span::before { clip-path: inset(0); }
+  .ad-ftr-acc a:hover > .is-mark { rotate: -8deg; }
+}
+.ad-ftr-base { display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
+.ad-ftr-base > * { position: relative; }
+.ad-ftr-base ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-6); }
+.ad-ftr-base nav a { display: inline-flex; align-items: center; min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
+.ad-ftr-low { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-block-start: var(--space-3); border-block-start: 1px solid var(--ad-plate-hair); font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
+.ad-ftr-top { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-medium); color: inherit; cursor: pointer; }
+.ad-ftr-top > svg { transition: translate var(--ad-dur) var(--ad-ease-out); }
+@media (hover: hover) and (pointer: fine) { .ad-ftr-base nav a:hover { color: var(--ad-white); } .ad-ftr-top:hover > svg { translate: 0 -3px; } }
+.ad-ftr :is(a, button):focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
+.ad-ftr-base :is(a, button):focus-visible { outline-color: var(--ad-white); }
+/* بلا توقيع: الشعارُ والحساباتُ في رأس اللوح */
+.ad-ftr-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); padding-block-end: var(--space-3); border-block-end: 1px solid var(--ad-plate-hair); }
+.ad-ftr-logo > img { display: block; block-size: 2.875rem; inline-size: auto; }
+.ad-ftr-head > .ad-ftr-acc { margin: 0; gap: 0 var(--space-6); }
+.ad-ftr-head > .ad-ftr-acc a { color: var(--ad-plate-ink); }
+.ad-ftr-head > .ad-ftr-acc a > span::before { background: var(--ad-plate-hair); }
+@media (max-width: 63.9375rem) { .ad-ftr-head > .ad-ftr-acc { column-gap: var(--space-4); } .ad-ftr-head > .ad-ftr-acc a { font-size: var(--ad-t-ui); } }
+@media (max-width: 47.9375rem) {
+  .ad-ftr { --sgn: min(20rem, 53vw); padding-block-start: var(--space-10); }
+  .ad-ftr-bye { margin-inline-start: 0; }
+  .ad-ftr-base { padding-inline: var(--space-4); }
+  .ad-ftr-head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .ad-ftr-head > .ad-ftr-acc a { font-size: var(--ad-t-body); }
+  .ad-ftr-head > .ad-ftr-acc { display: grid; column-gap: var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-ftr-low { flex-wrap: nowrap; gap: var(--space-2); font-size: var(--ad-t-meta); }
+  .ad-ftr-acc { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; inline-size: 100%; gap: var(--space-2) var(--space-3); }
+  .ad-ftr-base nav > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .ad-ftr * { transition: none; } }

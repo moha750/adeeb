@@ -1,5 +1,5 @@
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { getShelf } from "./shelf";
 import { LibraryIndex } from "../_ad/rooms/PublicIndexRooms";
 import { SiteHeader } from "../_components/SiteHeader";
@@ -18,7 +18,7 @@ export default async function LibraryPage() {
     <>
       <SiteHeader activeHref="/library" />
       <main className="ad-pub"><div className="ad-pub-wrap"><LibraryIndex books={books} error={error} /></div></main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }
