@@ -114,7 +114,7 @@ export function PartnersBook({ items }: { items: Partner[] }) {
   const rides = leaf?.back && leaf.from !== null ? items[leaf.from].photo : null;
   const left = pen === "wait" ? pen : undefined;
   return (
-    <section id="partners" className="ad-ddc">
+    <section id="partners" className="ad-hms ad-ddc">
       <Container>
         <LandingHeading eyebrow="معًا" title="شركاء أدِيب" deck="في أول كل كتاب إهداء لمن وقف مع صاحبه، وهذا إهداؤنا." />
       </Container>

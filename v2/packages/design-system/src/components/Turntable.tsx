@@ -177,6 +177,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
   /** تُفلَت اليدُ من غير رفعها: نافذةٌ غابت أو تبويبٌ تبدّل. */
   const letGoRef = useRef<() => void>(() => {});
   const [on, setOn] = useState(false);
+  /** ضُغط الزرُّ ولم يصل الصوتُ بعد: الأسطوانةُ ساكنةٌ والزرُّ يقول إنّه يجهّز. */
+  const [waiting, setWaiting] = useState(false);
 
   /** حالُ الجهاز في مرجعٍ لا في حالة React: يتبدّل ستّين مرّةً في الثانية. */
   const st = useRef({
@@ -188,6 +190,13 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     /** المحرّكُ يريد، والسرعةُ `v` تلحق به (١ = الطبيعيّة). */
     motor: false,
     v: 0,
+    /** الصوتُ جارٍ فعلًا، يُعرف من تقدّم وقته لا من حدثٍ يعلنه: سفاري يقول «يعمل» وهو ينتظر الشبكة. */
+    live: false,
+    seenAt: 0,
+    seenT: 0,
+    waiting: false,
+    /** جهازُ لمس: لا مسارَ صوتيًّا معقّدًا ولا سرعةَ تتبدّل، ففي WebKit هما ما يؤخّر الصوتَ ويقطعه. */
+    plain: false,
     /** تبدأ متأخّرةً بقدر دورة الظهور، فتستقرّ والنقشُ معتدل. */
     spin: -INTRO,
     /** يدٌ على الأسطوانة. */
@@ -220,8 +229,9 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const a = audioRef.current;
     const s = st.current;
     if (!a) return;
+    if (a.error) a.load(); // انقطع من قبل، فيُطلب من جديد
     /* السياقُ الصوتيّ لا يفتحه المتصفّحُ إلا داخل نقرة، فيُبنى هنا مرّة. وإن تعذّر سُمع اللحنُ بعلوّ العنصر نفسِه. */
-    if (!graphRef.current) {
+    if (!graphRef.current && !s.plain) {
       try {
         const Ctx = window.AudioContext ?? window.webkitAudioContext;
         if (Ctx) {
@@ -238,10 +248,15 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     void graphRef.current?.ctx.resume();
     window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: id }));
     s.motor = true;
+    s.live = false;
+    s.seenT = a.currentTime;
     setOn(true);
-    a.preservesPitch = false; // السرعةُ والطبقةُ معًا، كما في الأسطوانة الحقيقيّة
-    a.playbackRate = s.reduced ? 1 : Math.max(V_MIN, Math.min(1, s.v));
-    a.play().catch(() => {
+    // يبدأ بسرعته التامّة: تبطيئُه قبل أن يصل يُربك المتصفّحَ في تقدير ما يكفيه من الشبكة. والتدرّجُ بعد أن يُسمَع
+    a.preservesPitch = s.plain; // السرعةُ والطبقةُ معًا، كما في الأسطوانة الحقيقيّة
+    a.playbackRate = 1;
+    if (s.plain) a.volume = 1;
+    a.play().catch((e: unknown) => {
+      if (e instanceof DOMException && e.name === "AbortError") return; // أُوقف قبل أن يبدأ، أو تلته ضغطةٌ أخرى
       s.motor = false;
       setOn(false);
     });
@@ -250,8 +265,10 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
 
   /** يُرفع المحرّك وحده: الأسطوانةُ تقف بثقلها، والصوتُ ينزل معها. */
   const stop = useCallback(() => {
-    st.current.motor = false;
+    const s = st.current;
+    s.motor = false;
     setOn(false);
+    if (s.plain || !s.live) audioRef.current?.pause();
     wakeRef.current();
   }, []);
 
@@ -268,6 +285,27 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     a.preload = "none";
     a.src = src;
     audioRef.current = a;
+    s.plain = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
+    /* **اللحنُ يُجلَب كاملًا حين يصل الزائرُ إلى القسم**، فيبدأ مع الضغطة. و`preload` لا يكفي: سفاري الجوّال لا يطيعه.
+       ومن ضغط قبل أن يكتمل سمعه من الشبكة مباشرةً وأُلغي الجلب. ومن طلب توفيرَ البيانات لا يُجلَب له. */
+    let blobUrl = "";
+    const fetching = new AbortController();
+    let asked = false;
+    const bring = () => {
+      if (asked || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      asked = true;
+      fetch(src, { signal: fetching.signal, priority: "low" } as RequestInit)
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((file) => {
+          if (!file || fetching.signal.aborted) return;
+          blobUrl = URL.createObjectURL(file);
+          if (s.t > 0) s.pendingSeek = s.t;
+          a.src = blobUrl;
+        })
+        .catch(() => {}); // يبقى الرابطُ الأصليّ
+    };
+    const onPlay = () => fetching.abort();
 
     let D = 0;
     let dpr = 1;
@@ -277,6 +315,9 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     let played: HTMLCanvasElement | null = null;
     let base: HTMLCanvasElement | null = null;
     let light: HTMLCanvasElement | null = null;
+    let arm: HTMLCanvasElement | null = null;
+    let armAt = NaN;
+    let armUp = NaN;
     const stamp = new Image();
 
     const paintBase = (g: CanvasRenderingContext2D) => {
@@ -343,12 +384,41 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         g.fillStyle = sheen;
         g.fill();
       }
+      // المحور
+      const pin = g.createRadialGradient(-D * 0.005, -D * 0.005, 0, 0, 0, D * 0.015);
+      pin.addColorStop(0, pal.ink);
+      pin.addColorStop(1, pal.track);
+      g.shadowColor = alpha(pal.deep, 0.8);
+      g.shadowBlur = D * 0.012 * dpr;
+      g.shadowOffsetX = g.shadowOffsetY = D * 0.006 * dpr;
+      circle(g, 0, 0, D * 0.014);
+      g.fillStyle = pin;
+      g.fill();
+    };
+
+    /** ورقةُ الوسط بنقشها: تُرسَم وحدَها فوق الأسطوانة حين يصل النقش، فلا تُعاد الأخاديدُ من أجله. */
+    const paintLabel = (c: CanvasRenderingContext2D) => {
+      const L = D * G.label;
+      const lab = c.createLinearGradient(-L, -L, L, L);
+      lab.addColorStop(0, pal.labelA);
+      lab.addColorStop(1, pal.labelB);
+      circle(c, 0, 0, L);
+      c.fillStyle = lab;
+      c.fill();
+      if (!stamp.complete || !stamp.naturalWidth) return;
+      // وحدةٌ واحدةٌ كبيرة تغطّي الرقعة شفيفةً: تُقرأ من أوّل نظرة، وبها يُرى الدوران (محمد ٢٠٢٦-١٢-٢٢)
+      c.save();
+      c.clip();
+      c.globalAlpha = 0.38;
+      const w = L * 10.4;
+      const h = (w * stamp.naturalHeight) / stamp.naturalWidth;
+      c.drawImage(stamp, -w / 2, -h / 2, w, h);
+      c.restore();
     };
 
     const build = () => {
       if (!D) return;
       const R = D * G.disc;
-      const L = D * G.label;
       disc = layer(D, dpr, (c) => {
         // نقاطُ حافّة الصحن: بها يُرى الدورانُ وتُعرف السرعة، كما في الأجهزة الحقيقيّة
         c.fillStyle = alpha(pal.played, 0.55);
@@ -363,24 +433,13 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         c.fill();
         paintGrooves(c, D, peaks, pal.track, 0.1, 0.52);
         paintLeads(c, D, alpha(pal.track, 0.4));
-        const lab = c.createLinearGradient(-L, -L, L, L);
-        lab.addColorStop(0, pal.labelA);
-        lab.addColorStop(1, pal.labelB);
-        circle(c, 0, 0, L);
-        c.fillStyle = lab;
-        c.fill();
-        if (stamp.complete && stamp.naturalWidth) {
-          // وحدةٌ واحدةٌ كبيرة تغطّي الرقعة شفيفةً: تُقرأ من أوّل نظرة، وبها يُرى الدوران (محمد ٢٠٢٦-١٢-٢٢)
-          c.clip();
-          c.globalAlpha = 0.38;
-          const w = L * 10.4;
-          const h = (w * stamp.naturalHeight) / stamp.naturalWidth;
-          c.drawImage(stamp, -w / 2, -h / 2, w, h);
-        }
+        paintLabel(c);
       });
       played = layer(D, dpr, (c) => paintGrooves(c, D, peaks, pal.played, 0.08, 0.36));
       base = still(paintBase);
       light = still(paintLight);
+      arm = still(() => {});
+      armAt = NaN;
     };
 
     const fit = () => {
@@ -439,22 +498,9 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       }
       g.restore();
       lay(light);
-      g.save();
-      g.translate(D * G.C.x, D * G.C.y);
-      // المحور
-      const pin = g.createRadialGradient(-D * 0.005, -D * 0.005, 0, 0, 0, D * 0.015);
-      pin.addColorStop(0, pal.ink);
-      pin.addColorStop(1, pal.track);
-      g.shadowColor = alpha(pal.deep, 0.8);
-      g.shadowBlur = D * 0.012 * dpr;
-      g.shadowOffsetX = g.shadowOffsetY = D * 0.006 * dpr;
-      circle(g, 0, 0, D * 0.014);
-      g.fillStyle = pin;
-      g.fill();
-      g.restore();
     };
 
-    const drawArm = () => {
+    const paintArm = (g: CanvasRenderingContext2D) => {
       const x = D * G.P.x;
       const y = D * G.P.y;
       const L = D * G.arm;
@@ -515,11 +561,26 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       g.fill();
     };
 
+    /** الذراعُ بظلّها تُرسَم حين تتحرّك فعلًا: وهي تتبع اللحنَ لا تقطع ربعَ نقطةٍ إلّا في ثانية، والظلُّ أثقلُ ما في الإطار. */
+    const drawArm = () => {
+      if (Math.abs(s.arm - armAt) < 0.0012 && Math.abs(s.lift - armUp) < 0.01) return lay(arm);
+      armAt = s.arm;
+      armUp = s.lift;
+      const c = arm?.getContext("2d");
+      if (arm && c) {
+        c.clearRect(0, 0, arm.width / dpr, arm.height / dpr);
+        paintArm(c);
+      }
+      lay(arm);
+    };
+
     const clock = () => {
       const sec = Math.floor(s.t);
       if (sec === s.lastSec) return;
       s.lastSec = sec;
-      if (nowRef.current) nowRef.current.textContent = fmt(s.t);
+      // العقدةُ نفسُها يتبدّل نصُّها: `textContent` يعيد حسابَ الصفحة كلِّها في كلّ ثانية
+      const digits = nowRef.current?.firstChild;
+      if (digits instanceof Text) digits.data = fmt(s.t);
       const inp = seekRef.current;
       if (inp) {
         inp.max = String(Math.round(s.dur));
@@ -529,18 +590,28 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     };
 
     /** السرعةُ تلحق بالمحرّك أو باليد، والصوتُ يلحق بها سرعةً وطبقةً وعلوًّا. */
-    const turn = (dt: number) => {
+    const turn = (dt: number, now: number) => {
       const sec = dt / 1000;
+      if (a.paused) s.live = false;
+      else if (a.currentTime !== s.seenT && !a.seeking && a.readyState > 2) {
+        s.seenT = a.currentTime;
+        s.seenAt = now;
+        s.live = true;
+      } else if (now - s.seenAt > 450) s.live = false;
+      if (s.waiting !== (s.motor && !s.live)) {
+        s.waiting = !s.waiting;
+        setWaiting(s.waiting);
+      }
       if (s.held) {
         s.v = s.handV;
         s.handV *= Math.exp(-dt / 60); // يدٌ ثابتةٌ عليها توقفها
       } else {
-        const want = s.motor ? 1 : 0;
-        s.v = s.reduced ? want : s.v + (want - s.v) * (1 - Math.exp(-dt / (s.motor ? 320 : 430)));
+        const want = s.motor && s.live ? 1 : 0; // لا تدور قبل أن يُسمَع اللحن (محمد ٢٠٢٦-١٢-٢٧)
+        s.v = s.reduced ? want : s.v + (want - s.v) * (1 - Math.exp(-dt / (want ? 320 : 430)));
         if (Math.abs(s.v - want) < (want ? 0.01 : 0.004)) s.v = want;
         if (!s.reduced) s.spin = (s.spin + s.v * sec * DEG_PER_SEC) % 360;
       }
-      const heard = !a.paused && s.v > V_MIN;
+      const heard = s.live && s.v > V_MIN;
       /* ما دام يُسمَع فالصوتُ هو الساعة، لا عدُّ الإطارات: التبويبُ المخفيّ يوقف الرسمَ والصوتُ ماضٍ، ومن عدَّ إطاراتِه
          ردّ اللحنَ ثوانيَ حين يعود (محمد ٢٠٢٦-١٢-٢٢). وحين لا يُسمَع تمضي الأسطوانةُ بسرعتها ويُلحَق الصوتُ بها. */
       if (!s.held && s.armTo === null) {
@@ -554,6 +625,10 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         }
       }
       if (a.paused) return;
+      if (s.plain) {
+        a.muted = s.held || s.armTo !== null; // واليدُ عليها لا صوت
+        return;
+      }
       if (heard) {
         const rate = Math.min(2.5, s.v);
         if (Math.abs(a.playbackRate - rate) > 0.01) a.playbackRate = rate;
@@ -561,13 +636,15 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       const vol = heard && s.armTo === null ? Math.min(1, (s.v - V_MIN) / 0.35) : 0; // والإبرةُ مرفوعةً لا صوت
       if (graphRef.current) graphRef.current.gain.gain.value = vol;
       else a.volume = vol;
+      if (s.motor && !s.live && a.playbackRate !== 1) a.playbackRate = 1; // ينتظر الشبكة: لا يُبطَّأ وهو ينتظر
       if (!s.motor && !s.held && !heard) a.pause();
     };
 
     /** لن يُرسَم بعد الآن (تبويبٌ مخفيّ أو قسمٌ غاب): ما كان في طريقه يتمّ الآن، فلا يعلق بين سرعتين. */
     const settle = () => {
       letGoRef.current();
-      s.v = s.motor ? 1 : 0;
+      s.v = s.motor && s.live ? 1 : 0;
+      a.muted = false;
       if (a.paused) return;
       if (!s.motor) return a.pause();
       if (s.adrift) a.currentTime = s.t;
@@ -588,7 +665,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       raf = 0;
       const dt = s.last ? Math.min(now - s.last, 100) : 16;
       s.last = now;
-      turn(dt);
+      turn(dt, now);
 
       // تستقرّ أوّلَ ما تُرى من ربع دورة: يُفهم أنّها تدور
       if (s.introStart >= 0 && s.intro < 1) {
@@ -631,6 +708,12 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       }
       wake();
     };
+    const onFail = () => {
+      if (!s.motor) return;
+      s.motor = false;
+      setOn(false);
+      wake();
+    };
     const onEnded = () => {
       s.motor = false;
       s.t = 0;
@@ -649,6 +732,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const onOther = (e: Event) => {
       if ((e as CustomEvent<string>).detail !== id && !a.paused) a.pause();
     };
+    a.addEventListener("play", onPlay);
+    a.addEventListener("error", onFail);
     a.addEventListener("pause", onPause);
     a.addEventListener("ended", onEnded);
     a.addEventListener("loadedmetadata", onMeta);
@@ -665,23 +750,38 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     mq.addEventListener("change", onMq);
 
     stamp.onload = () => {
-      build();
+      const c = disc?.getContext("2d");
+      if (c) paintLabel(c); // المقاسُ والمركزُ محفوظان في الطبقة منذ رُسمت
       wake();
     };
-    stamp.src = seal;
 
+    /* الأسطوانةُ تُبنى حين يقترب القسم لا مع الصفحة: أخاديدُها أثقلُ ما يُرسَم فيها، وتُبنى مرّةً لكلّ مقاس. */
+    let size = "";
     const ro = new ResizeObserver(() => {
+      const next = `${cvs.clientWidth}x${cvs.clientHeight}`;
+      if (next === size) return;
+      size = next;
       fit();
       wake();
     });
-    fit();
-    ro.observe(cvs);
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        stamp.src = seal;
+        ro.observe(cvs);
+      },
+      { rootMargin: "150% 0px" },
+    );
+    near.observe(cvs);
     const io = new IntersectionObserver(
       ([e]) => {
         s.inView = e.isIntersecting;
         if (s.inView && s.introStart < 0) s.introStart = performance.now();
-        if (s.inView) wake();
-        else settle();
+        if (s.inView) {
+          bring();
+          wake();
+        } else settle();
       },
       { threshold: 0.2 },
     );
@@ -692,18 +792,23 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       wakeRef.current = () => {};
       stamp.onload = null;
       io.disconnect();
+      near.disconnect();
       ro.disconnect();
       mq.removeEventListener("change", onMq);
       window.removeEventListener(PLAY_EVENT, onOther);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("blur", letGo);
       letGo();
+      fetching.abort();
+      a.removeEventListener("play", onPlay);
+      a.removeEventListener("error", onFail);
       a.removeEventListener("pause", onPause);
       a.removeEventListener("ended", onEnded);
       a.removeEventListener("loadedmetadata", onMeta);
       a.pause();
       a.removeAttribute("src");
       a.load();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
       audioRef.current = null;
       void graphRef.current?.ctx.close();
       graphRef.current = null;
@@ -821,7 +926,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
   };
 
   return (
-    <div ref={rootRef} className={cn("snd ad-deck", on && "is-on", className)}>
+    <div ref={rootRef} className={cn("snd ad-deck", on && "is-on", waiting && "is-wait", className)}>
       <canvas
         ref={cvsRef}
         aria-hidden
@@ -830,7 +935,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         onMouseDown={(e) => e.preventDefault()} // نصٌّ مظلَّلٌ حولها كان المتصفّحُ يسحبه هو فتفلت اليد
         onPointerLeave={() => rootRef.current?.classList.remove("can-grab")}
       />
-      <button type="button" className="ad-deck-go" onClick={toggle} aria-label={on ? `إيقاف ${name} مؤقّتًا` : `تشغيل ${name}`}>
+      <button type="button" className="ad-deck-go" onClick={toggle} aria-busy={waiting} aria-label={on ? `إيقاف ${name} مؤقّتًا` : `تشغيل ${name}`}>
         <svg viewBox="0 0 24 24" aria-hidden>
           {on ? (
             <path d="M7.4 5h1.4A1.4 1.4 0 0 1 10.2 6.4v11.2A1.4 1.4 0 0 1 8.8 19H7.4A1.4 1.4 0 0 1 6 17.6V6.4A1.4 1.4 0 0 1 7.4 5Zm7.8 0h1.4A1.4 1.4 0 0 1 18 6.4v11.2a1.4 1.4 0 0 1-1.4 1.4h-1.4a1.4 1.4 0 0 1-1.4-1.4V6.4A1.4 1.4 0 0 1 15.2 5Z" />

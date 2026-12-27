@@ -72,7 +72,7 @@ export function LandingHeading({
   const center = align === "center";
   const rule = "h-px flex-1 bg-steel-300/50";
   return (
-    <div className={cn("mb-10", center && "text-center", className)}>
+    <div className={cn("ad-lh mb-10", center && "text-center", className)}>
       {eyebrow ? (
         <span
           className="block whitespace-nowrap font-latin font-black leading-[1.4] text-[clamp(2.25rem,13vw,4.5rem)] -mb-[0.6em]"

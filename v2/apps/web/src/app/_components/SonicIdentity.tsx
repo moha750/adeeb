@@ -7,7 +7,7 @@ import { SONIC_DURATION, SONIC_PEAKS, SONIC_SRC } from "./sonicData";
  */
 export function SonicIdentity({ id = "sound" }: { id?: string }) {
   return (
-    <section id={id} className="snd-stage py-20 md:py-28" data-head-skin="inverse">
+    <section id={id} className="snd-stage ad-hms" data-head-skin="inverse">
       <Container>
         <Reveal>
           <LandingHeading

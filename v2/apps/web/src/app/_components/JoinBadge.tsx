@@ -7,6 +7,7 @@ import type { MeBrief } from "@/app/api/me/brief/route";
 import { AdButton } from "@/app/_ad/primitives";
 import { PencilSimple } from "@/app/_components/glyphs";
 import { stretchName } from "@/lib/kashida";
+import { setText } from "@/lib/setText";
 import { arabicNameError, firstNameOf, normalizeName } from "@/lib/personName";
 import { REDUCE_MOTION, useMediaFlag } from "@/lib/useMediaFlag";
 
@@ -125,13 +126,13 @@ function Badge({ name, write }: { name: string; write?: CardInput }) {
     const text = name || blank;
     const fit = () => {
       el.style.removeProperty("--k");
-      el.textContent = text;
+      setText(el, text);
       const room = box.clientWidth;
       for (let n = 1; n <= MAX_KASHIDA && el.offsetWidth < room * FILL; n++) {
         const before = el.textContent;
-        el.textContent = stretchName(text, n);
+        setText(el, stretchName(text, n));
         if (el.textContent === before) break;
-        if (el.offsetWidth > room) { el.textContent = before; break; }
+        if (el.offsetWidth > room) { setText(el, before ?? ""); break; }
       }
       const k = el.offsetWidth ? Math.min(MAX_GROW, room / el.offsetWidth).toFixed(3) : "1";
       el.style.setProperty("--k", k);

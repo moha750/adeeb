@@ -264,6 +264,8 @@
   --ad-t-body: 1rem;         /* 16 — متن، قيمة، زرّ */
   --ad-t-title: 1.125rem;    /* 18 — عنوانُ كرت، متنُ قراءة طويلة */
   --ad-t-section: 1.375rem;  /* 22 — عنوانُ قسم */
+  --ad-sec: var(--space-20);    /* فراغُ أقسام الرئيسيّة من فوق ومن تحت، وعلى الجوّال ٤٨ */
+  --ad-sec-in: var(--space-8);  /* بين العنوان ومحتواه، وبين المحتوى وزرّه، وعلى الجوّال ٢٤ */
   --ad-t-room: 1.75rem;      /* 28 — اسمُ الغرفة في لوحها */
   --ad-t-display: clamp(2.5rem, 1.2rem + 4vw, 4.75rem); /* عنوانُ الصفحة العامّة */
 
@@ -418,6 +420,7 @@
   --ad-bad-ring: var(--danger-500);   --ad-warn-ring: var(--warning-600);   --ad-ok-ring: var(--success-600);   /* حلقةُ التركيز بلون النافذة */
   --ad-info: var(--steel-700);      --ad-info-soft: var(--steel-50);      --ad-info-edge: var(--steel-200);
 }
+@media (max-width: 47.9375rem) { :root { --ad-sec: var(--space-12); --ad-sec-in: var(--space-6); } }
 
 /* ---------- اللون: الوضع الداكن — ليلٌ كحليّ من سلّم العلامة ----------
    كتلةٌ واحدة: «حسب الجهاز» لا يحتاج نسخةً تحت `prefers-color-scheme`، فهو يُحلّ إلى فاتحٍ أو
