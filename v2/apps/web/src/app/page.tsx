@@ -7,7 +7,7 @@ import { LatestNews } from "./_components/LatestNews";
 import { SonicIdentity } from "./_components/SonicIdentity";
 import { getDesk } from "./_components/deskData";
 import { FaqDesk } from "./_components/FaqDesk";
-import { ContactForm } from "./_components/ContactForm";
+import { ContactLetter } from "./_components/ContactLetter";
 import { JoinBadge } from "./_components/JoinBadge";
 import { ClubStamps } from "./_components/ClubStamps";
 import { PartnersBook } from "./_components/PartnersBook";
@@ -109,13 +109,11 @@ export default async function Home() {
           </Container>
         </section> : null}
 
-        {/* (9) تواصل معنا — نموذج حيّ */}
-        <section id="contact" className="py-20 md:py-28">
-          <Container className="max-w-2xl">
-            <Reveal>
-              <LandingHeading eyebrow="راسلنا" title="تواصل معنا" deck="نحن هنا للإجابة عن سؤالك واستقبال اقتراحك." align="center" />
-              <ContactForm />
-            </Reveal>
+        {/* (9) تواصل معنا: ظرفٌ يُكتب ويُختم */}
+        <section id="contact" className="ad-ltr-sec">
+          <Container>
+            <LandingHeading eyebrow="راسلنا" title="تواصل معنا" deck="نحن هنا للإجابة عن سؤالك واستقبال اقتراحك." align="center" />
+            <ContactLetter />
           </Container>
         </section>
 

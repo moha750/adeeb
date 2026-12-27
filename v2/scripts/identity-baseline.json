@@ -1,5 +1,5 @@
 {
-  "measured": "2026-12-25",
+  "measured": "2026-12-27",
   "metrics": {
     "font-size-raw": 474,
     "font-size-distinct": 68,
@@ -15,7 +15,7 @@
     "inline-style": 66,
     "hex-tsx": 22,
     "arabic-digit-helpers": 3,
-    "tailwind-utilities": 577,
-    "tailwind-text-size": 52
+    "tailwind-utilities": 546,
+    "tailwind-text-size": 48
   }
 }
