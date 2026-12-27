@@ -8095,14 +8095,11 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 /* سطحُ المكتب: وجهُه المضيء وحافّتُه، يعلو الجبهةَ من طرفيها */
 .ad-dsk-top { position: relative; grid-column: 1 / -1; align-self: end; margin-inline: calc(var(--space-6) * -1.5); block-size: 3.5rem; border-radius: var(--ad-r-sm); background: var(--dsk-slab); }
 .ad-dsk-stand { grid-column: 2; position: relative; display: grid; align-items: end; margin-block-end: var(--space-8); }
-.ad-dsk-card { grid-area: 1 / 1; scroll-margin-block: calc(var(--space-24) + var(--space-16)) var(--space-6); perspective: 75rem; filter: var(--ad-lift-drop); }
-.ad-dsk-flip { display: grid; transform-style: preserve-3d; }
-.ad-dsk-paper { grid-area: 1 / 1; display: grid; justify-items: start; align-content: center; gap: var(--space-3); min-block-size: 13rem; padding: var(--space-6) var(--space-8); border-radius: var(--ad-r-sm); background: var(--dsk-paper); color: var(--ad-ink-head); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.ad-dsk-paper.is-back { place-items: center; text-align: center; font-size: var(--ad-t-room); font-weight: var(--ad-w-bold); transform: rotateY(180deg); }
-.ad-dsk-paper h3 { font-size: var(--ad-t-title); font-weight: var(--ad-w-medium); color: var(--ad-ink-2); }
-.ad-dsk-paper p { font-size: var(--ad-t-room); line-height: var(--ad-lh-body); text-wrap: balance; }
-.ad-dsk-paper b { font-weight: var(--ad-w-black); }
-.ad-dsk-paper .ad-btn { margin-block-start: var(--space-2); }
+/* الصاعدةُ فوق جبهة المكتب لا خلفها: كانت تُحجب نصفَ الطريق فلا تُرى إلّا وقد وصلت */
+.ad-dsk { isolation: isolate; }
+.ad-dsk-stand { z-index: calc(var(--z-base) + 1); }
+.ad-dsk-card { grid-area: 1 / 1; scroll-margin-block: calc(var(--space-24) + var(--space-16)) var(--space-6); position: relative; filter: var(--ad-lift-drop); }
+.ad-dsk [data-word] { display: inline-block; }
 /* جرسُ الاستقبال لمن لم يجد سؤاله */
 .ad-dsk-bell { position: absolute; inset-block-start: calc(var(--dsk-h, 22.5rem) - var(--space-4)); inset-inline-end: var(--space-6); inline-size: 11rem; translate: 0 -100%; display: grid; justify-items: center; gap: var(--space-2); font: inherit; font-size: var(--ad-t-body); font-weight: var(--ad-w-bold); color: var(--ad-ink-head); }
 /* الجبهةُ ورفُّها: كلُّ بطاقةٍ ذيلُها خلف شفة الرفّ */
@@ -8121,7 +8118,6 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-dsk-scene { grid-template-columns: 16rem minmax(0, 1fr) 7rem; column-gap: var(--space-2); }
   .ad-dsk-deebo { block-size: 16rem; }
   .ad-dsk > * { --dsk-h: 18rem; } .ad-dsk-bell { inline-size: 7rem; font-size: var(--ad-t-ui); }
-  .ad-dsk-paper { padding: var(--space-5); } .ad-dsk-paper p { font-size: var(--ad-t-section); }
 }
 /* الجوّال: ديبو يطلّ من خلف البطاقة، والجرسُ بجانبه */
 @container (max-width: 38rem) {
@@ -8135,19 +8131,19 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-dsk[data-up] .ad-dsk-deebo { translate: 0 -12.5rem; }
   .ad-dsk-stand { grid-column: 1; margin-block-end: var(--space-6); }
   .ad-dsk-card { scroll-margin-block-start: 17.5rem; }
-  .ad-dsk-paper { min-block-size: 12.5rem; padding: var(--space-4) var(--space-5); }
   .ad-dsk-front { padding-block-end: calc(var(--space-20) + var(--space-3)); }
   .ad-dsk-bell { position: absolute; inset: auto 0 var(--space-3); inline-size: auto; translate: none; display: flex; align-items: center; justify-content: center; gap: var(--space-3); font-size: var(--ad-t-title); color: var(--ad-plate-ink); }
-  .ad-dsk-paper p { font-size: var(--ad-t-title); }
   .ad-dsk-top { margin-inline: calc(var(--space-3) * -1); }
 }
 @media (prefers-reduced-motion: reduce) { .ad-dsk * { transition: none; } }
 /* ─── الجواب: كلمتُه تُقرأ قبل كلّ شيء، والخطوةُ التالية كعبٌ مثقّبٌ من البطاقة، ولسانُها إلى فم ديبو ─── */
-.ad-dsk-ans { --dsk-say: var(--ad-sheet); --dsk-bite: .625rem; position: relative; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; min-block-size: 16rem; color: var(--ad-ink-head); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.ad-dsk-ans { --dsk-say: var(--ad-sheet); --dsk-bite: .625rem; display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; min-block-size: 16rem; color: var(--ad-ink-head); }
 [data-theme="dark"] .ad-dsk-ans { --dsk-say: var(--navy-600); }
-.ad-dsk-ans::before { content: ""; position: absolute; inset-inline-start: calc(var(--space-6) * -1); inset-block-start: 38%; inline-size: calc(var(--space-6) + 1px); block-size: var(--space-10); background: var(--dsk-say); clip-path: polygon(100% 38%, 0 0, 0 100%); }
+/* لسانُ الورقة على حاملها لا على وجهها: الوجهُ يُقصّ وهو يكبر، واللسانُ يخرج حين يسكن */
+.ad-dsk-card::before { content: ""; position: absolute; inset-inline-start: calc(var(--space-6) * -1); inset-block-start: 38%; inline-size: calc(var(--space-6) + 1px); block-size: var(--space-10); background: var(--ad-sheet); clip-path: polygon(100% 38%, 0 0, 0 100%); transform-origin: left; }
+[data-theme="dark"] .ad-dsk-card::before { background: var(--navy-600); }
 .ad-dsk-say { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: var(--space-2) var(--space-6); padding: var(--space-5) var(--space-6) var(--space-6) var(--space-5); border-start-start-radius: var(--ad-r-ctl); border-end-start-radius: var(--ad-r-ctl); background: var(--dsk-say); }
-.ad-dsk-say h3 { grid-column: 1 / -1; font-size: var(--ad-t-title); font-weight: var(--ad-w-medium); color: var(--ad-ink-2); }
+.ad-dsk-say h3 { grid-column: 1 / -1; font-size: var(--ad-t-title); font-weight: var(--ad-w-bold); color: var(--ad-ink-2); }
 .ad-dsk-say strong { font-family: var(--font-display); font-size: calc(var(--ad-t-display) * 1.7); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); }
 .ad-dsk-say p { font-size: var(--ad-t-title); line-height: var(--ad-lh-body); color: var(--ad-ink-2); text-wrap: balance; }
 /* «كيف أنضم؟» لا يُجاب بنعم أو لا: خطوتاه البطل */
@@ -8162,21 +8158,10 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .ad-dsk-stub:focus-visible { outline: 2px solid var(--ad-brand); outline-offset: 2px; }
 @media (hover: hover) { .ad-dsk-stub:hover { transform: rotate(-2.5deg); } .ad-dsk-stub:hover svg { translate: calc(var(--space-1) * -1) 0; } }
 .ad-dsk-stub:active { transform: rotate(-4deg); }
-/* بعد أن تستقرّ البطاقة: السؤالُ حاضر، ثم الكلمةُ، ثم شرحُها، ثم سهمُ الكعب */
-@media (prefers-reduced-motion: no-preference) {
-  .ad-dsk-card:not([data-gone]) .ad-dsk-ans :is(strong, li) { animation: ad-dsk-word 360ms var(--ad-ease-out) 560ms backwards; }
-  .ad-dsk-card:not([data-gone]) .ad-dsk-ans li + li { animation-delay: 800ms; }
-  .ad-dsk-card:not([data-gone]) .ad-dsk-ans p { animation: ad-dsk-rest 420ms var(--ad-ease-out) 860ms backwards; }
-  .ad-dsk-card:not([data-gone]) .ad-dsk-ans[data-steps] p { animation-delay: 1080ms; }
-  .ad-dsk-card:not([data-gone]) .ad-dsk-stub svg { animation: ad-dsk-go 520ms var(--ad-ease-out) 1240ms backwards; }
-}
-@keyframes ad-dsk-word { from { opacity: 0; transform: scale(1.35); } }
-@keyframes ad-dsk-rest { from { opacity: 0; transform: translateY(var(--space-2)); } }
-@keyframes ad-dsk-go { from { opacity: 0; transform: translateX(var(--space-5)); } }
-@container (max-width: 60rem) { .ad-dsk-ans { min-block-size: 13rem; grid-template-columns: minmax(0, 1fr) 5.25rem; } .ad-dsk-say strong { font-size: calc(var(--ad-t-display) * 1.35); } .ad-dsk-say { padding-inline: var(--space-4); column-gap: var(--space-3); } .ad-dsk-say li::before { font-size: var(--ad-t-display); } .ad-dsk-say p, .ad-dsk-say li, .ad-dsk-stub { font-size: var(--ad-t-body); } .ad-dsk-ans::before { inset-inline-start: calc(var(--space-4) * -1); inline-size: calc(var(--space-4) + 1px); } }
+@container (max-width: 60rem) { .ad-dsk-ans { min-block-size: 13rem; grid-template-columns: minmax(0, 1fr) 5.25rem; } .ad-dsk-say strong { font-size: calc(var(--ad-t-display) * 1.35); } .ad-dsk-say { padding-inline: var(--space-4); column-gap: var(--space-3); } .ad-dsk-say li::before { font-size: var(--ad-t-display); } .ad-dsk-say p, .ad-dsk-say li, .ad-dsk-stub { font-size: var(--ad-t-body); } .ad-dsk-card::before { inset-inline-start: calc(var(--space-4) * -1); inline-size: calc(var(--space-4) + 1px); } }
 @container (max-width: 38rem) {
   .ad-dsk-ans { min-block-size: 13rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
-  .ad-dsk-ans::before { content: none; }
+  .ad-dsk-card::before { content: none; }
   .ad-dsk-say { padding: var(--space-3) var(--space-5); row-gap: var(--space-1); border-radius: var(--ad-r-ctl) var(--ad-r-ctl) 0 0; }
   .ad-dsk-say li { font-size: var(--ad-t-title); }
   .ad-dsk-say strong { font-size: calc(var(--ad-t-display) * 1.7); }

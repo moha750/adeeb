@@ -3,29 +3,32 @@
 /**
  * «اسأل ديبو»: مكتبُ استقبالٍ يقف خلفه ديبو، وعلى رفّه بطاقاتُ الأسئلة.
  *
- * يسحب الزائرُ بطاقةً فتطير إلى سطح المكتب وتنقلب على جوابها، وتعود التي قبلها إلى مكانها.
+ * يسحب الزائرُ بطاقةً فتكبر وهي تصعد إلى سطح المكتب بسؤالها وجوابها، وتعود التي قبلها إلى مكانها.
  * والجوابُ مسجّلٌ كتبه النادي، لا يؤلّفه ديبو. والجرسُ لمن لم يجد سؤاله.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { playBell } from "@/lib/bellSound";
 import { leaveQuestion } from "@/lib/deebo/handoff";
 import { ArrowLeft } from "./glyphs";
+import { closePaper, openPaper, risePaper, sinkPaper } from "./deskMotion";
 import type { DeskQuestion } from "./deskQuestions";
 
 type Shown = number | "ask" | null;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** حدُّ هيئة الجوّال، كحدّه في `ad.css` */
 const PHONE = 608;
-const EASE = "cubic-bezier(.3, .9, .3, 1)";
+
+/** السؤالُ كلمةً كلمة، على الرفّ وعلى المكتب: كلُّ كلمةٍ تعرف مكانَ أختها فتنزلق إليه (deskMotion.ts) */
+const Words = ({ q }: { q: string }) => q.split(" ").map((w, i) => <Fragment key={i}>{i ? " " : null}<span data-word="">{w}</span></Fragment>);
 
 /** الجواب: كلمتُه بطلُ البطاقة، ثم شرحُها، ثم كعبٌ يقود إلى الخطوة التالية */
 function Answer({ q }: { q: DeskQuestion }) {
   return (
     <>
       <div className="ad-dsk-say">
-        <h3>{q.question}</h3>
+        <h3><Words q={q.question} /></h3>
         {q.steps ? <ol>{q.steps.map((x) => <li key={x}>{x}</li>)}</ol> : <strong>{q.lead}</strong>}
         <p>{q.text}</p>
       </div>
@@ -33,14 +36,11 @@ function Answer({ q }: { q: DeskQuestion }) {
     </>
   );
 }
-/** البطاقةُ القائمة على السطح، وظهرُها سؤالُها كما كان على الرفّ */
+/** البطاقةُ القائمة على السطح */
 function Paper({ q, gone, ref }: { q: DeskQuestion; gone?: boolean; ref: React.Ref<HTMLElement> }) {
   return (
     <article ref={ref} className="ad-dsk-card" aria-hidden={gone || undefined} data-gone={gone || undefined}>
-      <div className="ad-dsk-flip">
-        <div className="ad-dsk-ans" data-steps={!!q.steps || undefined}><Answer q={q} /></div>
-        <div className="ad-dsk-paper is-back" aria-hidden="true">{q.question}</div>
-      </div>
+      <div className="ad-dsk-ans" data-steps={!!q.steps || undefined}><Answer q={q} /></div>
     </article>
   );
 }
@@ -96,7 +96,8 @@ export function FaqDesk({ items }: { items: DeskQuestion[] }) {
 
   const pick = (to: Shown) => {
     if (to === now) return;
-    setBack(typeof now === "number" ? now : null);
+    if (!still() && now === "ask" && card.current) sinkPaper(card.current);
+    setBack(typeof now === "number" && !still() ? now : null);
     setNow(to);
   };
   /* أوّلُ وصول: يلوّح ديبو ثم يسحب السؤالَ الأوّل بنفسه، فيُرى ما تفعله البطاقاتُ بلا شرح */
@@ -116,33 +117,21 @@ export function FaqDesk({ items }: { items: DeskQuestion[] }) {
     return () => { io.disconnect(); clearTimeout(t); };
   }, []);
 
-  /** من مكان البطاقة على الرفّ إلى مكانها على السطح */
-  const path = (el: HTMLElement, i: number) => {
-    const a = slots.current[i]?.getBoundingClientRect(), b = el.getBoundingClientRect();
-    if (!a) return "none";
-    return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${(a.width * 0.86) / b.width})`;
-  };
   useLayoutEffect(() => {
     const el = card.current;
     if (!el || now === null) return;
     /* رفُّ الجوّال أسفلُ من الجواب: يُصعد بالزائر إليه، وديبو كلُّه فوق ورقته */
     if (touched.current) el.scrollIntoView({ block: root.current!.clientWidth < PHONE ? "start" : "nearest", behavior: still() ? "auto" : "smooth" });
     if (still()) return;
-    const flip = el.firstElementChild!;
-    if (now === "ask") { el.animate([{ transform: "translateY(60%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: EASE }); return; }
-    const from = path(el, now);
-    el.animate([{ transform: from }, { transform: `${from} translateY(-34%)`, offset: 0.22 }, { transform: "none" }], { duration: 760, easing: EASE });
-    flip.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(180deg)", offset: 0.22 }, { transform: "none" }], { duration: 760, easing: EASE });
+    if (now === "ask") risePaper(el);
+    else openPaper(el, slots.current[now]!.querySelector("button")!);
   }, [now]);
   useLayoutEffect(() => {
     const el = leaving.current;
     if (!el || back === null) return;
-    const done = () => setBack(null);
-    const to = path(el, back), ms = still() ? 1 : 420;
-    const a = el.animate([{ transform: "none" }, { transform: `${to} translateY(-20%)`, offset: 0.75 }, { transform: to }], { duration: ms, easing: "ease-in-out", fill: "forwards" });
-    el.firstElementChild!.animate([{ transform: "none" }, { transform: "rotateY(180deg)" }], { duration: ms * 0.7, easing: "ease-in-out", fill: "forwards" });
-    a.onfinish = done;
-    return () => { a.onfinish = null; };
+    const wait = now === null ? "none" : root.current!.clientWidth < PHONE ? "phone" : "desk";
+    return closePaper(el, slots.current[back]!.querySelector("button")!, wait, () => setBack(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` لحظةَ الإغلاق وحدها
   }, [back]);
 
   const face = now === "ask" ? "listening-carefully" : now === null ? "waving" : items[now].face;
@@ -156,19 +145,17 @@ export function FaqDesk({ items }: { items: DeskQuestion[] }) {
         </div>
         <div className="ad-dsk-top" />
         <div className="ad-dsk-stand" aria-live="polite">
-          {typeof now === "number" ? <Paper key={items[now].id} ref={card} q={items[now]} /> : null}
           {back !== null ? <Paper key={`${items[back].id}-gone`} ref={leaving} q={items[back]} gone /> : null}
+          {typeof now === "number" ? <Paper key={items[now].id} ref={card} q={items[now]} /> : null}
           {now === "ask" ? (
             <article ref={card} className="ad-dsk-card">
-              <form className="ad-dsk-flip" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-                <div className="ad-dsk-ans">
-                  <div className="ad-dsk-say">
-                    <h3><label htmlFor="dsk-mine">اكتب سؤالك لديبو</label></h3>
-                    <input ref={field} id="dsk-mine" type="text" value={mine} onChange={(e) => setMine(e.target.value)} maxLength={200} autoComplete="off" enterKeyHint="send" placeholder="مثال: متى الفعالية القادمة؟" />
-                    <p>تنتقل إلى صفحة ديبو، ويجيبك هناك مباشرة.</p>
-                  </div>
-                  <button type="submit" className="ad-dsk-stub"><span>اسأل ديبو</span><ArrowLeft /></button>
+              <form className="ad-dsk-ans" onSubmit={(e) => { e.preventDefault(); ask(); }}>
+                <div className="ad-dsk-say">
+                  <h3><label htmlFor="dsk-mine">اكتب سؤالك لديبو</label></h3>
+                  <input ref={field} id="dsk-mine" type="text" value={mine} onChange={(e) => setMine(e.target.value)} maxLength={200} autoComplete="off" enterKeyHint="send" placeholder="مثال: متى الفعالية القادمة؟" />
+                  <p>تنتقل إلى صفحة ديبو، ويجيبك هناك مباشرة.</p>
                 </div>
+                <button type="submit" className="ad-dsk-stub"><span>اسأل ديبو</span><ArrowLeft /></button>
               </form>
             </article>
           ) : null}
@@ -178,7 +165,7 @@ export function FaqDesk({ items }: { items: DeskQuestion[] }) {
         <ul>
           {items.map((q, i) => (
             <li key={q.id} ref={(el) => { slots.current[i] = el; }} data-out={i === now || i === back || undefined}>
-              <button type="button" aria-pressed={i === now} onClick={() => { touched.current = true; clearTimeout(answer.current); pick(i); }}>{q.question}</button>
+              <button type="button" aria-pressed={i === now} onClick={() => { touched.current = true; clearTimeout(answer.current); pick(i); }}><span><Words q={q.question} /></span></button>
             </li>
           ))}
         </ul>
