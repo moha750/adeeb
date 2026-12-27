@@ -5,7 +5,8 @@ import { BoardMembers } from "./_components/BoardMembers";
 import { LatestActivities } from "./_components/LatestActivities";
 import { LatestNews } from "./_components/LatestNews";
 import { SonicIdentity } from "./_components/SonicIdentity";
-import { FaqSection } from "./_components/FaqSection";
+import { getDesk } from "./_components/deskData";
+import { FaqDesk } from "./_components/FaqDesk";
 import { ContactForm } from "./_components/ContactForm";
 import { JoinBadge } from "./_components/JoinBadge";
 import { ClubStamps } from "./_components/ClubStamps";
@@ -27,7 +28,7 @@ export const revalidate = 60;
 
 export default async function Home() {
   // نداءاتٌ لا يعتمد بعضُها على بعض، فتجري معًا ولا تصطفّ.
-  const [slides, ticker, stats, partners] = await Promise.all([getHeroSlides(), getHeroTicker(), getClubStats(), getPartners()]);
+  const [slides, ticker, stats, partners, desk] = await Promise.all([getHeroSlides(), getHeroTicker(), getClubStats(), getPartners(), getDesk()]);
 
   return (
     <>
@@ -100,15 +101,13 @@ export default async function Home() {
         {/* شركاء أدِيب: كتابُ الإهداء، ويُدار من تبويبه في اللوحة. ولا يظهر القسمُ قبل أوّل شريك */}
         <PartnersBook items={partners} />
 
-        {/* (8) الأسئلة الشائعة */}
-        <section id="faq" className="py-20 md:py-28">
-          <Container className="max-w-3xl">
-            <Reveal>
-              <LandingHeading eyebrow="أسئلة" title="الأسئلة الشائعة" deck="إجاباتٌ عن أكثر ما يُسأل عن العضويّة والمشاركة." align="center" />
-              <FaqSection />
-            </Reveal>
+        {/* (8) اسأل ديبو: يغيب القسمُ إن خلا المكتب */}
+        {desk.length ? <section id="faq" className="ad-dsk-sec">
+          <Container>
+            <LandingHeading eyebrow="أسئلة" title="اسأل ديبو" deck="اختر بطاقة، وديبو يجيبك." />
+            <FaqDesk items={desk} />
           </Container>
-        </section>
+        </section> : null}
 
         {/* (9) تواصل معنا — نموذج حيّ */}
         <section id="contact" className="py-20 md:py-28">

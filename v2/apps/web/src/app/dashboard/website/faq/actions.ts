@@ -3,6 +3,8 @@
 import { createAdeebServiceClient } from "@adeeb/core";
 import { revalidatePath } from "next/cache";
 import { getWebsiteManager } from "@/lib/website/authz";
+import { DESK_MAX, cardFault, sayCard, type DeskCard } from "@/app/_components/deskQuestions";
+import type { FaqRow } from "./data";
 
 export type FaqResult = { ok: boolean; message: string; id?: string };
 
@@ -28,130 +30,95 @@ function revalidateFaqs() {
   revalidatePath("/");
 }
 
-/* ── الإنشاء والتحرير ── */
+const line = (v: string | null | undefined) => (clean(v) ?? "").replace(/\s+/g, " ");
+const FULL = `المكتب يتسع لـ${DESK_MAX} أسئلة. أنزل واحدًا منها أولًا.`;
 
-export type FaqInput = {
-  question: string;
-  answer: string;
-};
+export type FaqInput = { question: string; answer: string; onDesk: boolean; card: DeskCard | null };
 
-/** التحقّق المشترك — نفس قيود القاعدة برسائل عربيّة (لا نثق بالعميل). */
-function validate(input: FaqInput): string | null {
-  if (!clean(input.question)) return "السؤال مطلوب.";
-  if (!clean(input.answer)) return "الإجابة مطلوبة.";
-  return null;
+/** يعيد ما يُكتب في القاعدة، أو سببَ الرفض. وجوابُ ما على المكتب يُركَّب من بطاقته، فيقول ديبو ما تقوله البطاقة. */
+function ready(input: FaqInput): { row: Omit<FaqRow, "id"> } | { fault: string } {
+  const question = line(input.question);
+  if (!question) return { fault: "السؤال مطلوب." };
+  const c = input.card;
+  const card: DeskCard | null = c && {
+    lead: c.steps ? null : c.lead, steps: c.steps ? [line(c.steps[0]), line(c.steps[1])] : null,
+    text: line(c.text), href: c.href, label: line(c.label), face: c.face,
+  };
+  if (input.onDesk) {
+    if (!card) return { fault: "أكمل بطاقة السؤال." };
+    const fault = cardFault(question, card);
+    return fault ? { fault } : { row: { question, answer: sayCard(card), onDesk: true, card } };
+  }
+  const answer = clean(input.answer);
+  if (!answer) return { fault: "الإجابة مطلوبة." };
+  // بطاقةُ ما أُنزل من المكتب تبقى له ما بقي جوابُه جوابَها، وإلّا شاخت وعادت بكلامٍ قديم
+  return { row: { question, answer, onDesk: false, card: card && !cardFault(question, card) && sayCard(card) === answer ? card : null } };
+}
+const columns = ({ onDesk, ...r }: Omit<FaqRow, "id">) => ({ ...r, on_desk: onDesk });
+
+/** هل بقي على المكتب مكان؟ يُعدّ ما سوى السؤال نفسِه */
+async function deskFull(sb: NonNullable<ReturnType<typeof service>>, but?: string): Promise<boolean> {
+  const { data } = await sb.from("faq").select("id").eq("on_desk", true);
+  return (data ?? []).filter((f) => f.id !== but).length >= DESK_MAX;
 }
 
-function columns(input: FaqInput) {
-  return { question: clean(input.question), answer: clean(input.answer) };
-}
-
-export async function createFaq(input: FaqInput): Promise<FaqResult> {
+async function gate() {
   const mgr = await getWebsiteManager("faq");
-  if (!mgr) return { ok: false, message: NO_PERM };
+  if (!mgr) return { why: NO_PERM };
   const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
+  return sb ? { mgr, sb } : { why: NO_KEY };
+}
+const no = (message: string): FaqResult => ({ ok: false, message });
+const done = (message: string): FaqResult => { revalidateFaqs(); return { ok: true, message }; };
 
-  const invalid = validate(input);
-  if (invalid) return { ok: false, message: invalid };
+export async function saveFaq(id: string | null, input: FaqInput): Promise<FaqResult> {
+  const g = await gate();
+  if (!g.sb) return no(g.why);
+  const r = ready(input);
+  if ("fault" in r) return no(r.fault);
+  const said = id ? "حُفظت التغييرات." : "أُضيف السؤال.";
 
-  const { data: last } = await sb.from("faq").select("order").order("order", { ascending: false }).limit(1).maybeSingle();
-  const nextOrder = (last?.order ?? -1) + 1;
-
-  const { data: created, error } = await sb
-    .from("faq")
-    .insert({ ...columns(input), order: nextOrder, created_by: mgr.userId })
-    .select("id")
-    .single();
-  if (error || !created) return { ok: false, message: `تعذّر إضافة السؤال: ${error?.message ?? "بلا تفاصيل"}` };
-
-  revalidateFaqs();
-  return { ok: true, message: "أُضيف السؤال.", id: created.id };
+  if (r.row.onDesk && (await deskFull(g.sb, id ?? undefined))) return no(FULL);
+  if (id) {
+    const { data, error } = await g.sb.from("faq").update({ ...columns(r.row), updated_at: new Date().toISOString() }).eq("id", id).select("id");
+    if (error) return no(`تعذّر الحفظ: ${error.message}`);
+    return data?.length ? done(said) : no("لا وجود لهذا السؤال.");
+  }
+  const { data: last } = await g.sb.from("faq").select("order").order("order", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await g.sb.from("faq").insert({ ...columns(r.row), order: (last?.order ?? 0) + 1, created_by: g.mgr.userId });
+  return error ? no(`تعذّر إضافة السؤال: ${error.message}`) : done(said);
 }
 
-export async function updateFaq(id: string, input: FaqInput): Promise<FaqResult> {
-  const mgr = await getWebsiteManager("faq");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const invalid = validate(input);
-  if (invalid) return { ok: false, message: invalid };
-
-  const { error } = await sb.from("faq").update(columns(input)).eq("id", id);
-  if (error) return { ok: false, message: error.message };
-
-  revalidateFaqs();
-  return { ok: true, message: "حُفظت التغييرات.", id };
+/** يضع السؤالَ على المكتب ببطاقته، أو يُنزله فيبقى عند ديبو وحده */
+export async function placeFaq(id: string, onDesk: boolean): Promise<FaqResult> {
+  const g = await gate();
+  if (!g.sb) return no(g.why);
+  const said = onDesk ? "صار على المكتب في الرئيسية." : "أُنزل من المكتب، وديبو ما زال يعرف جوابه.";
+  if (onDesk && (await deskFull(g.sb, id))) return no(FULL);
+  let q = g.sb.from("faq").update({ on_desk: onDesk }).eq("id", id);
+  if (onDesk) q = q.not("card", "is", null);
+  const { data, error } = await q.select("id");
+  if (error) return no(`تعذّر الحفظ: ${error.message}`);
+  return data?.length ? done(said) : no(onDesk ? "أكمل بطاقة السؤال أولًا." : "لا وجود لهذا السؤال.");
 }
 
 export async function deleteFaq(id: string): Promise<FaqResult> {
-  const mgr = await getWebsiteManager("faq");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const { data: f, error } = await sb.from("faq").select("id, question").eq("id", id).maybeSingle();
-  if (error) return { ok: false, message: `تعذّر قراءة السؤال: ${error.message}` };
-  if (!f) return { ok: false, message: "لا وجود لهذا السؤال." };
-
-  const { error: dErr } = await sb.from("faq").delete().eq("id", id);
-  if (dErr) return { ok: false, message: `تعذّر الحذف: ${dErr.message}` };
-
-  revalidateFaqs();
-  return { ok: true, message: "حُذف السؤال." };
+  const g = await gate();
+  if (!g.sb) return no(g.why);
+  const { data, error } = await g.sb.from("faq").delete().eq("id", id).select("id");
+  if (error) return no(`تعذّر الحذف: ${error.message}`);
+  return data?.length ? done("حُذف السؤال.") : no("لا وجود لهذا السؤال.");
 }
 
-/** تحريك سؤال خطوةً — يبادل قيمة `order` مع جاره في الاتّجاه المطلوب. */
-export async function moveFaq(id: string, dir: "up" | "down"): Promise<FaqResult> {
-  const mgr = await getWebsiteManager("faq");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const { data: rows, error } = await sb.from("faq").select("id, order").order("order", { ascending: true }).order("created_at", { ascending: false });
-  if (error) return { ok: false, message: error.message };
-  const list = rows ?? [];
-  const i = list.findIndex((r) => r.id === id);
-  if (i === -1) return { ok: false, message: "لا وجود لهذا السؤال." };
-
-  const j = dir === "up" ? i - 1 : i + 1;
-  if (j < 0 || j >= list.length) return { ok: false, message: "السؤال في الطرف بالفعل." };
-
-  const a = list[i], b = list[j];
-  const aOrder = a.order === b.order ? (dir === "up" ? b.order + 1 : b.order - 1) : b.order;
-  const [r1, r2] = await Promise.all([
-    sb.from("faq").update({ order: aOrder }).eq("id", a.id),
-    sb.from("faq").update({ order: a.order }).eq("id", b.id),
-  ]);
-  if (r1.error || r2.error) return { ok: false, message: (r1.error ?? r2.error)!.message };
-
-  revalidateFaqs();
-  return { ok: true, message: dir === "up" ? "حُرّك لأعلى." : "حُرّك لأسفل." };
-}
-
-/**
- * **حفظُ الترتيب كاملًا** (٢٠٢٦-١١-٠١، «وضعُ الترتيب» في قالب الغرف: سحبٌ وإفلاتٌ ثمّ حفظٌ واحد، بدل «تحريك خطوة» مرّةً بعد مرّة).
- * يأخذ المعرّفاتِ بترتيبها الجديد، فيكتب `order` لكلٍّ منها (1، 2، 3…). ويرفض إن تغيّرت القائمةُ في الخادم منذ فُتحت —
- * سجلٌّ أُضيف أو حُذف — فلا يُكتب ترتيبٌ ناقص.
- */
+/** حفظُ الترتيب كاملًا بعد السحب. ويرفض إن تغيّرت القائمةُ في الخادم منذ فُتحت، فلا يُكتب ترتيبٌ ناقص. */
 export async function reorderFaqs(ids: string[]): Promise<FaqResult> {
-  const mgr = await getWebsiteManager("faq");
-  if (!mgr) return { ok: false, message: NO_PERM };
-  const sb = service();
-  if (!sb) return { ok: false, message: NO_KEY };
-
-  const { data: rows, error } = await sb.from("faq").select("id");
-  if (error) return { ok: false, message: error.message };
+  const g = await gate();
+  if (!g.sb) return no(g.why);
+  const { data: rows, error } = await g.sb.from("faq").select("id");
+  if (error) return no(error.message);
   const now = new Set((rows ?? []).map((r) => r.id as string));
-  if (ids.length !== now.size || new Set(ids).size !== ids.length || !ids.every((id) => now.has(id))) {
-    return { ok: false, message: "تغيّرت القائمةُ منذ فُتحت. حدّث الصفحة ثمّ رتّبها من جديد." };
-  }
-
-  const results = await Promise.all(ids.map((id, i) => sb.from("faq").update({ order: i + 1 }).eq("id", id)));
+  if (ids.length !== now.size || new Set(ids).size !== ids.length || !ids.every((id) => now.has(id))) return no("تغيّرت القائمة منذ فُتحت. حدّث الصفحة ثم رتّبها من جديد.");
+  const results = await Promise.all(ids.map((id, i) => g.sb.from("faq").update({ order: i + 1 }).eq("id", id)));
   const failed = results.find((r) => r.error);
-  if (failed?.error) return { ok: false, message: `تعذّر حفظ الترتيب: ${failed.error.message}` };
-
-  revalidateFaqs();
-  return { ok: true, message: "حُفظ الترتيب." };
+  return failed?.error ? no(`تعذّر حفظ الترتيب: ${failed.error.message}`) : done("حُفظ الترتيب.");
 }
