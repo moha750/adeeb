@@ -13,10 +13,11 @@
  * **والحذفُ عنده لا عند النادي** (حكمُه): تخرج من دَرَجه، ويبقى سجلُّها في اللوحة كما هو.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TurnstileWidget } from "@/app/_components/Turnstile";
 import { clubHour } from "@/lib/dates";
 import { nextSeed, pickGreeting } from "@/lib/deebo/greeting";
+import { takeQuestion } from "@/lib/deebo/handoff";
 import { useDeebo } from "@/lib/deebo/useDeebo";
 import { DeeboScreen } from "./DeeboScreen";
 import { DeeboStage } from "./DeeboStage";
@@ -90,6 +91,21 @@ export function DeeboChat({
   );
   // الدرعُ قائمٌ ولا رمزَ بعد: إمّا لم يصل، وإمّا **انتهى أجلُه** (٣٠٠ث) فأُبطل صامتًا.
   const waitingShield = !!siteKey && shielded && !token;
+
+  /* سؤالٌ جاء من مكتب الرئيسيّة: يظهر في الحقل، ثم يُرسل وحدَه متى سمح الدرع */
+  const [handed, setHanded] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const q = takeQuestion();
+      if (q) { setDraft(q); setHanded(q); }
+    });
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!handed || waitingShield) return;
+    const t = setTimeout(() => { setHanded(null); setDraft(""); send(handed); });
+    return () => clearTimeout(t);
+  }, [handed, waitingShield, send]);
 
   if (!old) {
     const shownDemo = demoOn ? demo : null;

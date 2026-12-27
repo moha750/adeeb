@@ -1631,27 +1631,33 @@ export type Database = {
       faq: {
         Row: {
           answer: string
+          card: Json | null
           created_at: string | null
           created_by: string | null
           id: string
+          on_desk: boolean
           order: number
           question: string
           updated_at: string | null
         }
         Insert: {
           answer: string
+          card?: Json | null
           created_at?: string | null
           created_by?: string | null
           id?: string
+          on_desk?: boolean
           order?: number
           question: string
           updated_at?: string | null
         }
         Update: {
           answer?: string
+          card?: Json | null
           created_at?: string | null
           created_by?: string | null
           id?: string
+          on_desk?: boolean
           order?: number
           question?: string
           updated_at?: string | null
