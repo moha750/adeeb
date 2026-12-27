@@ -54,7 +54,7 @@ export async function sendContactMessage(input: {
     subject: subject || null,
     message,
   });
-  if (error) return { ok: false, message: "تعذّر إرسال الرسالة، حاول لاحقًا." };
+  if (error) return { ok: false, message: "تعذّر الإرسال. كلامك محفوظ هنا، جرّب مرة ثانية بعد قليل." };
 
   // أهلُ الصندوق يعلمون لحظتَها (٢٠٢٦-١٠-١٩). وفشلُ الإشعار لا يُفشل الرسالة: وصلت، وهو يُسجَّل في الخادم.
   await emit("contact.received", { name, subject: subject || null, excerpt: message.slice(0, 80), followUp: false });
