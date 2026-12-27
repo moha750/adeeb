@@ -1,5 +1,5 @@
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { fmtDate, fmtHijri, fmtWeekday } from "@adeeb/core/dates";
 import { getPublicNews } from "./data";
 import { NewsIndex } from "../_ad/rooms/PublicIndexRooms";
@@ -26,7 +26,7 @@ export default async function NewsPage() {
     <>
       <SiteHeader activeHref="/news" />
       <main className="ad-pub"><div className="ad-pub-wrap"><NewsIndex items={items} dateLine={today()} /></div></main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

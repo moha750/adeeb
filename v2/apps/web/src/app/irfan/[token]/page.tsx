@@ -1,7 +1,7 @@
 import "@adeeb/design-system/ad.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "../../_components/SiteHeader";
 import { irfanPreviewPath } from "@/lib/irfan/whatsapp";
 import { getSharedIrfan } from "./data";
@@ -47,7 +47,7 @@ export default async function SharedIrfanPage({ params }: { params: Promise<{ to
           <IrfanShared id={m.id} card={m.card} look={m.look} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

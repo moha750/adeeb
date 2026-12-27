@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import type { Metadata } from "next";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { getSessionAdmin } from "@/lib/auth";
 import { shareOg } from "@/lib/share";
@@ -35,7 +35,7 @@ export default async function AppPage() {
           <AppRoom signedIn={Boolean(me)} url={`${SITE}/app`} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

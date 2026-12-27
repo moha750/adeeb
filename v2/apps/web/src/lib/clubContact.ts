@@ -4,8 +4,9 @@
  *
  * والرقمُ والبريدُ هما قناةُ الدعم التي قرّرها المالك لدربك خضر (٢٠٢٦-٠٩-٢٥)، وفي
  * `games/darbak-khadar/_components/{bits,Help}.tsx` نسختُهما الأولى؛ تُنقل إلى هنا متى لُمست تلك الصفحة.
- * والحساباتُ باسمٍ واحدٍ في كلّ المنصّات (`@AB_KFU`)، فتُبنى روابطُها منه. ولينكدإن غائبٌ عمدًا:
- * صيغةُ رابط صفحة النادي فيه غيرُ معروفة، ولا يُكتب رابطٌ بالظنّ.
+ * والحساباتُ باسمٍ واحدٍ (`@AB_KFU`) في أربع منصّات، ولسناب ولينكدإن معرّفان آخران فرابطاهما مكتوبان.
+ * فُتحت الستّةُ وتُحقّق منها واحدًا واحدًا (٢٠٢٦-١٢-٢٧): كان رابطُ سناب مبنيًّا من `AB_KFU` بالظنّ، وهو
+ * هناك حسابُ شخصٍ آخر، فكان الموقعُ يرسل زوّاره إليه. لا يُضاف رابطٌ هنا قبل فتحه.
  */
 export const CLUB_WA_NUMBER = "0543837775";
 export const clubWaLink = (text?: string) =>
@@ -15,10 +16,13 @@ export const clubWaLink = (text?: string) =>
 export const CLUB_EMAIL = "adeeb.kfu@gmail.com";
 
 export const CLUB_HANDLE = "AB_KFU";
-export const CLUB_ACCOUNTS: { label: string; href: string }[] = [
-  { label: "إكس", href: `https://x.com/${CLUB_HANDLE}` },
-  { label: "إنستقرام", href: `https://instagram.com/${CLUB_HANDLE}` },
-  { label: "سناب", href: `https://snapchat.com/add/${CLUB_HANDLE}` },
-  { label: "يوتيوب", href: `https://youtube.com/@${CLUB_HANDLE}` },
-  { label: "تيك توك", href: `https://tiktok.com/@${CLUB_HANDLE}` },
+/** `place` مفتاحُ أيقونته في `InkMark` */
+export type ClubPlace = "x" | "instagram" | "snapchat" | "youtube" | "tiktok" | "linkedin";
+export const CLUB_ACCOUNTS: { place: ClubPlace; label: string; href: string }[] = [
+  { place: "x", label: "إكس", href: `https://x.com/${CLUB_HANDLE}` },
+  { place: "instagram", label: "إنستقرام", href: `https://instagram.com/${CLUB_HANDLE}` },
+  { place: "snapchat", label: "سناب شات", href: "https://www.snapchat.com/@adeeb_kfu" },
+  { place: "youtube", label: "يوتيوب", href: `https://youtube.com/@${CLUB_HANDLE}` },
+  { place: "tiktok", label: "تيك توك", href: `https://tiktok.com/@${CLUB_HANDLE}` },
+  { place: "linkedin", label: "لينكدإن", href: "https://www.linkedin.com/company/adeeb/" },
 ];

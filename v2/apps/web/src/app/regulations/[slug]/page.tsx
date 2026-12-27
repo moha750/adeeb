@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { shareOg } from "@/lib/share";
 import { ToastProvider } from "@/app/dashboard/_components/ToastProvider";
@@ -37,7 +37,7 @@ export default async function RegulationDoc({ params }: { params: Promise<{ slug
           </ToastProvider>
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

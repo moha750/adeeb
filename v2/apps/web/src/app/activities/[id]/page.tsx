@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { getPublicActivity } from "../data";
 import { ActivityRead } from "../../_ad/rooms/ActivityReadRoom";
 import { SiteHeader } from "../../_components/SiteHeader";
@@ -25,7 +25,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
     <>
       <SiteHeader activeHref="/activities" />
       <main className="ad-pub"><div className="ad-pub-wrap"><ActivityRead a={a} /></div></main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

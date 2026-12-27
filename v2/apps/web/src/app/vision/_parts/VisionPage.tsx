@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Alert, Ambient, Container, Footer } from "@adeeb/design-system";
+import { Alert, Ambient, Container } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { requestNow } from "@/app/_ad/now";
 import { shareOg } from "@/lib/share";
@@ -46,7 +47,7 @@ export async function VisionPage({ slug }: { slug?: string }) {
           </Container>
         )}
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

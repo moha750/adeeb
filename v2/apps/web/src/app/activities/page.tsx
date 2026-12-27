@@ -1,5 +1,5 @@
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { getPastActivities, getPublicActivities } from "./data";
 import { ActivitiesIndex } from "../_ad/rooms/PublicIndexRooms";
 import { SiteHeader } from "../_components/SiteHeader";
@@ -18,7 +18,7 @@ export default async function ActivitiesPage() {
     <>
       <SiteHeader activeHref="/activities" />
       <main className="ad-pub"><div className="ad-pub-wrap"><ActivitiesIndex items={items} past={past} /></div></main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

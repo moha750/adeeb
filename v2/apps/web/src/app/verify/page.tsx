@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import type { Metadata } from "next";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { verifyCertificate } from "./data";
 import { VerifyRoom } from "./VerifyRoom";
 import { SiteHeader } from "../_components/SiteHeader";
@@ -29,7 +29,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           <VerifyRoom result={result} code={code} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

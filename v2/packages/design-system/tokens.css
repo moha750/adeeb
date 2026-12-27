@@ -311,6 +311,7 @@
   /* ---------- اللون: الوضع الفاتح ---------- */
   --ad-ground: var(--navy-50);                    /* الأرضُ مصبوغةٌ من الكحليّ لا رماديّةٌ محايدة */
   --ad-sheet: #ffffff;
+  --ad-ftr-bg: linear-gradient(var(--steel-500), var(--navy-800));
   --ad-well: color-mix(in oklab, var(--neutral-100) 60%, #ffffff);
   --ad-float: #ffffff;
   --ad-rule: color-mix(in oklab, var(--navy-700) 9%, transparent);
@@ -428,6 +429,7 @@
   color-scheme: dark;
   --ad-ground: var(--navy-950);
   --ad-sheet: var(--navy-900);
+  --ad-ftr-bg: linear-gradient(var(--navy-600), var(--navy-900));
   --ad-well: color-mix(in oklab, var(--navy-950) 55%, var(--navy-900));
   --ad-float: var(--navy-800);
   --ad-rule: color-mix(in oklab, var(--steel-50) 7%, transparent);

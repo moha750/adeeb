@@ -1,5 +1,5 @@
 import "@adeeb/design-system/ad.css";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { createAdeebServerClient } from "@adeeb/core";
 import type { Work } from "../_components/WorkLightbox";
 import { WorksIndex } from "../_ad/rooms/PublicIndexRooms";
@@ -20,7 +20,7 @@ export default async function WorksPage() {
     <>
       <SiteHeader activeHref="/works" />
       <main className="ad-pub"><div className="ad-pub-wrap"><WorksIndex works={data ?? []} error={error?.message ?? null} /></div></main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

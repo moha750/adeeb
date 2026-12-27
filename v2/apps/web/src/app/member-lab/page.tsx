@@ -1,6 +1,6 @@
 import "@adeeb/design-system/ad.css";
 import { notFound } from "next/navigation";
-import { Footer } from "@adeeb/design-system";
+import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "../_components/SiteHeader";
 import { getPublicProfile } from "../m/[slug]/data";
 import { MemberPublic } from "../_ad/rooms/MemberPublicRoom";
@@ -24,7 +24,7 @@ export default async function MemberLab({ searchParams }: { searchParams: Promis
           <MemberPublic me={me} />
         </div>
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }
