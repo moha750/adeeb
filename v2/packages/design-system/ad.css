@@ -8294,8 +8294,8 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 @media (prefers-reduced-motion: reduce) { .ad-ltr, .ad-ltr * { transition: none; animation: none; } }
 
 /* ═══ تذييلُ الموقع: الصفحةُ تنتهي بتوقيع أدِيب (٢٠٢٦-١٢-٢٧) ═══
-   التوقيعُ حبرٌ على الصفحة نفسِها بلا كرت، تكتبه ريشةُ أدِيب مرّةً ثم ترتاح بجانبه. وهو للرئيسية وحدها، ولبقيّة الصفحات اللوحُ القصيرُ بلا توقيع. ومقاسُ كلِّ ما فيه من عرضه (`cqi`) */
-.ad-ftr { --sgn: 22rem; padding-block: var(--space-16) var(--space-6); overflow: clip; }
+   التوقيعُ حبرٌ على الصفحة نفسِها بلا كرت، تكتبه ريشةُ أدِيب مرّةً ثم ترتاح بجانبه. وهو للرئيسية وحدها. وتحته في كلّ الصفحات أرضٌ بعرض الشاشة ملتصقةٌ بآخرها. ومقاسُ كلِّ ما فيه من عرضه (`cqi`) */
+.ad-ftr { --sgn: 22rem; padding-block-start: var(--space-16); overflow-x: clip; }
 /* القالبُ العامُّ يترك فسحتَه قبل التذييل، فلا تتضاعف */
 .ad-pub + .ad-ftr.ad-ftr { padding-block-start: 0; }
 .ad-ftr ul { list-style: none; }
@@ -8324,32 +8324,88 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
   .ad-ftr-acc a:hover > span::before { clip-path: inset(0); }
   .ad-ftr-acc a:hover > .is-mark { rotate: -8deg; }
 }
-.ad-ftr-base { display: grid; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
-.ad-ftr-base > * { position: relative; }
-.ad-ftr-base ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-6); }
-.ad-ftr-base nav a { display: inline-flex; align-items: center; min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
-.ad-ftr-low { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-block-start: var(--space-3); border-block-start: 1px solid var(--ad-plate-hair); font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink); }
-.ad-ftr-top { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-medium); color: inherit; cursor: pointer; }
+/* جزيرةُ التذييل: لوحٌ صافٍ يغمق من فوق إلى تحت، والنقشُ حاشيةٌ في قاعه وحده كحاشية الثوب، فلا يمرّ خلف كلمة */
+.ad-ftr-isl { --hem: 6rem; position: relative; overflow: clip; margin-block-end: var(--space-6); padding: 0 var(--space-8) calc(var(--hem) + var(--space-2)); border: 1px solid var(--ad-plate-hair); border-radius: var(--ad-r-plate); background: var(--ad-ftr-bg); box-shadow: var(--ad-lift); color: var(--ad-plate-ink); }
+.ad-ftr-isl::after { content: ""; position: absolute; inset: auto 0 0; block-size: var(--hem); background: var(--ad-white); opacity: .22; -webkit-mask: url("/brand/pattern-white.svg") repeat-x right top / auto var(--hem); mask: url("/brand/pattern-white.svg") repeat-x right top / auto var(--hem); pointer-events: none; }
+.ad-ftr-us { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-8); padding-block: var(--space-8); }
+.ad-ftr-id { display: grid; justify-items: start; gap: var(--space-4); }
+.ad-ftr-id img { display: block; block-size: 4.5rem; inline-size: auto; }
+.ad-ftr-id p { line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); }
+.ad-ftr-fol { display: grid; gap: var(--space-3); }
+.ad-ftr-fol > h2 { font-size: var(--ad-t-room); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); color: var(--ad-white); }
+.ad-ftr-fol > ul { display: grid; grid-template-columns: repeat(6, 6rem); gap: var(--space-2); }
+/* زجاجُ اللوح نفسُه، ويصير ورقةً بيضاء حين يُشار إليه */
+.ad-ftr-fol a { display: grid; justify-items: center; align-content: center; gap: var(--space-2); block-size: 5.75rem; border-radius: var(--ad-r-ctl); background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); font-size: var(--ad-t-ui); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); color: var(--ad-white); transition: background-color var(--ad-dur) var(--ad-ease-out), color var(--ad-dur) var(--ad-ease-out), translate var(--ad-dur-lift) var(--ad-ease-out); }
+.ad-ftr-fol .ad-ink { inline-size: 2.125rem; block-size: 2.125rem; }
+.ad-ftr-do { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--ad-plate-hair); }
+.ad-ftr-us + .ad-ftr-do { margin-block-start: 0; }
+.ad-ftr-do:first-child { border-block-start: 0; }
+.ad-ftr-do > li + li { border-inline-start: 1px solid var(--ad-plate-hair); }
+.ad-ftr-do a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-6); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); }
+.ad-ftr-do > li:first-child > a { padding-inline-start: 0; }
+.ad-ftr-do > li:last-child > a { padding-inline-end: 0; }
+.ad-ftr-do i { display: grid; place-items: center; inline-size: 3.25rem; block-size: 3.25rem; border-radius: var(--ad-r-ctl); background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); color: var(--ad-white); transition: background-color var(--ad-dur) var(--ad-ease-out), color var(--ad-dur) var(--ad-ease-out); }
+.ad-ftr-do i > svg { inline-size: 1.75rem; block-size: 1.75rem; }
+.ad-ftr-do strong { display: block; font-size: var(--ad-t-section); font-weight: var(--ad-w-bold); color: var(--ad-white); }
+.ad-ftr-do a > svg { transition: translate var(--ad-dur) var(--ad-ease-out); }
+/* ثلاثةٌ في سطر: الروابط أوّله والحقوق آخره، والصعودُ في منتصف الجزيرة تمامًا */
+.ad-ftr-low { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-4); padding-block: var(--space-3) var(--space-2); font-size: var(--ad-t-ui); line-height: var(--ad-lh-ui); color: var(--ad-plate-ink-2); }
+.ad-ftr-low ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.ad-ftr-low p { display: flex; align-items: center; justify-self: end; gap: var(--space-2); white-space: nowrap; }
+.ad-ftr-low p > svg { inline-size: 1.25rem; block-size: 1.25rem; translate: 0 .1em; } /* على منتصف حبر الحروف لا صندوق السطر، والحبرُ العربيّ أدنى منه */
+.ad-ftr-top { position: relative; display: flex; align-items: center; gap: var(--space-1); block-size: var(--ad-ctl-sm); padding-inline: var(--space-3); border-radius: var(--ad-r-ctl); background: var(--ad-plate-veil-2); box-shadow: inset 0 0 0 1px var(--ad-plate-hair); font-size: var(--ad-t-meta); font-weight: var(--ad-w-bold); color: var(--ad-white); cursor: pointer; transition: background-color var(--ad-dur) var(--ad-ease-out), color var(--ad-dur) var(--ad-ease-out); }
+.ad-ftr-top::before { content: ""; position: absolute; inset: -6px 0; } /* يُلمس 44 وشكلُه 32 */
+.ad-ftr-top > span { translate: 0 -.08em; }
 .ad-ftr-top > svg { transition: translate var(--ad-dur) var(--ad-ease-out); }
-@media (hover: hover) and (pointer: fine) { .ad-ftr-base nav a:hover { color: var(--ad-white); } .ad-ftr-top:hover > svg { translate: 0 -3px; } }
+.ad-ftr-low a { display: flex; align-items: center; min-block-size: var(--ad-ctl-touch); font-weight: var(--ad-w-medium); color: var(--ad-plate-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .ad-ftr-fol a:hover { background: var(--ad-white); color: var(--navy-800); translate: 0 -4px; }
+  .ad-ftr-do a:hover i { background: var(--ad-white); color: var(--navy-800); }
+  .ad-ftr-do a:hover > svg { translate: -4px 0; }
+  .ad-ftr-low a:hover { color: var(--ad-white); }
+  .ad-ftr-top:hover { background: var(--ad-white); color: var(--navy-800); }
+  .ad-ftr-top:hover > svg { translate: 0 -2px; }
+}
 .ad-ftr :is(a, button):focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
-.ad-ftr-base :is(a, button):focus-visible { outline-color: var(--ad-white); }
-/* بلا توقيع: الشعارُ والحساباتُ في رأس اللوح */
-.ad-ftr-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4) var(--space-8); padding-block-end: var(--space-3); border-block-end: 1px solid var(--ad-plate-hair); }
-.ad-ftr-logo > img { display: block; block-size: 2.875rem; inline-size: auto; }
-.ad-ftr-head > .ad-ftr-acc { margin: 0; gap: 0 var(--space-6); }
-.ad-ftr-head > .ad-ftr-acc a { color: var(--ad-plate-ink); }
-.ad-ftr-head > .ad-ftr-acc a > span::before { background: var(--ad-plate-hair); }
-@media (max-width: 63.9375rem) { .ad-ftr-head > .ad-ftr-acc { column-gap: var(--space-4); } .ad-ftr-head > .ad-ftr-acc a { font-size: var(--ad-t-ui); } }
+.ad-ftr-isl :is(a, button):focus-visible { outline-color: var(--ad-white); }
+/* الحاشيةُ تُنسج من أوّل السطر العربيّ إلى آخره، والحساباتُ تطلع معها */
+.ad-ftr-isl[data-state="wait"]::after { clip-path: inset(0 0 0 100%); }
+.ad-ftr-isl[data-state="go"]::after { animation: ad-ftr-hem 1.6s var(--ad-ease-io) backwards; }
+.ad-ftr-isl[data-state="wait"] .ad-ftr-fol li { opacity: 0; }
+.ad-ftr-isl[data-state="go"] .ad-ftr-fol li { animation: ad-ftr-up .5s var(--ad-ease-out) backwards; }
+.ad-ftr-isl .ad-ftr-fol li:nth-child(2) { animation-delay: .08s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(3) { animation-delay: .16s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(4) { animation-delay: .24s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(5) { animation-delay: .32s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(6) { animation-delay: .4s; }
+@keyframes ad-ftr-hem { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes ad-ftr-up { from { opacity: 0; translate: 0 var(--space-4); } }
+@media (max-width: 63.9375rem) {
+  .ad-ftr-us { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .ad-ftr-fol > ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ad-ftr-do a { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-2); text-align: center; }
+  .ad-ftr-do > li:first-child > a, .ad-ftr-do > li:last-child > a { padding-inline: var(--space-2); }
+  .ad-ftr-do a > svg { display: none; }
+  .ad-ftr-low { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); padding-block: var(--space-2) var(--space-4); }
+  .ad-ftr-low p { justify-self: center; }
+  .ad-ftr-top { order: 1; }
+}
 @media (max-width: 47.9375rem) {
   .ad-ftr { --sgn: min(20rem, 53vw); padding-block-start: var(--space-10); }
   .ad-ftr-bye { margin-inline-start: 0; }
-  .ad-ftr-base { padding-inline: var(--space-4); }
-  .ad-ftr-head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .ad-ftr-head > .ad-ftr-acc a { font-size: var(--ad-t-body); }
-  .ad-ftr-head > .ad-ftr-acc { display: grid; column-gap: var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ad-ftr-low { flex-wrap: nowrap; gap: var(--space-2); font-size: var(--ad-t-meta); }
-  .ad-ftr-acc { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; inline-size: 100%; gap: var(--space-2) var(--space-3); }
-  .ad-ftr-base nav > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-ftr-end > .ad-ftr-acc { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; inline-size: 100%; gap: var(--space-2) var(--space-3); }
+  .ad-ftr-isl { --hem: 4rem; padding-inline: var(--space-4); }
+  .ad-ftr-us { gap: var(--space-4); padding-block: var(--space-5); }
+  .ad-ftr-id { grid-template-columns: auto 1fr; align-items: center; }
+  .ad-ftr-id img { block-size: 2.875rem; }
+  .ad-ftr-id p { font-size: var(--ad-t-ui); }
+  .ad-ftr-fol { gap: var(--space-2); }
+  .ad-ftr-fol > h2 { font-size: var(--ad-t-section); }
+  .ad-ftr-fol > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad-ftr-fol a { block-size: 4.25rem; gap: var(--space-1); }
+  .ad-ftr-fol .ad-ink { inline-size: 1.75rem; block-size: 1.75rem; }
+  .ad-ftr-do { margin-inline: calc(var(--space-4) * -1); }
+  .ad-ftr-do strong { font-size: var(--ad-t-body); }
+  .ad-ftr-do strong + span { display: none; }
+  .ad-ftr-low nav { inline-size: 100%; }
+  .ad-ftr-low ul { justify-content: space-between; gap: 0 var(--space-2); }
+  .ad-ftr-low a { min-block-size: 2.25rem; }
+  .ad-ftr-low p { font-size: var(--ad-t-meta); }
 }
 @media (prefers-reduced-motion: reduce) { .ad-ftr * { transition: none; } }
