@@ -18,6 +18,8 @@ create table public.vision_tracks (id bigint, name text);
 -- ما تنادي الدوالُّ من خارج الموضوع، بأجوبةٍ صغيرة
 create function public.is_adeeb_member(p_user uuid) returns boolean language sql stable security definer as
 $$ select exists (select 1 from profiles p where p.id = p_user and p.joined_date is not null and p.account_status is distinct from 'suspended') $$;
+create function public.is_club_president(p_user uuid) returns boolean language sql stable security definer set search_path to 'public' as
+$$ select exists (select 1 from user_roles ur where ur.user_id = p_user and ur.is_active and ur.role_name = 'club_president') $$;
 create function public.adeeb_standing(p_user uuid) returns text language sql stable as $$ select case when is_adeeb_member(p_user) then 'member' else 'visitor' end $$;
 create function public.rafa_curator(p uuid) returns boolean language sql as $$ select false $$;
 create function public.report_room_user(p uuid) returns boolean language sql as $$ select false $$;

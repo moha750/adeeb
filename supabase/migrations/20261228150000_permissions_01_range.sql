@@ -8,13 +8,12 @@
 -- ٥) `can_change_credentials` حمايةُ بيانات الدخول.
 -- ٦) تبويبُ التعيينات وطلباتُ الخروج يتبعان الصلاحيةَ لا اسمًا محفورًا.
 --
--- **الترتيب:** بعد `rafa_01` و`reports_02_vision` و`exec_leader_01`، لأنّ `get_user_permissions` هنا تنادي ما فيها.
+-- **الترتيب:** بعد `rafa_01` و`reports_02_vision`، لأنّ `get_user_permissions` هنا تنادي ما فيهما.
 -- ولوحةُ الصلاحيات القديمة لا تكتب بعد هذا الترحيل (تعتمد على القيد القديم) فتردّ بخطأٍ حتى يُنشر الكود الجديد؛ والقراءةُ سليمة.
 do $$
 begin
-  if to_regprocedure('public.rafa_curator(uuid)') is null or to_regprocedure('public.report_room_user(uuid)') is null
-     or not exists (select 1 from public.roles where role_name = 'exec_committee_leader') then
-    raise exception 'طبِّق ترحيلات رفة والتقارير وقائد الإدارة التنفيذية أوّلًا';
+  if to_regprocedure('public.rafa_curator(uuid)') is null or to_regprocedure('public.report_room_user(uuid)') is null then
+    raise exception 'طبِّق ترحيلات رفة والتقارير أوّلًا';
   end if;
 end $$;
 
@@ -388,9 +387,9 @@ $function$;
 
 -- ══ ٥) حمايةُ بيانات الدخول ═════════════════════════════════════════════════════════════════════════════════
 -- من يغيّر بريدَ دخولٍ وكلمةَ مرورٍ يدخل بهما. فقرّر محمد (٢٠٢٦-١٢-٢٨):
--- - حسابُ رئيس أدِيب لا يغيّره إلّا هو.
+-- - حسابُ رئيس أدِيب لا يغيّره إلّا هو، وحسابُ الرئيس التنفيذيّ لا يغيّره إلّا هو ورئيسُ أدِيب.
 -- - المنسّقُ وقائدُ اللجنة ونائبُه (ومن دونهم) يغيّرون للعضو العاديّ وحده: عضوٌ لا مقعدَ له فوق «عضو لجنة»، حيًّا ولا مجمَّدًا.
--- - وما سواهم (الرئيسُ التنفيذيّ وقائدُ الموارد) لغير الرئيس.
+-- - وما سواهم (الرئيسُ التنفيذيّ وقائدُ الموارد) لغير الرئيسين.
 create or replace function public.can_change_credentials(p_actor uuid, p_target uuid)
 returns boolean
 language sql
@@ -403,6 +402,9 @@ as $$
      and (p_actor = p_target
        or (not exists (select 1 from user_roles v where v.user_id = p_target and (v.is_active or v.frozen_by is not null)
                          and v.role_name = 'club_president')
+           and (is_club_president(p_actor)
+             or not exists (select 1 from user_roles v where v.user_id = p_target and (v.is_active or v.frozen_by is not null)
+                              and v.role_name = 'executive_council_president'))
            and (
              -- يحملها من مقعدٍ واسع
              exists (select 1 from user_roles ur

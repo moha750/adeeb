@@ -28,7 +28,7 @@ export const PERMS: Perm[] = [
   { key: "view_members", group: "members", name: "سجلّ الأعضاء", what: "يفتح سجلّ كل أعضاء أدِيب وبياناتهم.", people: true },
   { key: "view_suspended_members", group: "members", name: "الأعضاء السابقون", what: "يرى من انتهت عضويتهم.", people: true },
   { key: "view_supervised_members", group: "members", name: "من أشرف عليهم", what: "يرى أعضاء اللجان التي يشرف عليها فقط." },
-  { key: "manage_member_data", group: "members", name: "بيانات الدخول", what: "يغيّر بريد الدخول وكلمة المرور. حساب رئيس أدِيب لا يغيّره غيره، والمنسّق وقائد اللجنة ونائبه يغيّرون للأعضاء فقط.", people: true },
+  { key: "manage_member_data", group: "members", name: "بيانات الدخول", what: "يغيّر بريد الدخول وكلمة المرور. حساب رئيس أدِيب لا يغيّره غيره، وحساب الرئيس التنفيذي لا يغيّره إلا هو ورئيس أدِيب. والمنسّق وقائد اللجنة ونائبه يغيّرون للأعضاء فقط.", people: true },
   { key: "view_birthdays", group: "members", name: "أعياد الميلاد", what: "يرى أعياد ميلاد الأعضاء. وعضو الموارد يرى من يشرف عليهم فقط." },
   { key: "view_warnings", group: "members", name: "سجلّ الإنذارات", what: "يقرأ إنذارات من يصل إليهم، ولا يُصدر.", people: true },
   { key: "manage_warnings", group: "members", name: "إصدار الإنذارات", what: "يُنذر من يصل إليهم، ويُلغي الإنذار." },

@@ -88,6 +88,10 @@ select ok(not exists (select 1 from wrote where expected <> done), 'الكتاب
 -- بياناتُ الدخول
 select ok(not exists (select 1 from profiles a where a.full_name <> 'club_president' and can_change_credentials(a.id, who('club_president')))
   and can_change_credentials(who('club_president'), who('club_president')), 'حساب رئيس أدِيب لا يغيّره إلا هو');
+select ok((select array_agg(a.full_name order by a.full_name) = array['club_president', 'executive_council_president'] from profiles a where can_change_credentials(a.id, who('executive_council_president'))),
+  'وحساب الرئيس التنفيذي لا يغيّره إلا هو ورئيس أدِيب');
+select ok(can_change_credentials(who('hr_committee_leader@c22'), who('committee_leader@c5')) and can_change_credentials(who('executive_council_president'), who('hr_committee_leader@c22')),
+  'وقائد الموارد والرئيس التنفيذي يغيّران لمن سواهما');
 select ok((select bool_and(t.full_name like 'committee_member@%' or t.full_name = 'بلا مقعد' or t.full_name = a) and count(*) = 11
   from unnest(array['department_head@d4', 'committee_leader@c24', 'deputy_committee_leader@c24']) a cross join lateral credential_targets(who(a)) c join profiles t on t.id = c group by a limit 1),
   'المنسّق وقائد البرمجة ونائبه: للأعضاء العاديين ولأنفسهم فقط');

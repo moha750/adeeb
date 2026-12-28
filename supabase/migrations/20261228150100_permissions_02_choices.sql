@@ -3,6 +3,8 @@
 -- **يغيّر من يصل إلى ماذا في الموقع الحيّ، فلا يُطبَّق إلّا بكلمته.** ويُطبَّق بعد `permissions_01_range` ونشر الكود معه، لأنّ
 -- «بيانات الدخول» هنا تتّسع، وحمايتُها في ذاك الترحيل وفي `updateCredentials`.
 --
+-- ومقعدُ قائد الإدارة التنفيذية (`exec_leader_01_seat`) قبله: يُطبَّق بعد النشر (محمد ٢٠٢٦-١٢-٢١) ثمّ هذا.
+--
 -- يمرّ من الباب نفسِه (`set_permission_grants`) فيُكتب كلُّ تغييرٍ في السجلّ باسم رئيس أدِيب: القرارُ قرارُه. وتكرارُه لا يغيّر شيئًا.
 -- وقائدُ الإدارة التنفيذية (مقعدٌ لم يكن في صفحة الاختيار) يبقى على ما أعطاه ترحيلُه، ويُضاف حيث أُعطي كلُّ أعضاء أدِيب.
 -- وما نُزّل (`@c4` لجنة، `@d4` قسم) أرقامُ `committees` و`departments`.
@@ -13,6 +15,7 @@ declare
   v_before text[];
   v_res jsonb;
 begin
+  if not exists (select 1 from public.roles where role_name = 'exec_committee_leader') then raise exception 'طبِّق مقعد قائد الإدارة التنفيذية أوّلًا'; end if;
   if v_actor is null then raise exception 'لا رئيسَ لأدِيب في القاعدة'; end if;
   for v in select * from (values
     -- سجلّ الأعضاء
