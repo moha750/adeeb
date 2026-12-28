@@ -57,6 +57,11 @@ target.
 - **Authorization is purely capability-based.** No role levels, no numeric ranking.
   `lib/auth.ts` loads the identity with the service-role client and calls the
   `get_user_permissions` RPC; `CurrentAdmin.caps` is the only authorization input.
+- **A capability is granted to a position within a range** (owner, 2026-12-28): `role_permissions` carries
+  `committee_id` / `department_id` (both null = every holder of the position). Any SQL that joins `role_permissions`
+  to `user_roles` must also ask `grant_reaches(...)`, or it hands one committee's grant to all of them. The only writer
+  is `set_permission_grants` (it also writes the `permission_changes` log). Login credentials have a second guard,
+  `can_change_credentials`. Local test: `supabase/tests/permissions/run.sh`.
 - `lib/capabilities.ts` (`SECTION_CAP`) maps every dashboard path → one capability key. It is
   read by three places only: the gate (`lib/auth.ts`), the nav (`_shell/nav.ts`), and the page
   guard (`_shell/guard.tsx`). Change a lock there and nowhere else.

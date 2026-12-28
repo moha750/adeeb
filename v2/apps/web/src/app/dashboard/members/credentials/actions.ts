@@ -13,6 +13,8 @@ export type CredResult = { ok: boolean; message: string };
  * عند تغيير البريد نُزامن profiles.email كي تبقى قائمة الأعضاء متّسقة (data.ts يقرأ منه).
  *
  * أمن: يتحقّق من قدرة `manage_member_data` قبل أيّ تعديل — دفاعٌ في العمق فوق حراسة اللوحة (صفر role_level).
+ * **ثمّ من صاحب الحساب** (محمد ٢٠٢٦-١٢-٢٨): من غيّر بريدَ دخولٍ وكلمةَ مرورٍ دخل بهما. فالقاعدةُ تقول من يبلغه (`can_change_credentials`):
+ * حسابُ رئيس أدِيب لا يغيّره إلّا هو، والرئيسِ التنفيذيّ إلّا هو ورئيسُ أدِيب، والمنسّقُ وقائدُ اللجنة ونائبُه للأعضاء العاديّين وحدهم. وتعذُّرُ السؤال رفضٌ لا مرور.
  */
 export async function updateCredentials(input: {
   userId: string;
@@ -42,6 +44,10 @@ export async function updateCredentials(input: {
   if (password && password.length < 8) return { ok: false, message: "كلمة المرور يجب ألّا تقلّ عن 8 محارف." };
 
   const sb = createAdeebServiceClient(url, key);
+
+  const { data: may, error: mayErr } = await sb.rpc("can_change_credentials", { p_actor: admin.id, p_target: userId });
+  if (mayErr) return { ok: false, message: `تعذّر التحقّق: ${mayErr.message}` };
+  if (may !== true) return { ok: false, message: "لا تصل صلاحيتك إلى بيانات دخول هذا الحساب." };
 
   // تحديث المصادقة (تأكيد البريد فورًا عند تغييره — كما في create-member-directly)
   const payload: { email?: string; password?: string; email_confirm?: boolean } = {};

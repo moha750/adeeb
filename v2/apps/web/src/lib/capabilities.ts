@@ -83,8 +83,8 @@ export const SECTION_CAP = {
   "/dashboard/members/birthdays": "view_birthdays",
   // «هيكلة أدِيب» بابٌ إلى الصفحة العلنيّة (٢٠٢٦-١١-١٤): لكلّ عضو، فقفلُها قفلُ «عضويتي» — كانت `view_org_structure` لرئيس أدِيب وحده
   "/dashboard/members/structure": "view_own_membership",
-  // تبويب التعيينات: مفتاحُه `assign_positions` — قدرةٌ **تُشتقّ** من جدول `position_authority`
-  // بتريغر (من له صفُّ سلطةٍ له المفتاح). ولا تُخلَط بـ`manage_positions` فتلك تحرير بيانات
+  // تبويب التعيينات: مفتاحُه `assign_positions` — يُزرع بتريغر يومَ يولد صفُّ السلطة في
+  // `position_authority`، ثمّ أمرُه لغرفة الصلاحيات (٢٠٢٦-١٢-٢٨: قائدُ الضمان له سلطةٌ في «إدارتي» ولا تبويبَ له هنا). ولا تُخلَط بـ`manage_positions` فتلك تحرير بيانات
   // الوحدات (الوصف والرابط) وتبقى للرئيس. والمدى داخل الشاشة تقوله القاعدة لا هذا القفل.
   "/dashboard/members/assignments": "assign_positions",
   // تبويبات الهويّة الثلاثة — لكلٍّ قفلُه القائم، ومعه **شرطٌ ثانٍ** لا يُقرأ من هنا: صفٌّ حيٌّ

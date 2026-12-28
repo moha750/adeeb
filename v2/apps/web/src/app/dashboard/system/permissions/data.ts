@@ -2,10 +2,10 @@
 import "server-only";
 import { createAdeebServiceClient } from "@adeeb/core";
 import { ROLE_ORDER } from "@/lib/roleOrder";
-import { DASHBOARD_CAPS, DERIVED_CAPS } from "@/lib/capabilities";
 import { seatScope, type SeatScope } from "@/lib/preview-seat";
 import { seatName } from "@/lib/positionLabel";
-import type { PermRole, Capability } from "./vocab";
+import type { Dept, PermEvent, Seat } from "./scopes";
+import { PERMS, SEAT_LABEL, SEAT_RANGE } from "./vocab";
 
 /**
  * **مقعدٌ لا شخص**: قائمةٌ بلا إسنادٍ يُقرأ منه، فتُسمّى المقاعد بوحدتها الملازمة —
@@ -17,23 +17,26 @@ function titler(committees: { id: number; committee_name_ar: string }[]) {
     seatName(r.role_name_ar ?? r.role_name, r.home_committee_id != null ? home.get(r.home_committee_id) ?? null : null);
 }
 
-export type PermMatrix = {
-  roles: PermRole[];
-  capabilities: Capability[];
-  granted: string[]; // "roleName:permId" لكلّ منحٍ قائم — مصدر حقيقة العرض
+export type PermMap = {
+  seats: Seat[];
+  depts: Dept[];
+  /** لكلّ صلاحيةٍ حاملوها بنطاقهم (`committee_leader@c4`) */
+  grants: Record<string, string[]>;
+  log: PermEvent[];
   error: string | null;
 };
 
+/** الغرفةُ تكتب «لجنة» و«قسم» بنفسها في مواضعَ وتتركهما في أخرى، فالاسمُ يصلها مجرّدًا */
+const bare = (name: string) => name.replace(/^(لجنة|قسم)\s+/, "");
+
+const LOG_LIMIT = 200;
+
 /**
- * المصفوفة (منصب × قدرة) — خادميّ، عبر مفتاح الخدمة (يتجاوز RLS بأمان).
- *
- * لا تُعرَض إلّا القدرات التي تفتح غرفةً في اللوحة (`DASHBOARD_CAPS` — المصدر الواحد في
- * `lib/capabilities.ts`). فما في `permissions` ولا قفل له هنا مفتاحٌ لبابٍ غير مبنيّ:
- * تبديله يكتب صفًّا ولا يغيّر شيئًا يراه أحد. ومن أراد إظهار قدرةٍ فليبنِ غرفتها أوّلًا،
- * فتظهر هنا من تلقائها.
+ * من يحمل ماذا وفي أيّ نطاق، ومعه سجلُّ ما تغيّر: خادميّ بمفتاح الخدمة، خلف حارس الصفحة. والصلاحياتُ من `vocab.ts` لا من الجدول:
+ * ما فيه ولا أثرَ له في الموقع لا يُعرَض، فتبديلُه يكتب صفًّا ولا يغيّر شيئًا يراه أحد.
  */
-export async function getPermissionMatrix(): Promise<PermMatrix> {
-  const empty = { roles: [], capabilities: [], granted: [] };
+export async function getPermissionMap(): Promise<PermMap> {
+  const empty = { seats: [], depts: [], grants: {}, log: [] };
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.replace(/[^A-Za-z0-9._-]/g, "");
   if (!url || !key) {
@@ -41,31 +44,49 @@ export async function getPermissionMatrix(): Promise<PermMatrix> {
   }
   const sb = createAdeebServiceClient(url, key);
 
-  const [rRes, pRes, rpRes, cRes] = await Promise.all([
+  const [rRes, pRes, rpRes, cRes, dRes, lRes] = await Promise.all([
     sb.from("roles").select("role_name, role_name_ar, home_committee_id"),
-    // المفاتيحُ المشتقّة (المكانة، وفريقُ الرؤية) لا تُمنح بدور، فلا تُعرَض هنا
-    sb.from("permissions").select("id, permission_key, permission_name_ar, category")
-      .in("permission_key", DASHBOARD_CAPS.filter((c) => !DERIVED_CAPS.includes(c))),
-    sb.from("role_permissions").select("role_name, permission_id"),
-    sb.from("committees").select("id, committee_name_ar"),
+    sb.from("permissions").select("id, permission_key").in("permission_key", PERMS.map((p) => p.key)),
+    sb.from("role_permissions").select("role_name, permission_id, committee_id, department_id"),
+    sb.from("committees").select("id, committee_name_ar, department_id, is_active").order("id"),
+    sb.from("departments").select("id, name_ar, is_active").order("display_order").order("id"),
+    sb.from("permission_changes").select("id, changed_at, permission_key, added, removed, profiles(full_name)").order("changed_at", { ascending: false }).order("id", { ascending: false }).limit(LOG_LIMIT),
   ]);
-  const err = rRes.error || pRes.error || rpRes.error || cRes.error;
+  const err = rRes.error || pRes.error || rpRes.error || cRes.error || dRes.error || lRes.error;
   if (err) return { ...empty, error: err.message };
+
   const title = titler(cRes.data ?? []);
+  const order = Object.keys(SEAT_LABEL);
+  const rank = (name: string) => { const i = order.indexOf(name); return i === -1 ? order.length : i; };
+  const seats: Seat[] = (rRes.data ?? [])
+    .map((r) => ({ id: r.role_name as string, label: SEAT_LABEL[r.role_name] ?? title(r), ranged: SEAT_RANGE[r.role_name] }))
+    .sort((a, b) => rank(a.id) - rank(b.id));
 
-  // المناصب مرتّبةٌ بالترتيب القياسيّ (بالاسم، لا برقم — أُعدم role_level).
-  const rank = (name: string) => { const i = ROLE_ORDER.indexOf(name); return i === -1 ? ROLE_ORDER.length : i; };
-  const roles: PermRole[] = (rRes.data ?? [])
-    .map((r) => ({ roleName: r.role_name as string, roleAr: title(r) }))
-    .sort((a, b) => rank(a.roleName) - rank(b.roleName));
+  // المنحةُ على وحدةٍ أُغلقت تبقى معروضةً باسمها حتى تُسحب، فالوحدةُ المغلقة تظهر ما دام لها منحة
+  const used = new Set((rpRes.data ?? []).flatMap((x) => [x.committee_id ? `c${x.committee_id}` : "", x.department_id ? `d${x.department_id}` : ""]));
+  const depts: Dept[] = (dRes.data ?? [])
+    .map((d) => ({
+      id: `d${d.id}`, name: bare(d.name_ar as string), live: d.is_active !== false,
+      committees: (cRes.data ?? []).filter((c) => c.department_id === d.id && (c.is_active || used.has(`c${c.id}`))).map((c) => ({ id: `c${c.id}`, name: bare(c.committee_name_ar as string) })),
+    }))
+    .filter((d) => d.live || used.has(d.id) || d.committees.length)
+    .map(({ id, name, committees }) => ({ id, name, committees }));
 
-  const capabilities: Capability[] = (pRes.data ?? [])
-    .map((p) => ({ id: p.id as number, key: p.permission_key as string, nameAr: (p.permission_name_ar as string) ?? (p.permission_key as string), category: (p.category as string) ?? "" }))
-    .sort((a, b) => a.category.localeCompare(b.category) || a.nameAr.localeCompare(b.nameAr, "ar"));
+  const keyOf = new Map((pRes.data ?? []).map((p) => [p.id as number, p.permission_key as string]));
+  const grants: Record<string, string[]> = Object.fromEntries(PERMS.map((p) => [p.key, []]));
+  for (const x of rpRes.data ?? []) {
+    const k = keyOf.get(x.permission_id as number);
+    if (k) grants[k].push(`${x.role_name}${x.committee_id ? `@c${x.committee_id}` : x.department_id ? `@d${x.department_id}` : ""}`);
+  }
 
-  const granted = (rpRes.data ?? []).map((x) => `${x.role_name}:${x.permission_id}`);
+  const nameOf = new Map(PERMS.map((p) => [p.key, p.name]));
+  const log: PermEvent[] = (lRes.data ?? []).map((e) => ({
+    id: String(e.id), at: e.changed_at as string, perm: nameOf.get(e.permission_key as string) ?? (e.permission_key as string),
+    add: (e.added as string[]) ?? [], cut: (e.removed as string[]) ?? [],
+    by: (e.profiles as unknown as { full_name: string | null } | null)?.full_name ?? "حساب محذوف",
+  }));
 
-  return { roles, capabilities, granted, error: null };
+  return { seats, depts, grants, log, error: null };
 }
 
 /** عضوٌ قائمٌ في منصبه — هدفٌ صالح للمعاينة. */
