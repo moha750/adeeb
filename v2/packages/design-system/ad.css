@@ -8378,13 +8378,10 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 }
 .ad-ftr :is(a, button):focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
 .ad-ftr-isl :is(a, button):focus-visible { outline-color: var(--ad-white); }
-/* الحاشيةُ تُنسج من أوّل السطر العربيّ إلى آخره، والحساباتُ تطلع معها */
-.ad-ftr-isl[data-state="wait"]::after { clip-path: inset(0 0 0 100%); }
-.ad-ftr-isl[data-state="go"]::after { animation: ad-ftr-hem 1.6s var(--ad-ease-io) backwards; }
+/* الحساباتُ تطلع حين يصل الزائر، والحاشيةُ ساكنة (محمد ٢٠٢٦-١٢-٢٨) */
 .ad-ftr-isl[data-state="wait"] .ad-ftr-fol li { opacity: 0; }
 .ad-ftr-isl[data-state="go"] .ad-ftr-fol li { animation: ad-ftr-up .5s var(--ad-ease-out) backwards; }
 .ad-ftr-isl .ad-ftr-fol li:nth-child(2) { animation-delay: .08s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(3) { animation-delay: .16s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(4) { animation-delay: .24s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(5) { animation-delay: .32s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(6) { animation-delay: .4s; }
-@keyframes ad-ftr-hem { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
 @keyframes ad-ftr-up { from { opacity: 0; translate: 0 var(--space-4); } }
 @media (max-width: 63.9375rem) {
   .ad-ftr-us { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }

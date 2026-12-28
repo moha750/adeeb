@@ -14,7 +14,7 @@ const SERVICES = [
   { title: "اسأل ديبو", say: "يجاوبك في أي وقت", href: "/deebo", Icon: ChatCircleDots },
   { title: "وثّق شهادتك", say: "برمزها أو رقمها", href: "/verify", Icon: SealCheck },
 ];
-/** جزيرةُ التذييل: لوحٌ صافٍ والنقشُ حاشيتُه وحدها، تُنسج من أوّل السطر حين يصل الزائر. و`solo` للرئيسية: حساباتُها تحت التوقيع */
+/** جزيرةُ التذييل: لوحٌ صافٍ والنقشُ حاشيتُه وحدها، ساكنٌ لا يتحرّك (محمد ٢٠٢٦-١٢-٢٨)، والحساباتُ تطلع حين يصل الزائر. و`solo` للرئيسية: حساباتُها تحت التوقيع */
 export function FooterPlate({ solo, links }: { solo?: boolean; links: string[][] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"wait" | "go">();

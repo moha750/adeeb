@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { cn } from "../lib/cn";
+import { DiscSound } from "../lib/discSound";
 
 /**
  * **جهازُ الأسطوانة** — قسمُ «الهوية الموسيقية» في الرئيسية (اعتمده محمد 2026-12-22 مكان `SoundStage`).
@@ -171,7 +172,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
   const cvsRef = useRef<HTMLCanvasElement>(null);
   const seekRef = useRef<HTMLInputElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<DiscSound | null>(null);
   const graphRef = useRef<Graph | null>(null);
   const wakeRef = useRef<() => void>(() => {});
   /** تُفلَت اليدُ من غير رفعها: نافذةٌ غابت أو تبويبٌ تبدّل. */
@@ -195,8 +196,9 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     seenAt: 0,
     seenT: 0,
     waiting: false,
-    /** جهازُ لمس: لا مسارَ صوتيًّا معقّدًا ولا سرعةَ تتبدّل، ففي WebKit هما ما يؤخّر الصوتَ ويقطعه. */
-    plain: false,
+    /** جهازُ لمس: صوتُه من اللحن المفكوك (`DiscSound`)، وما دام على العنصر فلا تتبدّل سرعتُه: سفاري يقطعه مع كلّ تبديل. */
+    touch: false,
+    askedAt: 0,
     /** تبدأ متأخّرةً بقدر دورة الظهور، فتستقرّ والنقشُ معتدل. */
     spin: -INTRO,
     /** يدٌ على الأسطوانة. */
@@ -229,15 +231,21 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const a = audioRef.current;
     const s = st.current;
     if (!a) return;
-    if (a.error) a.load(); // انقطع من قبل، فيُطلب من جديد
+    if (a.el.error) a.el.load(); // انقطع من قبل، فيُطلب من جديد
     /* السياقُ الصوتيّ لا يفتحه المتصفّحُ إلا داخل نقرة، فيُبنى هنا مرّة. وإن تعذّر سُمع اللحنُ بعلوّ العنصر نفسِه. */
-    if (!graphRef.current && !s.plain) {
+    if (s.touch) {
+      a.engage();
+      if (a.engaged && s.pendingSeek !== null) {
+        a.currentTime = s.pendingSeek;
+        s.pendingSeek = null;
+      }
+    } else if (!graphRef.current) {
       try {
         const Ctx = window.AudioContext ?? window.webkitAudioContext;
         if (Ctx) {
           const ctx = new Ctx();
           const gain = ctx.createGain();
-          ctx.createMediaElementSource(a).connect(gain);
+          ctx.createMediaElementSource(a.el).connect(gain);
           gain.connect(ctx.destination);
           graphRef.current = { ctx, gain };
         }
@@ -250,11 +258,11 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     s.motor = true;
     s.live = false;
     s.seenT = a.currentTime;
+    s.askedAt = performance.now();
     setOn(true);
     // يبدأ بسرعته التامّة: تبطيئُه قبل أن يصل يُربك المتصفّحَ في تقدير ما يكفيه من الشبكة. والتدرّجُ بعد أن يُسمَع
-    a.preservesPitch = s.plain; // السرعةُ والطبقةُ معًا، كما في الأسطوانة الحقيقيّة
+    a.el.preservesPitch = s.touch; // السرعةُ والطبقةُ معًا، كما في الأسطوانة الحقيقيّة
     a.playbackRate = 1;
-    if (s.plain) a.volume = 1;
     a.play().catch((e: unknown) => {
       if (e instanceof DOMException && e.name === "AbortError") return; // أُوقف قبل أن يبدأ، أو تلته ضغطةٌ أخرى
       s.motor = false;
@@ -268,7 +276,9 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const s = st.current;
     s.motor = false;
     setOn(false);
-    if (s.plain || !s.live) audioRef.current?.pause();
+    const a = audioRef.current;
+    if (s.touch) a?.engage(); // ليقف بثقله لا فجأة
+    if (!s.live || (s.touch && !a?.engaged)) a?.pause();
     wakeRef.current();
   }, []);
 
@@ -281,31 +291,43 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     if (!root || !cvs || !g) return;
     const s = st.current;
 
-    const a = new Audio();
-    a.preload = "none";
-    a.src = src;
+    const a = new DiscSound();
+    a.el.preload = "none";
+    a.el.src = src;
     audioRef.current = a;
-    s.plain = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    s.touch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
     /* **اللحنُ يُجلَب كاملًا حين يصل الزائرُ إلى القسم**، فيبدأ مع الضغطة. و`preload` لا يكفي: سفاري الجوّال لا يطيعه.
        ومن ضغط قبل أن يكتمل سمعه من الشبكة مباشرةً وأُلغي الجلب. ومن طلب توفيرَ البيانات لا يُجلَب له. */
     let blobUrl = "";
-    const fetching = new AbortController();
-    let asked = false;
+    let fetching: AbortController | null = null;
+    let again = 0;
     const bring = () => {
-      if (asked || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-      asked = true;
-      fetch(src, { signal: fetching.signal, priority: "low" } as RequestInit)
+      if (fetching || blobUrl || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      const ask = (fetching = new AbortController());
+      fetch(src, { signal: ask.signal, priority: "low" } as RequestInit)
         .then((res) => (res.ok ? res.blob() : null))
         .then((file) => {
-          if (!file || fetching.signal.aborted) return;
+          if (!file || ask.signal.aborted) return;
           blobUrl = URL.createObjectURL(file);
+          if (s.touch) void a.decode(file);
+          if (!a.paused || s.motor) return; // يُسمَع الآن من الشبكة، فلا يُبدَّل تحته
           if (s.t > 0) s.pendingSeek = s.t;
-          a.src = blobUrl;
+          a.el.src = blobUrl;
         })
         .catch(() => {}); // يبقى الرابطُ الأصليّ
     };
-    const onPlay = () => fetching.abort();
+    const onPlay = () => {
+      if (blobUrl) return;
+      fetching?.abort();
+      window.clearTimeout(again);
+      if (!s.touch) return;
+      // ثمّ يُجلَب بعد أن يستقرّ السماع، فتقف الأسطوانةُ بثقلها حين يوقفها
+      again = window.setTimeout(() => {
+        fetching = null;
+        bring();
+      }, 5000);
+    };
 
     let D = 0;
     let dpr = 1;
@@ -598,6 +620,10 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         s.seenAt = now;
         s.live = true;
       } else if (now - s.seenAt > 450) s.live = false;
+      if (a.engaged && s.motor && !s.live && now - Math.max(s.askedAt, s.seenAt) > 1500) {
+        a.giveUp(); // لم يُسمَع اللحنُ المفكوك، فيعود العنصر
+        a.play().catch(onFail);
+      }
       if (s.waiting !== (s.motor && !s.live)) {
         s.waiting = !s.waiting;
         setWaiting(s.waiting);
@@ -625,8 +651,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
         }
       }
       if (a.paused) return;
-      if (s.plain) {
-        a.muted = s.held || s.armTo !== null; // واليدُ عليها لا صوت
+      if (s.touch && !a.engaged) {
+        a.el.muted = s.held || s.armTo !== null; // واليدُ عليها لا صوت
         return;
       }
       if (heard) {
@@ -644,7 +670,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     const settle = () => {
       letGoRef.current();
       s.v = s.motor && s.live ? 1 : 0;
-      a.muted = false;
+      a.el.muted = false;
       if (a.paused) return;
       if (!s.motor) return a.pause();
       if (s.adrift) a.currentTime = s.t;
@@ -653,6 +679,12 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       if (graphRef.current) graphRef.current.gain.gain.value = 1;
       else a.volume = 1;
     };
+    /* إصبعٌ أمسكت بها تلفّها في كلّ اتّجاه: `pan-y` وحدها تعطي الصفحةَ كلَّ حركةٍ إلى فوق وتحت، فتفلت في نصف الدورة. وسحبةُ التمرير
+       السريعة تبقى للصفحة، لأنّ الإمساكَ يبدأ بعد لحظة. */
+    const keep = (e: TouchEvent) => {
+      if (e.cancelable && (s.held || grip.current?.on === "arm")) e.preventDefault();
+    };
+    cvs.addEventListener("touchmove", keep, { passive: false });
     const onHide = () => {
       if (document.hidden) settle();
       else wake();
@@ -702,6 +734,7 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     wakeRef.current = wake;
 
     const onPause = () => {
+      if (a.engaged && !a.paused) return; // انتقل الصوتُ إلى اللحن المفكوك، ولم يقف
       if (s.motor) {
         s.motor = false; // أوقفه غيرُنا (سمّاعةٌ نُزعت، أو لحنٌ آخر بدأ)
         setOn(false);
@@ -723,20 +756,27 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       wake();
     };
     const onMeta = () => {
-      if (Number.isFinite(a.duration) && a.duration > 0) s.dur = a.duration;
+      if (Number.isFinite(a.el.duration) && a.el.duration > 0) s.dur = a.el.duration;
       if (s.pendingSeek != null) a.currentTime = s.pendingSeek;
       s.pendingSeek = null;
       s.lastSec = -1;
       wake();
     };
     const onOther = (e: Event) => {
-      if ((e as CustomEvent<string>).detail !== id && !a.paused) a.pause();
+      if ((e as CustomEvent<string>).detail === id || a.paused) return;
+      a.pause();
+      if (a.engaged) onPause(); // العنصرُ يخبر بحدثه، وهذا لا حدثَ له
     };
-    a.addEventListener("play", onPlay);
-    a.addEventListener("error", onFail);
-    a.addEventListener("pause", onPause);
-    a.addEventListener("ended", onEnded);
-    a.addEventListener("loadedmetadata", onMeta);
+    a.el.addEventListener("play", onPlay);
+    a.el.addEventListener("error", onFail);
+    a.el.addEventListener("pause", onPause);
+    a.el.addEventListener("ended", onEnded);
+    a.el.addEventListener("loadedmetadata", onMeta);
+    a.onEnd = onEnded;
+    a.onCut = () => {
+      a.pause();
+      onPause();
+    };
     window.addEventListener(PLAY_EVENT, onOther);
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("blur", letGo);
@@ -793,21 +833,24 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
       stamp.onload = null;
       io.disconnect();
       near.disconnect();
+      cvs.removeEventListener("touchmove", keep);
       ro.disconnect();
       mq.removeEventListener("change", onMq);
       window.removeEventListener(PLAY_EVENT, onOther);
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("blur", letGo);
       letGo();
-      fetching.abort();
-      a.removeEventListener("play", onPlay);
-      a.removeEventListener("error", onFail);
-      a.removeEventListener("pause", onPause);
-      a.removeEventListener("ended", onEnded);
-      a.removeEventListener("loadedmetadata", onMeta);
-      a.pause();
-      a.removeAttribute("src");
-      a.load();
+      fetching?.abort();
+      window.clearTimeout(again);
+      a.el.removeEventListener("play", onPlay);
+      a.el.removeEventListener("error", onFail);
+      a.el.removeEventListener("pause", onPause);
+      a.el.removeEventListener("ended", onEnded);
+      a.el.removeEventListener("loadedmetadata", onMeta);
+      a.close();
+      a.el.pause();
+      a.el.removeAttribute("src");
+      a.el.load();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       audioRef.current = null;
       void graphRef.current?.ctx.close();
@@ -848,6 +891,8 @@ export function Turntable({ src, name, peaks, duration, seal, className }: Turnt
     if (!k || e.pointerId !== k.id) return;
     if (e.pointerType === "mouse" && !(e.buttons & 1)) return release(false); // رُفعت حيث لا نراها
     if (!k.moved && Math.hypot(e.clientX - k.x, e.clientY - k.y) < 6) return;
+    // سحبةٌ إلى فوق أو تحت قبل أن تُمسَك: تمريرٌ للصفحة لا لفّ
+    if (e.pointerType === "touch" && k.on === "disc" && !s.held && Math.abs(e.clientY - k.y) > Math.abs(e.clientX - k.x)) return window.clearTimeout(k.timer);
     k.moved = true;
     const p = read(e);
     if (k.on === "arm") {
