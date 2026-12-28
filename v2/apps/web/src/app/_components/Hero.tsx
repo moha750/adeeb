@@ -1,5 +1,6 @@
 "use client";
 
+import { useInView } from "@adeeb/design-system";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { MeBrief } from "@/app/api/me/brief/route";
@@ -234,9 +235,12 @@ export function Hero({
     }
   };
 
+  /** غاب الصدرُ عن الشاشة فتقف شرائحُه وشريطُه، ولا يعملان لمن لا يراهما */
+  const seen = useInView(secRef, { start: 0.01 });
+
   /* العارضُ يمشي وحدَه، ونقرةُ نقطةٍ تُعيد المهلةَ من أوّلها (المفتاحُ `i`). */
   useEffect(() => {
-    if (slides.length < 2) return;
+    if (slides.length < 2 || !seen) return;
     waitFor.current = null;
     const t = setTimeout(() => {
       const next = (i + 1) % slides.length;
@@ -246,7 +250,7 @@ export function Hero({
     return () => clearTimeout(t);
     // `go` يتجدّد كلَّ رسمٍ ولا يحمل حالًا يتقادم: يضبط بدوالّ التحديث وحدها.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, slides.length]);
+  }, [i, slides.length, seen]);
 
   /* ══ تفاعلُ الريشة مع المؤشّر ══════════════════════════════════════
      **بلا إعادة رسمٍ لريأكت:** الحركةُ تُكتب رموزًا على العنصر في `rAF`، فلو
@@ -283,11 +287,13 @@ export function Hero({
         target.x = 0;
         target.y = 0;
       }
+      move();
     };
     const onLeave = () => {
       target.x = 0;
       target.y = 0;
       target.r = 0;
+      move();
     };
     const tick = () => {
       now.x += (target.x - now.x) * 0.12;
@@ -296,9 +302,11 @@ export function Hero({
       q.style.setProperty("--qi-x", `${now.x.toFixed(2)}px`);
       q.style.setProperty("--qi-y", `${now.y.toFixed(2)}px`);
       q.style.setProperty("--qi-r", `${now.r.toFixed(2)}deg`);
-      frame = requestAnimationFrame(tick);
+      // بلغت مكانَها فتسكن حتى يتحرّك المؤشّر: كانت تكتب ستّين مرّةً في الثانية ولو لم يلمسها أحد
+      const left = Math.abs(target.x - now.x) + Math.abs(target.y - now.y) + Math.abs(target.r - now.r);
+      frame = left > 0.02 ? requestAnimationFrame(tick) : 0;
     };
-    frame = requestAnimationFrame(tick);
+    const move = () => { frame ||= requestAnimationFrame(tick); };
     sec.addEventListener("pointermove", onMove);
     sec.addEventListener("pointerleave", onLeave);
     return () => {
@@ -370,7 +378,7 @@ export function Hero({
   return (
     <section
       ref={secRef}
-      className="hro"
+      className={seen ? "hro" : "hro is-away"}
       /* سطحٌ ملوّنٌ يعلن نفسَه للرأس — وهو أوّلُ من رُفع له الوسمُ (٢٠٢٦-٠٩-١٦)،
          ثمّ صار عقدًا يقرؤه `SiteHeader` من التذييل وقسم الدعوة وشريط الأخبار. */
       data-head-skin="inverse"

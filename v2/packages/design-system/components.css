@@ -47,8 +47,7 @@
     transform: translateY(-50%);
   }
 }
-/* جدارُ الأعمال وحده مستثنًى من قاعدة «لا حركةَ قبل الوصول» (قرارُ المالك): يدور
-   من أوّل رسمٍ للصفحة كما كان. وبقيّةُ أشرطة الهبوط على `useInView`. */
+/* يدور ما دام في الشاشة، ويقف خارجها (`.is-away` في `ad.css`). */
 .works-track {
   animation: works-scroll var(--dur, 36s) linear infinite;
   will-change: transform;

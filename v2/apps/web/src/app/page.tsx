@@ -48,7 +48,7 @@ export default async function Home() {
         <Hero slides={slides} ticker={ticker} />
 
         {/* (2) معرض الأعمال — حيّ (carousel) */}
-        <section id="works" className="py-20 md:py-28">
+        <section id="works" className="ad-hms">
           <Container>
             <Reveal>
               <LandingHeading eyebrow="معرض" title="أعمال وإبداعات" deck="ورش ومعارض وأفلام ومبادرات من صنع أهل أدِيب." />
@@ -62,13 +62,13 @@ export default async function Home() {
         <SonicIdentity />
 
         {/* (3) أهل الدفّة — المجلس (بيانات حيّة عبر RPC آمن) */}
-        <section id="board" className="py-20 md:py-28">
+        <section id="board" className="ad-hms">
           <Container>
             <Reveal>
               <LandingHeading eyebrow="فريق" title="أهل الدفّة" deck="المجلس اللي يقود النادي ويهتم بمسيرته." align="center" />
               <BoardMembers />
               {/* بابُ الهيكلة كاملةً (المالك ٢٠٢٦-١٠-١٨): المجلسُ هنا، والشجرةُ كلُّها هناك */}
-              <div className="mt-10 flex justify-center">
+              <div className="ad-hms-all">
                 <AdButton size="lg" href={STRUCTURE_PATH} icon={<TreeStructure weight={ICON_WEIGHT} />}>الهيكلة كاملة</AdButton>
               </div>
             </Reveal>
@@ -76,12 +76,12 @@ export default async function Home() {
         </section>
 
         {/* (6) برامجنا وأنشطتنا — حيّ */}
-        <section id="activities" className="py-20 md:py-28">
+        <section id="activities" className="ad-hms">
           <Container>
             <Reveal>
               <LatestActivities />
               {/* الشريطُ لا يُري الكلَّ، وصفحةُ الفعاليّات تُريه */}
-              <div className="ad-tkt-all">
+              <div className="ad-hms-all">
                 <AdButton size="lg" href="/activities" icon={<CalendarDots weight={ICON_WEIGHT} />}>كل الفعاليات</AdButton>
               </div>
             </Reveal>
@@ -89,7 +89,7 @@ export default async function Home() {
         </section>
 
         {/* (7) آخر الأخبار — حيّ */}
-        <section id="news" className="py-20 md:py-28">
+        <section id="news" className="ad-hms">
           <Container>
             {/* بلا عنوان قسمٍ ولا `Reveal`: الجريدةُ اسمُها في ترويستها، وحركتُها فتحُ طيّتها */}
             <LatestNews />
@@ -103,7 +103,7 @@ export default async function Home() {
         <PartnersBook items={partners} />
 
         {/* (8) اسأل ديبو: يغيب القسمُ إن خلا المكتب */}
-        {desk.length ? <section id="faq" className="ad-dsk-sec">
+        {desk.length ? <section id="faq" className="ad-hms ad-dsk-sec">
           <Container>
             <LandingHeading eyebrow="أسئلة" title="اسأل ديبو" deck="اختر بطاقة، وديبو يجيبك." />
             <FaqDesk items={desk} />
@@ -111,7 +111,7 @@ export default async function Home() {
         </section> : null}
 
         {/* (9) تواصل معنا: ظرفٌ يُكتب ويُختم */}
-        <section id="contact" className="ad-ltr-sec">
+        <section id="contact" className="ad-hms ad-ltr-sec">
           <Container>
             <LandingHeading eyebrow="راسلنا" title="تواصل معنا" deck="نحن هنا للإجابة عن سؤالك واستقبال اقتراحك." align="center" />
             <ContactLetter />

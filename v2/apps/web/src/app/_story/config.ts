@@ -48,7 +48,7 @@ export const STORY_ASSETS = {
   shotsDir: "/story/assets/bts/", // صور الجدار: 01..08 بأي من الامتدادات الثلاثة (المسار كما هو)
   cardsDir: "/story/assets/ch2/", // صور بطاقات الفصل الثاني: 01..10 بترتيب CARDS
   // الهوية الصوتية — في brand لا story لأنها هويةٌ لا أصلُ مشهد (كالشعار)
-  theme: "/brand/sonic-identity.mp3",
+  theme: "/brand/sonic-identity-128.mp3",
 };
 
 /* ============================================================

@@ -12,7 +12,7 @@ export function ClubStamps({ items }: { items: ClubNumber[] }) {
   const [top, ...rest] = rankNumbers(items);
   if (!top) return null;
   return (
-    <section id="stats" className="ad-st">
+    <section id="stats" className="ad-hms ad-st">
       <Container>
         <LandingHeading eyebrow="أثرنا" title="أدِيب بالأرقام" />
         <Stamps items={[top, ...rest]} />

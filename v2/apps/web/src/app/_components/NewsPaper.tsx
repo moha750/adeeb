@@ -1,5 +1,6 @@
 "use client";
 
+import { setText } from "@/lib/setText";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Newspaper } from "@phosphor-icons/react";
@@ -17,8 +18,8 @@ const Photo = ({ src }: { src: string | null }) => <span className="ad-nwj-pic">
 const clip = (p: HTMLElement) => {
   const text = (p.dataset.full ??= p.textContent ?? "");
   const words = text.split(" ");
-  p.textContent = text;
-  while (p.scrollHeight > p.clientHeight * 1.3 && words.pop()) p.textContent = `${words.join(" ").replace(/[^\p{L}\p{N}»)]+$/u, "")}…`;
+  setText(p, text);
+  while (p.scrollHeight > p.clientHeight * 1.3 && words.pop()) setText(p, `${words.join(" ").replace(/[^\p{L}\p{N}»)]+$/u, "")}…`);
 };
 
 /**

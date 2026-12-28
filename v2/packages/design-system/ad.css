@@ -7525,6 +7525,14 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 @media (hover: none), (max-width: 1023.98px) { .ad-wk-cap { opacity: 1; translate: none; } .ad-wk-shade { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ad-wk-cap, .ad-wk-shade { transition: none; } }
 
+/* ═══ إيقاعُ أقسام الرئيسيّة (٢٠٢٦-١٢-٢٧) ═══
+   فراغٌ واحدٌ فوق كلّ قسمٍ وتحته، وواحدٌ بين العنوان ومحتواه وبين المحتوى وزرّه. والقيمُ في `tokens.css` (`--ad-sec`). */
+.ad-hms { padding-block: var(--ad-sec); }
+:is(.ad-hms, .ad-jn) .ad-lh { margin-block-end: var(--ad-sec-in); }
+.ad-hms-all { display: flex; justify-content: center; margin-block-start: var(--ad-sec-in); }
+/* ما يدور وحدَه يقف حين يغيب عن الشاشة: كان يستهلك الجوّالَ وهو لا يُرى */
+.is-away :is(.works-track, .hro-ribbon-track) { animation-play-state: paused; }
+
 /* ═══ جهازُ الأسطوانة (`Turntable`، 2026-12-22، اعتمده محمد) ═══
    القاعدةُ هنا، والأسطوانةُ والذراعُ في اللوحة. والضوءُ واحدٌ من أعلى اليسار: حافّةٌ مضيئةٌ هناك، وظلٌّ يقابلها. */
 .ad-deck {
@@ -7551,6 +7559,10 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .ad-deck-go:active { translate: 1px 2px; box-shadow: 0 0 0 3px var(--navy-900), 1px 2px 4px var(--navy-950); }
 .ad-deck.is-on .ad-deck-go { box-shadow: 0 0 0 3px var(--navy-900), 0 0 18px 2px var(--steel-400); }
 .ad-deck-go:focus-visible { outline: 2px solid var(--ad-white); outline-offset: 5px; }
+/* ضُغط ولم يصل اللحنُ بعد: الأسطوانةُ ساكنةٌ وحلقةٌ تدور حول الزرّ. تتأخّر لحظةً فلا تومض حين يكون اللحنُ جاهزًا */
+.ad-deck-go::before { content: ""; position: absolute; inset: calc(var(--space-1) * -1); border: 3px solid transparent; border-block-start-color: var(--ad-white); border-inline-end-color: var(--ad-white); border-radius: inherit; opacity: 0; }
+.ad-deck.is-wait .ad-deck-go { box-shadow: 0 0 0 3px var(--navy-900), 3px 5px 10px var(--navy-950); }
+.ad-deck.is-wait .ad-deck-go::before { opacity: 1; transition: opacity .15s .2s; animation: ad-spin .8s linear infinite; }
 .ad-deck-time { position: absolute; right: 4%; bottom: 4%; display: flex; gap: var(--space-1); font-family: var(--font-latin); font-size: var(--ad-t-ui); font-weight: var(--ad-w-medium); font-variant-numeric: tabular-nums; color: var(--steel-300); border-radius: var(--ad-r-xs, 4px); }
 .ad-deck-time > :first-child { color: var(--ad-white); }
 /* المِزلاقُ الأصليُّ لا يُرى: الذراعُ تقوم مقامه للعين واليد، وهو للوحة المفاتيح وقارئ الشاشة */
@@ -7648,7 +7660,7 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-tkt[data-torn] .ad-tkt-stub { transform: translateY(calc((1 - var(--c)) * var(--space-1))) rotate(calc(-1.25deg * var(--c))); }
 }
 @media (max-width: 819px) {
-  .ad-tkt-stage { --gap: var(--space-1); margin-inline: calc(var(--space-6) * -1); -webkit-mask-image: none; mask-image: none; }
+  .ad-tkt-stage { --gap: var(--space-1); margin-inline: calc(var(--space-6) * -1); padding-block-start: var(--space-3); -webkit-mask-image: none; mask-image: none; }
   .ad-tkt-slide { inline-size: min(87%, 24rem); }
   /* العنوانُ بعرض التذكرة، وتحته الملصقُ والخانتان على ارتفاعه، ثمّ الزرّ: وبين كلٍّ وما يليه المسافةُ نفسُها. والتذكرةُ القصيرةُ العنوان يمتدّ كعبُها لا فراغُها */
   .ad-tkt-name.ad-tkt-name { grid-column: 1 / -1; margin-block-start: var(--space-2); font-size: var(--ad-t-section); }
@@ -7661,7 +7673,6 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-tkt-act { grid-column: 1 / -1; grid-row: 4; }
 }
 @media (max-width: 359px) { .ad-tkt-cells > div.ad-tkt-cell { padding-block: 0; } .ad-tkt-cells dd { font-size: var(--ad-t-body); line-height: var(--ad-lh-tight); } }
-.ad-tkt-all { margin-block-start: var(--space-10); display: flex; justify-content: center; }
 .ad-tkt-none { margin: 0; color: var(--ad-ink-3); }
 
 /* ═══ جريدةُ أدِيب: «آخر الأخبار» في الرئيسية ═══
@@ -7808,10 +7819,10 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
    البطاقةُ لوحٌ يتدلّى من أعلى القسم بشريطه. والحركةُ رموزٌ يكتبها المكوّن: `--a` ميلُ الشريط، و`--b` تأخّرُ البطاقة عنه، و`--y` التفاتُها. */
 .ad-jn { overflow: clip; }
 .ad-jn-row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-16); align-items: center; }
-.ad-jn-tx { padding-block: var(--space-20); }
+.ad-jn-tx { padding-block: var(--ad-sec); }
 .ad-jn-do { display: grid; justify-items: start; gap: var(--space-5); max-inline-size: 26rem; margin-block-end: var(--space-8); }
 .ad-jn-do > .fld { inline-size: 100%; }
-.ad-jn-hang { --card: 19rem; --strap: 11rem; position: relative; display: grid; justify-items: center; align-self: start; padding-block-end: var(--space-20); perspective: 70rem; }
+.ad-jn-hang { --card: 19rem; --strap: 11rem; position: relative; display: grid; justify-items: center; align-self: start; padding-block-end: var(--ad-sec); perspective: 70rem; }
 .ad-jn-rig { display: grid; justify-items: center; transform: rotate(var(--a, 0deg)); transform-origin: 50% 0; will-change: transform; }
 /* الشريطُ: وجهُه وظهرُه يلتقيان عند المشبك، ويذوب أعلاه في الصفحة */
 .ad-jn-strap { position: relative; block-size: var(--strap); inline-size: var(--space-8); -webkit-mask: linear-gradient(transparent, black 55%); mask: linear-gradient(transparent, black 55%); }
@@ -7848,7 +7859,7 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 @keyframes ad-jn-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ad-jn-card .ad-jn-name > span::after { animation: none; } }
 @media (max-width: 819px) {
-  .ad-jn-row { --card: min(17.5rem, 74vw); grid-template-columns: minmax(0, 1fr); gap: 0; padding-block-start: var(--space-20); }
+  .ad-jn-row { --card: min(17.5rem, 74vw); grid-template-columns: minmax(0, 1fr); gap: 0; padding-block-start: var(--ad-sec); }
   .ad-jn-tx { display: contents; }
   .ad-jn-hang { --card: inherit; --strap: 4rem; order: 0; justify-self: center; margin-block-start: calc(var(--space-6) * -1); padding-block-end: var(--space-6); }
   .ad-jn-do { order: 1; justify-items: stretch; max-inline-size: none; inline-size: var(--card); justify-self: center; margin-block-end: var(--space-10); }
@@ -7880,7 +7891,6 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .ad-rn[data-n="3"] .ad-rn-in { --em: 2.2; } .ad-rn[data-n="4"] .ad-rn-in { --em: 3.2; } .ad-rn[data-n="5"] .ad-rn-in { --em: 3.9; } .ad-rn[data-n="6"] .ad-rn-in { --em: 4.6; } .ad-rn[data-n="7"] .ad-rn-in { --em: 5.6; } .ad-rn[data-n="8"] .ad-rn-in { --em: 6.3; } .ad-rn[data-n="9"] .ad-rn-in { --em: 7; } .ad-rn[data-n="10"] .ad-rn-in { --em: 8; } .ad-rn[data-n="11"] .ad-rn-in { --em: 8.7; } .ad-rn[data-n="12"] .ad-rn-in { --em: 9.4; }
 
 /* ═══ أدِيب بالأرقام في الرئيسية (٢٠٢٦-١٢-٢٥) ═══ */
-.ad-st { padding-block: var(--space-20) var(--space-24); }
 .ad-st-big { display: grid; justify-items: center; inline-size: 100%; }
 .ad-st-big strong { font-family: var(--font-display); font-size: calc(var(--ad-t-display) * .46); font-weight: var(--ad-w-black); line-height: var(--ad-lh-tight); text-align: center; }
 .ad-st-over { font-size: var(--ad-t-section); font-weight: var(--ad-w-bold); line-height: var(--ad-lh-ui); }
@@ -7928,7 +7938,6 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 .ad-stm-mark { position: absolute; inset-block-start: var(--space-2); inset-inline-end: var(--space-3); inline-size: 44%; rotate: -9deg; fill: none; stroke: var(--ad-white); stroke-width: 2; opacity: .8; }
 
 @media (max-width: 819px) {
-  .ad-st { padding-block: var(--space-16); }
   .ad-st-big strong { font-size: var(--ad-t-section); }
   .ad-st-over { font-size: var(--ad-t-title); }
   .ad-stm { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 11rem; gap: var(--space-3); }
@@ -7941,7 +7950,7 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
   .ad-stm .ad-st-sm .ad-rn { --cap: 3.25rem; }
 }
 /* ═══ شركاءُ أدِيب: صفحةُ الإهداء (٢٠٢٦-١٢-٢٥) ═══ */
-.ad-ddc { padding-block: var(--space-20) var(--space-24); overflow: clip; }
+.ad-ddc { overflow: clip; }
 .ad-ddc-box { container-type: inline-size; }
 /* `--w` عرضُ الصفحة و`--r` نسبةُ طولها، ومنهما موضعُ كلّ شيء. والهامشُ حول الكتاب في الصورة `--m` */
 .ad-ddc-stage { --w: 42cqi; --r: 1; --h: calc(var(--w) * var(--r)); --m: calc(var(--w) * .1818); position: relative; display: grid; justify-items: center; align-items: start; padding-block-start: calc(var(--m) * .3); block-size: calc(var(--h) + var(--m) * 1.1); touch-action: pan-y; }
@@ -8048,7 +8057,6 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 }
 /* الجوّال: صفحةٌ واحدة، والكعبُ عند حافّة الشاشة */
 @media (max-width: 699px) {
-  .ad-ddc { padding-block: var(--space-16); }
   .ad-ddc-wide { padding-inline: 0; }
 }
 /* والقياسُ لصندوق الكتاب لا للشاشة: معاينةُ الشريك في البوّابة صفحةُ الجوّال نفسُها في عمودٍ ضيّق */
@@ -8083,7 +8091,7 @@ html[lang] .fld.ad-cw > .ad-cw-opts { display: grid; grid-template-columns: repe
 
 /* ═══ اسأل ديبو في الرئيسيّة (اعتمده محمد 2026-12-27) ═══
    مكتبُ استقبال: ديبو خلفه، والبطاقاتُ على رفّه، والمسحوبةُ تقوم على سطحه بجوابها. */
-.ad-dsk-sec { padding-block: var(--space-20) var(--space-24); overflow: clip; }
+.ad-dsk-sec { overflow: clip; }
 .ad-dsk { --dsk-slab: linear-gradient(to bottom, var(--steel-100), var(--steel-50) 60%, var(--ad-sheet) 61%, var(--ad-sheet) 65%, var(--steel-200) 66%, var(--steel-300)); --dsk-lip: linear-gradient(to bottom, var(--steel-300), var(--steel-500) 9%, var(--navy-500) 82%, var(--navy-700)); --dsk-paper: var(--ad-sheet); position: relative; container-type: inline-size; margin-block-start: var(--space-6); }
 [data-theme="dark"] .ad-dsk { --dsk-paper: linear-gradient(135deg, var(--navy-500), var(--navy-600)); --dsk-slab: linear-gradient(to bottom, var(--navy-600), var(--navy-500) 60%, var(--steel-400) 61%, var(--steel-400) 65%, var(--navy-500) 66%, var(--navy-600)); --dsk-lip: linear-gradient(to bottom, var(--steel-500), var(--navy-500) 9%, var(--navy-600) 82%, var(--navy-800)); }
 .ad-dsk-scene { position: relative; display: grid; grid-template-columns: 21.5rem minmax(0, 1fr) 11rem; column-gap: var(--space-4); align-items: end; margin-inline: var(--space-6); block-size: var(--dsk-h, 22.5rem); }
@@ -8199,7 +8207,7 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 
 /* ═══ تواصل معنا في الرئيسيّة ═══
    ظرفُ رسائل: ورقُه سادة، والزرُّ على الورقة، والخبرُ على الظرف، ونقشُ أدِيب في بطانته وحدها، وختمُه على غطائه. الطبقات: جوفُه، فغطاؤه المفتوح، فالورقة، فوجهُه، ثم غطاؤه مغلقًا وختمُه. */
-.ad-ltr-sec { padding-block: var(--space-20) var(--space-24); overflow: clip; }
+.ad-ltr-sec { overflow: clip; }
 .ad-ltr { --ltr-w: 44rem; --ltr-h: 17rem; --ltr-flap: 11.5rem; --ltr-dip: calc(var(--ltr-h) * .176); --ltr-seal: 8.5rem; --ltr-top: var(--space-6); --ltr-more: 7rem; --ltr-t: 700ms; --ltr-a: var(--steel-100); --ltr-b: var(--steel-200); --ltr-c: color-mix(in oklab, var(--steel-300) 62%, var(--steel-200)); --ltr-line: color-mix(in oklab, var(--steel-700) 34%, transparent); position: relative; margin-block-start: var(--space-4); scroll-margin-block-start: calc(var(--space-20) + var(--space-4)); transition: margin-block-end var(--ltr-t) var(--ad-ease-io); }
 [data-theme="dark"] .ad-ltr { --ltr-a: var(--navy-600); --ltr-b: var(--navy-700); --ltr-c: var(--navy-800); --ltr-line: color-mix(in oklab, var(--navy-950) 44%, transparent); }
 .ad-ltr-rig { position: relative; inline-size: min(100%, var(--ltr-w)); margin-inline: auto; perspective: 160rem; isolation: isolate; filter: var(--ad-lift-drop); transform-origin: 50% calc(100% - var(--ltr-h) / 2); transition: transform var(--ltr-t) var(--ad-ease-io); }
@@ -8283,7 +8291,7 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 .ad-ltr-more { position: absolute; inset: calc(var(--ltr-top) + var(--ltr-h)) 0 auto; display: grid; place-content: center; block-size: var(--ltr-more); opacity: 0; }
 .ad-ltr[data-at="sealed"] .ad-ltr-more { opacity: 1; animation: ad-ltr-in 500ms var(--ad-ease-out) 1900ms backwards; }
 @media (max-width: 47.9375rem) {
-  .ad-ltr { --ltr-h: 14.5rem; --ltr-flap: 10rem; --ltr-seal: 6.25rem; }
+  .ad-ltr { --ltr-h: 14.5rem; --ltr-flap: 10rem; --ltr-seal: 6.25rem; --ltr-top: var(--space-2); }
   .ad-ltr-done p { max-inline-size: 84%; font-size: var(--ad-t-section); }
   .ad-ltr-done span { max-inline-size: 66%; font-size: var(--ad-t-meta); }
   .ad-ltr input[type="email"] { font-size: var(--ad-t-body); }
@@ -8310,7 +8318,9 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 .ad-sgn mask > path { animation: none; }
 /* أصلُ الدوران سنُّ الريشة، وموضعُ الراحة هو `REST` في المكوّن */
 .ad-sgn-quill { position: absolute; inset: 0 auto auto 0; inline-size: 52cqi; block-size: auto; max-inline-size: none; margin-block-start: -67.1cqi; transform-origin: .5% 99.6%; translate: -4.6cqi 64.5cqi; rotate: -84deg; filter: drop-shadow(0 10px 10px color-mix(in oklab, var(--navy-950) 22%, transparent)); pointer-events: none; user-select: none; }
-.ad-sgn:not([data-pen="done"]) > .ad-sgn-quill { opacity: 0; will-change: translate, rotate; }
+/* طبقتُها ثابتةٌ في كلّ حال، وتُخفى قبل الكتابة وحدها: كانت تُخفى حتى «انتهى»، فتغيب لحظةَ استقرارها (محمد ٢٠٢٦-١٢-٢٧) */
+.ad-sgn-quill { will-change: translate, rotate; }
+.ad-sgn[data-pen="wait"] > .ad-sgn-quill { opacity: 0; }
 [data-theme="dark"] .ad-sgn-quill { filter: brightness(1.45) saturate(.8); }
 .ad-ftr-who { margin-block-start: var(--space-3); font-weight: var(--ad-w-medium); line-height: var(--ad-lh-ui); color: var(--ad-ink-2); }
 .ad-ftr-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-8); margin-block-start: var(--space-8); }
@@ -8368,13 +8378,10 @@ button.ad-dsk-stub { font: inherit; font-size: var(--ad-t-title); font-weight: v
 }
 .ad-ftr :is(a, button):focus-visible { outline: 2px solid var(--ad-ring); outline-offset: 2px; border-radius: var(--radius-xs); }
 .ad-ftr-isl :is(a, button):focus-visible { outline-color: var(--ad-white); }
-/* الحاشيةُ تُنسج من أوّل السطر العربيّ إلى آخره، والحساباتُ تطلع معها */
-.ad-ftr-isl[data-state="wait"]::after { clip-path: inset(0 0 0 100%); }
-.ad-ftr-isl[data-state="go"]::after { animation: ad-ftr-hem 1.6s var(--ad-ease-io) backwards; }
+/* الحساباتُ تطلع حين يصل الزائر، والحاشيةُ ساكنة (محمد ٢٠٢٦-١٢-٢٨) */
 .ad-ftr-isl[data-state="wait"] .ad-ftr-fol li { opacity: 0; }
 .ad-ftr-isl[data-state="go"] .ad-ftr-fol li { animation: ad-ftr-up .5s var(--ad-ease-out) backwards; }
 .ad-ftr-isl .ad-ftr-fol li:nth-child(2) { animation-delay: .08s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(3) { animation-delay: .16s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(4) { animation-delay: .24s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(5) { animation-delay: .32s; } .ad-ftr-isl .ad-ftr-fol li:nth-child(6) { animation-delay: .4s; }
-@keyframes ad-ftr-hem { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
 @keyframes ad-ftr-up { from { opacity: 0; translate: 0 var(--space-4); } }
 @media (max-width: 63.9375rem) {
   .ad-ftr-us { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }

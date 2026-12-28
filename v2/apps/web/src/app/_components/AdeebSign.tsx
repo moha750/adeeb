@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { REDUCE_MOTION, useMediaFlag } from "@/lib/useMediaFlag";
 import { SIGN } from "./PartnersInk";
 
@@ -40,7 +40,7 @@ export function AdeebSign() {
     return () => { cancelAnimationFrame(shut); io.disconnect(); };
   }, [still]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const q = quill.current, el = box.current;
     if (pen !== "draw" || !q || !el) return;
     const paths = [...el.querySelectorAll<SVGPathElement>("mask > path")];
@@ -65,10 +65,10 @@ export function AdeebSign() {
       q.style.rotate = `${p.turn}deg`;
       q.style.opacity = `${clamp((now + ENTER) / 260)}`;
       if (t - start < TOTAL) { frame = requestAnimationFrame(step); return; }
-      q.removeAttribute("style");
+      // وصلت موضعَ الراحة نفسَه المكتوبَ في `.ad-sgn-quill`، فلا يُمسّ شيءٌ عليها: أيُّ تبديلٍ هنا يُرى ومضةً على الجوّال
       setPen("done");
     };
-    frame = requestAnimationFrame(step);
+    step(performance.now()); // أوّلُ وضعٍ في الإطار نفسِه، فلا تُرى الريشةُ في موضع راحتها قبل أن تدخل
     return () => cancelAnimationFrame(frame);
   }, [pen]);
 

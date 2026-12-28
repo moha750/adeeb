@@ -29,7 +29,7 @@ export async function WorksGallery() {
   return (
     <>
       <WorksWall works={data} />
-      <div className="mt-10 flex justify-center">
+      <div className="ad-hms-all">
         <AdButton size="lg" href="/works" icon={<Images weight={ICON_WEIGHT} />}>
           تصفّح كل الأعمال
         </AdButton>

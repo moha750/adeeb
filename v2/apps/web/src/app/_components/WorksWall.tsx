@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { useInView } from "@adeeb/design-system";
 import { toLatinDigits } from "@adeeb/core/digits";
 import { useMediaFlag } from "@/lib/useMediaFlag";
 import { WorkLightbox, type Work } from "./WorkLightbox";
@@ -11,10 +12,12 @@ const DURATIONS = ["36s", "46s", "32s"]; // سرعات متفاوتة لحيوي
 /** معرض «إبداعاتنا»: جدار حيّ بأعمدة متعاكسة الاتجاه. البطاقة كلّها رابط،
  *  ومن لا رابط له يُفتح في عارض (lightbox). يتوقّف العمود عند مرور الماوس.
  *
- *  وهو وحده مستثنًى من قاعدة «لا حركةَ قبل الوصول» التي تحكم بقيّة أشرطة الهبوط
- *  (`useInView`): يدور منذ تحميل الصفحة، فيصله الزائرُ وهو ماشٍ. استثناءٌ مقصود. */
+ *  ويدور ما دام طرفٌ منه في الشاشة، ويقف حين يغيب كلُّه: كان يدور منذ التحميل إلى آخر
+ *  الزيارة فيُثقل الجوّال (٢٠٢٦-١٢-٢٧). */
 export function WorksWall({ works }: { works: Work[] }) {
   const [box, setBox] = useState<Work | null>(null);
+  const wall = useRef<HTMLDivElement>(null);
+  const seen = useInView(wall, { start: 0.01 });
 
   // توزيع دائري على الأعمدة. وعلى الجوّال عمودان تتوزّع عليهما الأعمالُ كلُّها:
   // إخفاءُ العمود الثالث وحده كان يُخفي ثلثَها معه.
@@ -25,6 +28,7 @@ export function WorksWall({ works }: { works: Work[] }) {
 
   return (
     <>
+      <div ref={wall} className={seen ? undefined : "is-away"}>
       <div className="works-wall-mask grid h-[560px] grid-cols-2 gap-4 md:grid-cols-3">
         {columns.map((col, ci) => (
           <div
@@ -47,6 +51,7 @@ export function WorksWall({ works }: { works: Work[] }) {
             </div>
           </div>
         ))}
+      </div>
       </div>
 
       <WorkLightbox work={box} onClose={() => setBox(null)} />
