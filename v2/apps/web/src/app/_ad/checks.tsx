@@ -11,7 +11,9 @@
 import type { ReactNode } from "react";
 import { Checkbox } from "@adeeb/design-system";
 
-export type AdCheckOption = { value: string; label: string; fixed?: boolean };
+export type AdCheckOption = { value: string; label: string; fixed?: boolean;
+  /** **رأسُ مجموعةٍ يختارها كلَّها** (القسمُ فوق لجانه، نطاقُ الصلاحية ٢٠٢٦-١٢-٢٨): سطرٌ وحدَه بخطٍّ عريض، وما بعده تحته */
+  lead?: boolean };
 
 export function AdCheckWell({ label, icon, options, values, onChange, all, disabled, act }: {
   label: string;
@@ -38,7 +40,7 @@ export function AdCheckWell({ label, icon, options, values, onChange, all, disab
           <Checkbox label={all} disabled={disabled} checked={empty} onChange={() => onChange(values.filter((v) => options.some((o) => o.fixed && o.value === v)))} />
         ) : null}
         {options.map((o) => (
-          <Checkbox key={o.value} label={o.label} disabled={disabled || o.fixed} checked={!!o.fixed || values.includes(o.value)}
+          <Checkbox key={o.value} className={o.lead ? "ad-cw-lead" : undefined} label={o.label} disabled={disabled || o.fixed} checked={!!o.fixed || values.includes(o.value)}
             onChange={() => onChange(values.includes(o.value) ? values.filter((v) => v !== o.value) : [...values, o.value])} />
         ))}
       </div>
